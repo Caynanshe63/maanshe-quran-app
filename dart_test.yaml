@@ -1,0 +1,2 @@
+# Test files share the same on-disk SQLite files, so run them one at a time.
+concurrency: 1

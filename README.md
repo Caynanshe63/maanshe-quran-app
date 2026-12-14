@@ -1,0 +1,97 @@
+# Maanshe Quran (Flutter + SQLite)
+
+Offline Quran reader, **riwayat As-Susi 'an Abi 'Amr (رواية السوسي عن أبي عمرو)**,
+rendered as real Arabic text (no PDF or page images).
+Successor of the PWA https://maanshe-quran.netlify.app/ (repo `Caynanshe63/maanshe-quran`).
+
+## Features
+- **Two reading modes**, switchable at any time (the choice is saved):
+  - **Mushaf**: 604 pages × 15 lines (8 on the two opening pages), justified like a
+    printed mushaf, surah title frames and basmala. Right-to-left page swipe, next/previous
+    buttons, go to page, surah + juz + page shown.
+  - **Ayah by Ayah**: one surah at a time, every ayah in its own section with its
+    number, page and juz. Lazy list (fast even for Al-Baqarah), surah picker, previous/next
+    surah, go to ayah, adjustable text size.
+- **Search** in the Quran text (offline). Diacritics, alif and hamza spellings are ignored,
+  so everyday spelling (e.g. `يؤمنون`, `الصراط`, `مالك يوم الدين`) finds the Uthmani text.
+  Results show surah, ayah number and page; tap to open in the current mode.
+- 114 surahs with Arabic/English names, numbers, ayah counts and search.
+- Reading position (surah, ayah, page) is shared by both modes and restored on start.
+- Bookmarks (Mushaf: bookmark icon, Ayah mode: long-press).
+- Light / dark theme, saved.
+- 100% offline: the Quran text, font and search index ship inside the app.
+
+## Quran text: source and verification
+| | |
+|---|---|
+| Text | **KFGQPC Soosi Uthmanic Data v0.9 (update 1.0)**, King Fahd Glorious Quran Printing Complex ([qurancomplex.gov.sa/techquran/dev](https://qurancomplex.gov.sa/en/techquran/dev/)), via the mirror `thetruetruth/quran-data-kfgqpc` |
+| Font | **KFGQPC SOOSI Uthmanic Script v0.09** (`assets/fonts/soosi.9.ttf`) |
+| Source file | `data_source/kfgqpc_soosi/SoosiData09.json`, sha256 `81af6383…5a82aa81b` (identical from GitHub raw and jsDelivr) |
+
+`tool/build_quran_db.py` builds `assets/quran/quran.db` from that file **without editing
+the text**, and fails if any check fails:
+- sha256 of the source; 114 surahs; 6217 ayat; surah and ayah order without gaps; no empty ayah
+- every ayah splits into exactly the number of mushaf lines its `line_start/line_end` says
+- every page has lines 1–15 (1–8 on pages 1–2) with no gaps; titles/basmala fill exactly the free lines
+- **all 114 surah start pages equal the As-Susi PDF** (`data_source/as-susi.pdf`)
+- the basmala header text is taken from An-Naml 27:30 in the same data (not typed by hand)
+
+The As-Susi readings are present (checked in tests), e.g. `مَّلِكِ` (1:3, no alif), `يُومِنُونَ`
+(hamza dropped), idgham kabir `فِيهۛ هُّدٗى`, `يُعَذِّب مَّن`.
+
+### Known difference: ayah numbering
+The page content of the KFGQPC data matches the PDF, but the **ayah numbering differs**:
+KFGQPC numbers both Abu 'Amr narrations (As-Susi and Ad-Duri) with **6217 ayat**
+(Al-Baqarah = 285), while the PDF (`res_hezzat`, Word/Acrobat) uses the **Basri count**
+(Al-Baqarah = 287). The words are the same; only where some ayat are split/numbered differs.
+No verified digital text with the Basri numbering was found, so the app uses the official KFGQPC
+numbering rather than re-numbering it by hand.
+
+## Data layout (SQLite)
+`assets/quran/quran.db` (read-only, copied to the device on first start):
+
+| table | columns |
+|---|---|
+| `surahs` | number, name_ar, name_en, name_uthmani, page, ayah_count |
+| `ayahs` | id, sura, aya, juz, page, page_end, line_start, line_end, text, search |
+| `mushaf_lines` | page, line, kind (ayah/title/basmala), sura, aya, text |
+| `meta` | source, narration, numbering, sha256, basmala |
+
+`maanshe_user.db` (user data): `bookmarks(sura, aya, page)`, `settings(key, value)`:
+`dark_mode`, `reading_mode`, `last_sura`, `last_aya`, `last_page`, `ayah_font_size`.
+
+## Code map
+```
+lib/main.dart                 app + theme (brand green/gold), font family 'Soosi'
+lib/app_controller.dart       state: theme, mode, shared reading position, font size
+lib/data/quran_repository.dart  Quran DB (pages, surahs, ayat, search)
+lib/data/arabic.dart          search normalisation (same rules as the Python build)
+lib/db/app_database.dart      bookmarks + settings
+lib/widgets/mushaf_page.dart  renders one 15-line page from text
+lib/screens/                  home, mushaf, ayah, search, bookmarks, surah picker
+tool/build_quran_db.py        builds + validates quran.db
+test/                         data, search, flow and rendering tests
+```
+
+## Build / run
+Requirements: Flutter 3.22+ (built with 3.50.3), Android SDK, JDK 17+.
+```
+flutter pub get
+flutter test                      # 19 tests: data, search, flow, rendering (writes build/render/*.png)
+flutter run                       # phone/emulator
+flutter build apk --release       # build/app/outputs/flutter-apk/app-release.apk
+```
+To rebuild the Quran DB: `python tool/build_quran_db.py`, then change `_fileName` in
+`lib/data/quran_repository.dart` so installed apps pick up the new copy.
+
+### iOS
+Needs a Mac with Xcode (iOS apps cannot be built on Windows).
+1. Copy the project to the Mac, install Flutter and Xcode, run `sudo gem install cocoapods` (or `brew install cocoapods`).
+2. `flutter pub get && cd ios && pod install && cd ..`
+3. Open `ios/Runner.xcworkspace` in Xcode → Runner → Signing & Capabilities → choose your Apple ID team and a unique bundle id (e.g. `com.maanshe.maansheQuran`).
+4. Connect the iPhone and run `flutter run --release`, or `flutter build ipa` for TestFlight / App Store.
+
+## Licences
+The KFGQPC font and data are © King Fahd Glorious Quran Printing Complex and come with
+their own end-user licence (embedded in the font file). Read it before publishing the app
+in a store.

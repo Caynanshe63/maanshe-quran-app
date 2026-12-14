@@ -1,0 +1,68 @@
+# Builds the app in the cloud (no Mac needed):
+#  - iOS: unsigned .ipa  -> install on an iPhone with Sideloadly + a free Apple ID
+#  - Android: release .apk
+# Run it from GitHub: Actions → "Build apps" → Run workflow
+# (it also runs on every push to main). Download the files under "Artifacts".
+name: Build apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test test/normalize_test.dart test/mushaf_render_test.dart
+
+  ios:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build iOS (unsigned)
+        run: flutter build ios --release --no-codesign
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry MaansheQuran-unsigned.ipa Payload
+          ls -la MaansheQuran-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MaansheQuran-iOS-ipa
+          path: MaansheQuran-unsigned.ipa
+          retention-days: 30
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MaansheQuran-Android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30

@@ -1,0 +1,341 @@
+import 'package:flutter/material.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+
+import '../app_controller.dart';
+import '../data/quran_repository.dart';
+import '../db/app_database.dart';
+import '../main.dart' show quranFont;
+import '../models/surah.dart';
+import 'reader_common.dart';
+import 'search_screen.dart';
+import 'surah_picker.dart';
+
+/// Ayah-by-ayah style: one surah at a time, each ayah in its own section.
+/// The list is lazy, so even Al-Baqarah only builds what is on screen.
+class AyahScreen extends StatefulWidget {
+  const AyahScreen({
+    super.key,
+    required this.controller,
+    required this.sura,
+    this.initialAya = 1,
+  });
+  final AppController controller;
+  final int sura;
+  final int initialAya;
+
+  @override
+  State<AyahScreen> createState() => _AyahScreenState();
+}
+
+class _AyahScreenState extends State<AyahScreen> {
+  final _positions = ItemPositionsListener.create();
+  final _scroller = ItemScrollController();
+  late Future<List<Ayah>> _ayat;
+  Set<int> _marked = {};
+  List<Ayah> _loaded = const [];
+
+  AppController get c => widget.controller;
+  Surah get surah => c.surah(widget.sura);
+
+  @override
+  void initState() {
+    super.initState();
+    _ayat = QuranRepository.instance.surahAyahs(widget.sura).then((a) {
+      _loaded = a;
+      return a;
+    });
+    _loadBookmarks();
+    _positions.itemPositions.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _positions.itemPositions.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  Future<void> _loadBookmarks() async {
+    final all = await AppDatabase.instance.bookmarks();
+    if (!mounted) return;
+    setState(() => _marked =
+        all.where((b) => b.sura == widget.sura).map((b) => b.aya).toSet());
+  }
+
+  /// Item 0 is the surah header, item i (1..n) is ayah i, n+1 the footer.
+  void _onScroll() {
+    final visible = _positions.itemPositions.value
+        .where((p) => p.itemTrailingEdge > 0.05 && p.itemLeadingEdge < 0.95)
+        .map((p) => p.index)
+        .where((i) => i >= 1 && i <= _loaded.length);
+    if (visible.isEmpty) return;
+    final top = visible.reduce((a, b) => a < b ? a : b);
+    final ayah = _loaded[top - 1];
+    c.setPosition(ayah.sura, ayah.aya, ayah.page);
+  }
+
+  Future<void> _toggleBookmark(Ayah a) async {
+    final now =
+        await AppDatabase.instance.toggleBookmark(a.sura, a.aya, a.page);
+    if (!mounted) return;
+    setState(() => now ? _marked.add(a.aya) : _marked.remove(a.aya));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(now
+            ? 'Ayah ${a.aya} bookmarked'
+            : 'Bookmark removed'),
+        duration: const Duration(seconds: 1),
+      ));
+  }
+
+  void _openSurah(int number) {
+    if (number < 1 || number > 114) return;
+    openReader(context, c, sura: number, replace: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: InkWell(
+          onTap: () async {
+            final n = await pickSurah(context, c);
+            if (n != null) _openSurah(n);
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text('${surah.number}. ${surah.nameEn} · ${surah.nameAr}',
+                    overflow: TextOverflow.ellipsis),
+              ),
+              const Icon(Icons.arrow_drop_down),
+            ],
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Search',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => SearchScreen(controller: c))),
+          ),
+          ModeToggleButton(controller: c),
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              switch (v) {
+                case 'bigger':
+                  c.setAyahFontSize(c.ayahFontSize + 2);
+                case 'smaller':
+                  c.setAyahFontSize(c.ayahFontSize - 2);
+                case 'dark':
+                  c.toggleDark();
+                case 'aya':
+                  askNumber(context,
+                          title: 'Go to ayah',
+                          initial: c.position.sura == widget.sura
+                              ? c.position.aya
+                              : 1,
+                          max: surah.ayahCount)
+                      .then((n) {
+                    if (n != null && n >= 1 && n <= surah.ayahCount) {
+                      _scroller.jumpTo(index: n);
+                    }
+                  });
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'aya', child: Text('Go to ayah')),
+              PopupMenuItem(value: 'bigger', child: Text('Larger text  A+')),
+              PopupMenuItem(value: 'smaller', child: Text('Smaller text  A−')),
+              PopupMenuItem(value: 'dark', child: Text('Light / dark')),
+            ],
+          ),
+        ],
+      ),
+      body: FutureBuilder<List<Ayah>>(
+        future: _ayat,
+        builder: (context, snap) {
+          final ayat = snap.data;
+          if (ayat == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return ListenableBuilder(
+            listenable: c,
+            builder: (context, _) => ScrollablePositionedList.builder(
+              itemScrollController: _scroller,
+              itemPositionsListener: _positions,
+              initialScrollIndex:
+                  widget.initialAya <= 1 ? 0 : widget.initialAya.clamp(1, ayat.length),
+              itemCount: ayat.length + 2,
+              padding: const EdgeInsets.only(bottom: 24),
+              itemBuilder: (context, i) {
+                if (i == 0) return _SurahHeader(surah: surah, basmala: c.basmala);
+                if (i == ayat.length + 1) {
+                  return _Footer(
+                    sura: widget.sura,
+                    onPrev: () => _openSurah(widget.sura - 1),
+                    onNext: () => _openSurah(widget.sura + 1),
+                  );
+                }
+                final a = ayat[i - 1];
+                return _AyahTile(
+                  ayah: a,
+                  fontSize: c.ayahFontSize,
+                  bookmarked: _marked.contains(a.aya),
+                  highlighted:
+                      widget.initialAya > 1 && widget.initialAya == a.aya,
+                  onLongPress: () => _toggleBookmark(a),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SurahHeader extends StatelessWidget {
+  const _SurahHeader({required this.surah, required this.basmala});
+  final Surah surah;
+  final String basmala;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              border: Border.all(color: scheme.primary.withValues(alpha: .6)),
+              borderRadius: BorderRadius.circular(14),
+              color: scheme.primary.withValues(alpha: .06),
+            ),
+            child: Column(children: [
+              Text('سُورَةُ ${surah.nameUthmani}',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                      fontFamily: quranFont,
+                      fontSize: 28,
+                      color: scheme.primary)),
+              Text('${surah.nameEn} · ${surah.ayahCount} ayat · page ${surah.page}',
+                  style: TextStyle(
+                      fontSize: 12, color: scheme.onSurfaceVariant)),
+            ]),
+          ),
+          if (surah.hasBasmalaHeader && basmala.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(basmala,
+                  textDirection: TextDirection.rtl,
+                  style: const TextStyle(fontFamily: quranFont, fontSize: 28)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AyahTile extends StatelessWidget {
+  const _AyahTile({
+    required this.ayah,
+    required this.fontSize,
+    required this.bookmarked,
+    required this.highlighted,
+    required this.onLongPress,
+  });
+  final Ayah ayah;
+  final double fontSize;
+  final bool bookmarked;
+  final bool highlighted;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onLongPress: onLongPress,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+        decoration: BoxDecoration(
+          color: highlighted ? scheme.primary.withValues(alpha: .07) : null,
+          border: Border(
+              bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: .6))),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: scheme.primary.withValues(alpha: .6)),
+                  ),
+                  child: Text('${ayah.sura}:${ayah.aya}',
+                      style: TextStyle(fontSize: 12, color: scheme.primary)),
+                ),
+                const SizedBox(width: 8),
+                Text('Page ${ayah.page} · Juz ${ayah.juz}',
+                    style: TextStyle(
+                        fontSize: 11, color: scheme.onSurfaceVariant)),
+                const Spacer(),
+                if (bookmarked)
+                  Icon(Icons.bookmark, size: 18, color: scheme.primary),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              ayah.text,
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.justify,
+              style: TextStyle(
+                  fontFamily: quranFont, fontSize: fontSize, height: 1.9),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer({required this.sura, required this.onPrev, required this.onNext});
+  final int sura;
+  final VoidCallback onPrev, onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+      child: Row(
+        children: [
+          if (sura < 114)
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onNext,
+                icon: const Icon(Icons.chevron_left),
+                label: Text('Surah ${sura + 1}'),
+              ),
+            ),
+          if (sura < 114 && sura > 1) const SizedBox(width: 12),
+          if (sura > 1)
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onPrev,
+                icon: const Icon(Icons.chevron_right),
+                label: Text('Surah ${sura - 1}'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

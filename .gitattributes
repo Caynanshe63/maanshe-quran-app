@@ -1,0 +1,6 @@
+# Keep the verified Quran source byte-for-byte (its sha256 is checked).
+data_source/** -text
+*.db binary
+*.ttf binary
+*.pdf binary
+*.png binary

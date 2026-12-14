@@ -1,0 +1,97 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/main.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Screenshots of the main screens (written to build/render/screen_*.png)
+/// for visual review. Uses the real bundled database and fonts.
+void main() {
+  Future<void> loadFont(String family, String path) async {
+    final f = File(path);
+    if (!f.existsSync()) return;
+    await (FontLoader(family)
+          ..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync()))))
+        .load();
+  }
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? r'C:\src\flutter';
+    final mf = '$flutterRoot/bin/cache/artifacts/material_fonts';
+    await loadFont(quranFont, 'assets/fonts/soosi.9.ttf');
+    await loadFont('MaterialIcons', '$mf/materialicons-regular.otf');
+    // test-only stand-in for the phone's UI font (has Latin + Arabic)
+    await loadFont('Roboto', r'C:\Windows\Fonts\arial.ttf');
+    Directory('build/render').createSync(recursive: true);
+  });
+
+  testWidgets('screens', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2280);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    Future<void> settle() async {
+      for (var i = 0; i < 15; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    final key = GlobalKey();
+    Future<void> shot(String name) async {
+      await tester.runAsync(() async {
+        final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final img = await b.toImage(pixelRatio: 1.5);
+        final png = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('build/render/screen_$name.png')
+            .writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+
+    final c = AppController();
+    await tester.runAsync(c.load);
+    if (c.dark.value) await tester.runAsync(c.toggleDark);
+    await tester.runAsync(() => c.setMode(ReadingMode.mushaf));
+
+    await tester.pumpWidget(
+        RepaintBoundary(key: key, child: MaansheQuranApp(controller: c)));
+    await settle();
+    await shot('home');
+
+    await tester.tap(find.text('Ayah by Ayah'));
+    await settle();
+    await tester.tap(find.text('Al-Fatihah'));
+    await settle();
+    await shot('ayah_fatiha');
+
+    await tester.tap(find.byTooltip('Search'));
+    await settle();
+    await tester.enterText(find.byType(TextField), 'الرحمن الرحيم');
+    await tester.pump(const Duration(milliseconds: 300));
+    await settle();
+    await shot('search');
+
+    await tester.pageBack();
+    await settle();
+    await tester.tap(find.byTooltip('Mushaf'));
+    await settle();
+    await shot('mushaf_p1');
+
+    await tester.runAsync(c.toggleDark);
+    await settle();
+    await shot('mushaf_p1_dark');
+    await tester.runAsync(c.toggleDark);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+    await settle();
+  });
+}

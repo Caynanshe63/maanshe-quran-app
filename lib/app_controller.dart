@@ -1,0 +1,95 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import 'data/quran_repository.dart';
+import 'db/app_database.dart';
+import 'models/surah.dart';
+
+enum ReadingMode { mushaf, ayah }
+
+/// Reading position shared by both modes, so switching modes never loses it.
+class ReadingPosition {
+  final int sura;
+  final int aya;
+  final int page;
+  const ReadingPosition(this.sura, this.aya, this.page);
+}
+
+/// App-wide state, loaded from SQLite at start-up and written back on change.
+class AppController extends ChangeNotifier {
+  final _db = AppDatabase.instance;
+  final _quran = QuranRepository.instance;
+
+  /// Only the theme rebuilds MaterialApp.
+  final ValueNotifier<bool> dark = ValueNotifier(false);
+
+  List<Surah> surahs = const [];
+  String basmala = '';
+  ReadingMode mode = ReadingMode.mushaf;
+  ReadingPosition position = const ReadingPosition(1, 1, 1);
+  double ayahFontSize = 26;
+
+  Timer? _saveTimer;
+
+  Future<void> load() async {
+    surahs = await _quran.surahs();
+    basmala = await _quran.meta('basmala');
+    final s = await _db.allSettings();
+    dark.value = s['dark_mode'] == '1';
+    mode = s['reading_mode'] == 'ayah' ? ReadingMode.ayah : ReadingMode.mushaf;
+    ayahFontSize = double.tryParse(s['ayah_font_size'] ?? '') ?? 26;
+    final sura = int.tryParse(s['last_sura'] ?? '') ?? 1;
+    final aya = int.tryParse(s['last_aya'] ?? '') ?? 1;
+    final page = int.tryParse(s['last_page'] ?? '') ?? 1;
+    position = ReadingPosition(sura.clamp(1, 114), aya < 1 ? 1 : aya,
+        page.clamp(1, totalPages));
+    notifyListeners();
+  }
+
+  Surah surah(int number) => surahs[number - 1];
+
+  Surah surahForPage(int page) =>
+      surahs.lastWhere((s) => s.page <= page, orElse: () => surahs.first);
+
+  void setPosition(int sura, int aya, int page) {
+    if (position.sura == sura && position.aya == aya && position.page == page) {
+      return;
+    }
+    position = ReadingPosition(sura, aya, page);
+    notifyListeners();
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 600), () {
+      _db.setSettings({
+        'last_sura': '$sura',
+        'last_aya': '$aya',
+        'last_page': '$page',
+      });
+    });
+  }
+
+  Future<void> setMode(ReadingMode m) async {
+    mode = m;
+    notifyListeners();
+    await _db.setSettings({'reading_mode': m.name});
+  }
+
+  Future<void> toggleDark() async {
+    dark.value = !dark.value;
+    notifyListeners();
+    await _db.setSettings({'dark_mode': dark.value ? '1' : '0'});
+  }
+
+  Future<void> setAyahFontSize(double size) async {
+    ayahFontSize = size.clamp(18, 44);
+    notifyListeners();
+    await _db.setSettings({'ayah_font_size': '$ayahFontSize'});
+  }
+
+  @override
+  void dispose() {
+    _saveTimer?.cancel();
+    dark.dispose();
+    super.dispose();
+  }
+}
