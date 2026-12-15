@@ -70,6 +70,38 @@
       }
     }
   }
-  // After the app is visible, so its own files are reused, not downloaded twice.
-  window.addEventListener('flutter-first-frame', run, { once: true });
+  let started = false;
+  let visible = false;
+  function start() {
+    if (!started) { started = true; run(); }
+  }
+
+  // Normal case: begin once the app is visible, so the files it just loaded
+  // are reused instead of being downloaded twice.
+  window.addEventListener('flutter-first-frame', () => { visible = true; start(); }, { once: true });
+
+  // The connection dropped while the app itself was loading: fetch everything
+  // with retries, show the progress on the splash screen, then open the app.
+  async function rescue() {
+    if (visible || started) return;
+    start();
+    const label = document.querySelector('#splash div');
+    while (!visible) {
+      if (window.mqOffline === 'ready') {
+        // Once per session, so a real error cannot cause endless reloads.
+        if (!sessionStorage.getItem('mq-reloaded')) {
+          sessionStorage.setItem('mq-reloaded', '1');
+          location.reload();
+        }
+        return;
+      }
+      if (label) label.textContent = 'Maanshe Quran · ' + window.mqOffline + '%';
+      await wait(500);
+    }
+  }
+  window.addEventListener('error', (e) => {
+    if (e.target && e.target.tagName === 'SCRIPT') rescue();
+  }, true);
+  window.addEventListener('unhandledrejection', rescue);
+  setTimeout(rescue, 90000);
 })();
