@@ -78,7 +78,8 @@ void main() {
     await tester.runAsync(c.wird.complete);
     await settle();
     await shot('home_done');
-    await tester.runAsync(() async => c.wird.readAhead());
+    await tester.runAsync(c.wird.reset);
+    await tester.runAsync(() => c.wird.setGoal(WirdUnit.hizb, 1));
     await settle();
     await shot('home');
     await tester.tap(find.text('Change'));

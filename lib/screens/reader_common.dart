@@ -7,8 +7,8 @@ import 'ayah_screen.dart';
 import 'mushaf_screen.dart';
 import '../l10n.dart';
 
-/// Opens the reader in the user's chosen mode at a given ayah. [wird] marks
-/// the reading as today's wird; moving on inside the reader keeps that.
+/// Opens the reader in the user's chosen mode at a given ayah. With [wird] it
+/// shows today's wird and nothing outside it.
 Future<void> openReader(
   BuildContext context,
   AppController c, {
@@ -17,14 +17,16 @@ Future<void> openReader(
   bool replace = false,
   bool wird = false,
 }) async {
-  final ayah = await QuranRepository.instance.ayah(sura, aya);
+  var ayah = await QuranRepository.instance.ayah(sura, aya);
+  if (ayah != null && wird) ayah = await c.wird.inside(ayah);
   if (ayah == null || !context.mounted) return;
-  if (!replace) c.wird.reading = wird;
-  c.setPosition(sura, aya, ayah.page);
+  final at = ayah;
+  c.setPosition(at.sura, at.aya, at.page);
   final route = MaterialPageRoute<void>(
     builder: (_) => c.mode == ReadingMode.mushaf
-        ? MushafScreen(controller: c, initialPage: ayah.page)
-        : AyahScreen(controller: c, sura: sura, initialAya: aya),
+        ? MushafScreen(controller: c, initialPage: at.page, wird: wird)
+        : AyahScreen(
+            controller: c, sura: at.sura, initialAya: at.aya, wird: wird),
   );
   if (replace) {
     await Navigator.of(context).pushReplacement(route);
@@ -34,18 +36,20 @@ Future<void> openReader(
 }
 
 /// Switches mode and reopens the reader at the current position.
-Future<void> switchMode(BuildContext context, AppController c) async {
+Future<void> switchMode(BuildContext context, AppController c,
+    {bool wird = false}) async {
   await c.setMode(
       c.mode == ReadingMode.mushaf ? ReadingMode.ayah : ReadingMode.mushaf);
   if (!context.mounted) return;
   await openReader(context, c,
-      sura: c.position.sura, aya: c.position.aya, replace: true);
+      sura: c.position.sura, aya: c.position.aya, replace: true, wird: wird);
 }
 
 class ModeToggleButton extends StatelessWidget {
-  const ModeToggleButton({super.key, required this.controller, this.onPressed});
+  const ModeToggleButton(
+      {super.key, required this.controller, this.wird = false});
   final AppController controller;
-  final VoidCallback? onPressed;
+  final bool wird;
 
   @override
   Widget build(BuildContext context) {
@@ -53,13 +57,16 @@ class ModeToggleButton extends StatelessWidget {
     return IconButton(
       tooltip: context.t(mushaf ? 'Ayah by Ayah' : 'Mushaf'),
       icon: Icon(mushaf ? Icons.view_agenda_outlined : Icons.auto_stories_outlined),
-      onPressed: onPressed ?? () => switchMode(context, controller),
+      onPressed: () => switchMode(context, controller, wird: wird),
     );
   }
 }
 
 Future<int?> askNumber(BuildContext context,
-    {required String title, required int initial, required int max}) {
+    {required String title,
+    required int initial,
+    required int max,
+    int min = 1}) {
   final ctrl = TextEditingController(text: '$initial');
   return showDialog<int>(
     context: context,
@@ -70,7 +77,7 @@ Future<int?> askNumber(BuildContext context,
         autofocus: true,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: InputDecoration(helperText: '1 – $max'),
+        decoration: InputDecoration(helperText: '$min – $max'),
         onSubmitted: (v) => Navigator.pop(ctx, int.tryParse(v)),
       ),
       actions: [

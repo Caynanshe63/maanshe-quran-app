@@ -6,18 +6,23 @@ import '../data/quran_repository.dart';
 import '../db/app_database.dart';
 import '../models/surah.dart';
 import '../widgets/mushaf_page.dart';
-import '../widgets/wird_bar.dart';
+import '../widgets/finish_wird.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import '../l10n.dart';
 
 /// Mushaf style: 604 pages of digital Uthmani text, swiped right-to-left
-/// like a printed mushaf.
+/// like a printed mushaf. With [wird] only the pages of today's wird are
+/// there, and the last one has the Finish button.
 class MushafScreen extends StatefulWidget {
   const MushafScreen(
-      {super.key, required this.controller, required this.initialPage});
+      {super.key,
+      required this.controller,
+      required this.initialPage,
+      this.wird = false});
   final AppController controller;
   final int initialPage;
+  final bool wird;
 
   @override
   State<MushafScreen> createState() => _MushafScreenState();
@@ -26,6 +31,9 @@ class MushafScreen extends StatefulWidget {
 class _MushafScreenState extends State<MushafScreen> {
   final _quran = QuranRepository.instance;
   late final PageController _pager;
+  // First and last page offered. Kept here: finishing moves the wird on.
+  int _min = 1, _max = totalPages;
+  String? _upTo;
   late int _page;
   Ayah? _first; // first ayah on the current page
   bool _bookmarked = false;
@@ -35,8 +43,14 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   void initState() {
     super.initState();
-    _page = widget.initialPage.clamp(1, totalPages);
-    _pager = PageController(initialPage: _page - 1);
+    if (widget.wird) {
+      final w = c.wird;
+      _min = w.from!.page;
+      _max = w.endPage;
+      if (w.endsMidPage) _upTo = '${w.to!.sura}:${w.to!.aya}';
+    }
+    _page = widget.initialPage.clamp(_min, _max);
+    _pager = PageController(initialPage: _page - _min);
     _onPage(_page, initial: true);
   }
 
@@ -61,16 +75,18 @@ class _MushafScreenState extends State<MushafScreen> {
     if (!(initial && pos.page == page)) {
       c.setPosition(first.sura, first.aya, page);
     }
-    c.wird.seen(c.position.sura, c.position.aya, page: page);
+    if (widget.wird) {
+      c.wird.seen(c.position.sura, c.position.aya, page: page);
+    }
   }
 
   void _goTo(int page) {
-    final p = page.clamp(1, totalPages);
+    final p = page.clamp(_min, _max);
     if ((p - _page).abs() <= 2) {
-      _pager.animateToPage(p - 1,
+      _pager.animateToPage(p - _min,
           duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     } else {
-      _pager.jumpToPage(p - 1);
+      _pager.jumpToPage(p - _min);
     }
   }
 
@@ -88,6 +104,19 @@ class _MushafScreenState extends State<MushafScreen> {
             : context.t('Bookmark removed')),
         duration: const Duration(seconds: 1),
       ));
+  }
+
+  /// "Page 61 / 604 · Juz 3"; in the wird "3 / 20 · Page 61 · Juz 3".
+  String _position(BuildContext context) {
+    final page = context.t('Page {0}', [_page]);
+    return [
+      if (widget.wird) ...[
+        '${_page - _min + 1} / ${_max - _min + 1}',
+        page,
+      ] else
+        '$page / $totalPages',
+      if (_first != null) context.t('Juz {0}', [_first!.juz]),
+    ].join('  ·  ');
   }
 
   @override
@@ -112,7 +141,7 @@ class _MushafScreenState extends State<MushafScreen> {
             icon: Icon(_bookmarked ? Icons.bookmark : Icons.bookmark_border),
             onPressed: _toggleBookmark,
           ),
-          ModeToggleButton(controller: c),
+          ModeToggleButton(controller: c, wird: widget.wird),
           IconButton(
             tooltip: context.t('Dark mode'),
             icon: ValueListenableBuilder<bool>(
@@ -128,48 +157,51 @@ class _MushafScreenState extends State<MushafScreen> {
         child: PageView.builder(
           controller: _pager,
           reverse: true, // right-to-left, like a printed mushaf
-          itemCount: totalPages,
-          onPageChanged: (i) => _onPage(i + 1),
-          itemBuilder: (context, i) => _PageItem(page: i + 1),
+          itemCount: _max - _min + 1,
+          onPageChanged: (i) => _onPage(_min + i),
+          itemBuilder: (context, i) => _PageItem(page: _min + i),
         ),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          WirdBar(controller: c),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: scheme.outlineVariant))),
-            child: Row(
-              children: [
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: scheme.outlineVariant))),
+          child: Row(
+            children: [
+              // The last page of the wird has Finish in place of "next".
+              if (widget.wird && _page == _max)
+                Expanded(child: FinishWirdButton(controller: c, upTo: _upTo))
+              else ...[
                 IconButton(
                   tooltip: context.t('Next page'),
-                  onPressed: _page < totalPages ? () => _goTo(_page + 1) : null,
+                  onPressed: _page < _max ? () => _goTo(_page + 1) : null,
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Expanded(
                   child: TextButton(
                     onPressed: () async {
                       final p = await askNumber(context,
-                          title: context.t('Go to page'), initial: _page, max: totalPages);
+                          title: context.t('Go to page'),
+                          initial: _page,
+                          min: _min,
+                          max: _max);
                       if (p != null) _goTo(p);
                     },
-                    child: Text(
-                      '${context.t('Page {0}', [_page])} / $totalPages'
-                      '${_first != null ? '  ·  ${context.t('Juz {0}', [_first!.juz])}' : ''}',
-                    ),
+                    child: Text(_position(context),
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
-                IconButton(
-                  tooltip: context.t('Previous page'),
-                  onPressed: _page > 1 ? () => _goTo(_page - 1) : null,
-                  icon: const Icon(Icons.chevron_right),
-                ),
               ],
-            ),
+              IconButton(
+                tooltip: context.t('Previous page'),
+                onPressed: _page > _min ? () => _goTo(_page - 1) : null,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
           ),
-        ]),
+        ),
       ),
     );
   }

@@ -6,7 +6,7 @@ import '../data/quran_repository.dart';
 import '../db/app_database.dart';
 import '../main.dart' show quranFont;
 import '../models/surah.dart';
-import '../widgets/wird_bar.dart';
+import '../widgets/finish_wird.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import 'surah_picker.dart';
@@ -14,16 +14,20 @@ import '../l10n.dart';
 
 /// Ayah-by-ayah style: one surah at a time, each ayah in its own section.
 /// The list is lazy, so even Al-Baqarah only builds what is on screen.
+/// With [wird] only the ayat of today's wird are there, and Finish follows
+/// the last one.
 class AyahScreen extends StatefulWidget {
   const AyahScreen({
     super.key,
     required this.controller,
     required this.sura,
     this.initialAya = 1,
+    this.wird = false,
   });
   final AppController controller;
   final int sura;
   final int initialAya;
+  final bool wird;
 
   @override
   State<AyahScreen> createState() => _AyahScreenState();
@@ -35,6 +39,10 @@ class _AyahScreenState extends State<AyahScreen> {
   late Future<List<Ayah>> _ayat;
   Set<int> _marked = {};
   List<Ayah> _loaded = const [];
+  // First and last surah and ayah offered. Kept here: finishing moves the
+  // wird on.
+  int _minSura = 1, _maxSura = 114;
+  late int _minAya = 1, _maxAya = surah.ayahCount;
 
   AppController get c => widget.controller;
   Surah get surah => c.surah(widget.sura);
@@ -42,10 +50,15 @@ class _AyahScreenState extends State<AyahScreen> {
   @override
   void initState() {
     super.initState();
-    _ayat = QuranRepository.instance.surahAyahs(widget.sura).then((a) {
-      _loaded = a;
-      return a;
-    });
+    if (widget.wird) {
+      final from = c.wird.from!, to = c.wird.to!;
+      _minSura = from.sura;
+      _maxSura = to.sura;
+      if (widget.sura == from.sura) _minAya = from.aya;
+      if (widget.sura == to.sura) _maxAya = to.aya;
+    }
+    _ayat = QuranRepository.instance.surahAyahs(widget.sura).then(
+        (a) => _loaded = a.sublist(_minAya - 1, _maxAya));
     _loadBookmarks();
     _positions.itemPositions.addListener(_onScroll);
   }
@@ -63,7 +76,8 @@ class _AyahScreenState extends State<AyahScreen> {
         all.where((b) => b.sura == widget.sura).map((b) => b.aya).toSet());
   }
 
-  /// Item 0 is the surah header, item i (1..n) is ayah i, n+1 the footer.
+  /// Item 0 is the surah header, item i (1..n) the i-th ayah shown, n+1 the
+  /// footer.
   void _onScroll() {
     final visible = _positions.itemPositions.value
         .where((p) => p.itemTrailingEdge > 0.05 && p.itemLeadingEdge < 0.95)
@@ -73,6 +87,7 @@ class _AyahScreenState extends State<AyahScreen> {
     final top = visible.reduce((a, b) => a < b ? a : b);
     final ayah = _loaded[top - 1];
     c.setPosition(ayah.sura, ayah.aya, ayah.page);
+    if (!widget.wird) return;
     // An ayah counts as seen once its end is on the screen.
     final ends = _positions.itemPositions.value
         .where((p) => p.itemTrailingEdge <= 1.02 && p.index >= 1)
@@ -80,9 +95,11 @@ class _AyahScreenState extends State<AyahScreen> {
     c.wird.seen(ayah.sura, ayah.aya,
         lastAya: ends.isEmpty
             ? ayah.aya
-            : ends
-                .reduce((a, b) => a > b ? a : b)
-                .clamp(ayah.aya, _loaded.length));
+            : _loaded[ends
+                        .reduce((a, b) => a > b ? a : b)
+                        .clamp(top, _loaded.length) -
+                    1]
+                .aya);
   }
 
   Future<void> _toggleBookmark(Ayah a) async {
@@ -101,8 +118,8 @@ class _AyahScreenState extends State<AyahScreen> {
   }
 
   void _openSurah(int number) {
-    if (number < 1 || number > 114) return;
-    openReader(context, c, sura: number, replace: true);
+    if (number < _minSura || number > _maxSura) return;
+    openReader(context, c, sura: number, replace: true, wird: widget.wird);
   }
 
   @override
@@ -111,10 +128,12 @@ class _AyahScreenState extends State<AyahScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         title: InkWell(
-          onTap: () async {
-            final n = await pickSurah(context, c);
-            if (n != null) _openSurah(n);
-          },
+          onTap: widget.wird
+              ? null
+              : () async {
+                  final n = await pickSurah(context, c);
+                  if (n != null) _openSurah(n);
+                },
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -123,7 +142,7 @@ class _AyahScreenState extends State<AyahScreen> {
                     '${surah.number}. ${surah.nameEn} · ${surah.nameAr}',
                     overflow: TextOverflow.ellipsis),
               ),
-              const Icon(Icons.arrow_drop_down),
+              if (!widget.wird) const Icon(Icons.arrow_drop_down),
             ],
           ),
         ),
@@ -134,7 +153,7 @@ class _AyahScreenState extends State<AyahScreen> {
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
           ),
-          ModeToggleButton(controller: c),
+          ModeToggleButton(controller: c, wird: widget.wird),
           PopupMenuButton<String>(
             onSelected: (v) {
               switch (v) {
@@ -149,11 +168,12 @@ class _AyahScreenState extends State<AyahScreen> {
                           title: context.t('Go to ayah'),
                           initial: c.position.sura == widget.sura
                               ? c.position.aya
-                              : 1,
-                          max: surah.ayahCount)
+                              : _minAya,
+                          min: _minAya,
+                          max: _maxAya)
                       .then((n) {
-                    if (n != null && n >= 1 && n <= surah.ayahCount) {
-                      _scroller.jumpTo(index: n);
+                    if (n != null && n >= _minAya && n <= _maxAya) {
+                      _scroller.jumpTo(index: n - _minAya + 1);
                     }
                   });
               }
@@ -179,17 +199,23 @@ class _AyahScreenState extends State<AyahScreen> {
             builder: (context, _) => ScrollablePositionedList.builder(
               itemScrollController: _scroller,
               itemPositionsListener: _positions,
-              initialScrollIndex: widget.initialAya <= 1
+              initialScrollIndex: widget.initialAya <= _minAya
                   ? 0
-                  : widget.initialAya.clamp(1, ayat.length),
+                  : (widget.initialAya - _minAya + 1).clamp(1, ayat.length),
               itemCount: ayat.length + 2,
               padding: const EdgeInsets.only(bottom: 24),
               itemBuilder: (context, i) {
                 if (i == 0)
-                  return _SurahHeader(surah: surah, basmala: c.basmala);
+                  return _SurahHeader(
+                      surah: surah, basmala: _minAya == 1 ? c.basmala : '');
                 if (i == ayat.length + 1) {
                   return _Footer(
                     sura: widget.sura,
+                    first: _minSura,
+                    last: _maxSura,
+                    finish: widget.wird && widget.sura == _maxSura
+                        ? FinishWirdButton(controller: c)
+                        : null,
                     onPrev: () => _openSurah(widget.sura - 1),
                     onNext: () => _openSurah(widget.sura + 1),
                   );
@@ -208,7 +234,6 @@ class _AyahScreenState extends State<AyahScreen> {
           );
         },
       ),
-      bottomNavigationBar: SafeArea(top: false, child: WirdBar(controller: c)),
     );
   }
 }
@@ -330,8 +355,14 @@ class _AyahTile extends StatelessWidget {
 
 class _Footer extends StatelessWidget {
   const _Footer(
-      {required this.sura, required this.onPrev, required this.onNext});
-  final int sura;
+      {required this.sura,
+      required this.first,
+      required this.last,
+      required this.finish,
+      required this.onPrev,
+      required this.onNext});
+  final int sura, first, last;
+  final Widget? finish;
   final VoidCallback onPrev, onNext;
 
   @override
@@ -340,7 +371,9 @@ class _Footer extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
       child: Row(
         children: [
-          if (sura < 114)
+          if (finish != null) Expanded(flex: 2, child: finish!),
+          if (finish != null && sura > first) const SizedBox(width: 12),
+          if (sura < last)
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: onNext,
@@ -348,8 +381,8 @@ class _Footer extends StatelessWidget {
                 label: Text(context.t('Surah {0}', [sura + 1])),
               ),
             ),
-          if (sura < 114 && sura > 1) const SizedBox(width: 12),
-          if (sura > 1)
+          if (sura < last && sura > first) const SizedBox(width: 12),
+          if (sura > first)
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: onPrev,

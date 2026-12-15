@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/data/daily_dua.dart';
 import 'package:maanshe_quran/data/hizb.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
 import 'package:maanshe_quran/db/app_database.dart';
@@ -170,6 +171,17 @@ void main() {
       }
     }
     expect(passages, greaterThan(20));
+
+    final duas = await loadDailyDuas();
+    for (final d in duas.where((d) => d.sura != null)) {
+      expect(all.contains(d.text), isTrue, reason: '${d.sura}:${d.aya}');
+    }
+    // another dua every day, also over a month and a clock change
+    final texts = [
+      for (var i = 0; i < duas.length; i++)
+        duaFor(DateTime(2026, 3, 10 + i), duas).text,
+    ];
+    expect(texts.toSet().length, duas.length);
   });
 
   testWidgets('set a goal, read the wird, press Done', (tester) async {
@@ -217,31 +229,111 @@ void main() {
     await settle();
     expect(find.text('Today’s wird · 2 pages'), findsOneWidget);
 
+    // only the two pages of the wird are there
     await tester.tap(find.text('Read'));
     await settle();
-    expect(find.textContaining('Wird ends at'), findsOneWidget);
-    expect(find.text('Done').hitTestable(), findsNothing);
+    expect(find.textContaining('1 / 2'), findsOneWidget);
+    expect(find.textContaining('604'), findsNothing);
+    expect(find.text('Finish'), findsNothing);
     await tester.tap(find.byTooltip('Next page'));
     await settle();
-    expect(find.textContaining('Wird ends here'), findsOneWidget);
-    await tester.tap(find.text('Done').hitTestable());
+    expect(find.byTooltip('Next page'), findsNothing);
+    await tester.fling(find.byType(PageView), const Offset(400, 0), 2000);
+    await settle();
+    expect(c.position.page, 2);
+    await tester.tap(find.text('Finish'));
+    await tester.tap(find.text('Finish')); // a double tap counts once
     await settle();
     expect(c.wird.streak, 2);
+    expect((c.wird.from!.page, c.wird.endPage), (3, 4));
     expect(find.text('Congratulations!'), findsOneWidget);
     expect(find.textContaining('2 pages'), findsWidgets);
     expect(find.text('Streak: 2 days'), findsOneWidget);
     // taking it back, then finishing again
-    await tester.tap(find.text('Undo'));
+    await tester.tap(find.text('Not finished yet'));
     await settle();
     expect(c.wird.streak, 1);
     expect((c.wird.from!.page, c.wird.endPage), (1, 2));
-    await tester.tap(find.text('Done').hitTestable());
+    await tester.tap(find.text('Finish'));
     await settle();
-    await tester.tap(find.text('Alhamdulillah'));
+
+    // Continue: the whole mushaf from the next page, the plan stays as it is
+    await tester.tap(find.text('Continue').hitTestable());
     await settle();
     expect(find.text('Congratulations!'), findsNothing);
-    expect(c.wird.streak, 2);
+    expect(find.textContaining('Page 3 / 604'), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip('Next page'));
+      await settle();
+    }
+    expect(find.textContaining('Page 5 / 604'), findsOneWidget);
+    expect(find.text('Finish'), findsNothing);
     expect((c.wird.from!.page, c.wird.endPage), (3, 4));
+    expect(c.wird.started, isFalse);
+    expect(c.wird.reachedEnd, isFalse);
+    await tester.pageBack();
+    await settle();
+
+    // Ayah by Ayah: the list holds only the wird; Stop goes home
+    now = DateTime(2026, 4, 3, 9);
+    c.wird.refreshDay();
+    await tester.runAsync(() => c.setMode(ReadingMode.ayah));
+    await tester.runAsync(
+        () => c.wird.setGoal(WirdUnit.ayah, 2, startId: c.wird.idOf(2, 283)));
+    await settle();
+    await tester.tap(find.text('Read'));
+    await settle();
+    expect(find.text('2:282'), findsNothing);
+    expect(find.text('2:283'), findsOneWidget);
+    for (var i = 0; i < 4 && find.text('Finish').evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -400));
+      await settle();
+    }
+    expect(find.textContaining('Surah '), findsNothing);
+    await tester.tap(find.text('Finish'));
+    await settle();
+    await tester.tap(find.text('Stop'));
+    await settle();
+    expect(find.byKey(const Key('streak')), findsOneWidget);
+    expect(c.wird.streak, 3);
+    expect(find.text('Read'), findsNothing); // today is done
+
+    // 3 April 2026 is a Friday: Al-Kahf; the next day a dua
+    expect(find.byKey(const Key('dua')), findsNothing);
+    await tester.ensureVisible(find.text('Read Surah Al-Kahf'));
+    await tester.tap(find.text('Read Surah Al-Kahf'));
+    await settle();
+    expect((c.position.sura, c.position.aya), (18, 1));
+    await tester.pageBack();
+    await settle();
+    now = DateTime(2026, 4, 4, 9);
+    c.wird.refreshDay();
+    await settle();
+    expect(find.byKey(const Key('dua')), findsOneWidget);
+    expect(find.text('Read Surah Al-Kahf'), findsNothing);
+    now = DateTime(2026, 4, 3, 9);
+    c.wird.refreshDay();
+    await settle();
+
+    // Reset: no plan, the streak stays, a new plan starts at once
+    await tester.tap(find.text('Change'));
+    await settle();
+    await tester.tap(find.text('Reset plan'));
+    await settle();
+    await tester.tap(find.text('Reset'));
+    await settle();
+    expect(c.wird.isSet, isFalse);
+    expect(c.wird.streak, 3);
+    final again = AppController(now: () => now);
+    await tester.runAsync(again.load);
+    expect(again.wird.isSet, isFalse);
+    await tester.tap(find.text('Set my daily wird'));
+    await settle();
+    expect(find.text('Reset plan'), findsNothing);
+    await tester.tap(find.text('Save'));
+    await settle();
+    expect(find.text('Read'), findsOneWidget);
+    expect((c.wird.from!.page, c.wird.endPage), (1, 2));
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

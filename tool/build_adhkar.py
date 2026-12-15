@@ -38,7 +38,7 @@ GROUPS = [
 # The text itself says "seven times" while the REPEAT field says 1.
 REPEAT = {83: 7, 148: 7}
 # Vowel misprints in the source file (wrong mark on one letter).
-MISPRINTS = {"بِفَضْلِكِ": "بِفَضْلِكَ", "لاِ يَمُوتُ": "لاَ يَمُوتُ", "نَبَيِّنَا": "نَبِيِّنَا"}
+MISPRINTS = {"بِفَضْلِكِ": "بِفَضْلِكَ", "لاِ يَمُوتُ": "لاَ يَمُوتُ", "نَبَيِّنَا": "نَبِيِّنَا"}
 
 
 def ayat(sura, first, last=None):
@@ -128,3 +128,47 @@ out = ROOT / "assets/adhkar/adhkar.json"
 out.parent.mkdir(exist_ok=True)
 out.write_text(json.dumps(result, ensure_ascii=False, indent=1), "utf-8", newline="\n")
 print(len(result), "groups,", sum(len(g["items"]) for g in result), "items")
+
+# --- The dua of the day (assets/adhkar/daily.json) ---
+# Only duas that fit any day. Quran: (surah, words in the ayah, first word of
+# the dua or "" for the whole ayah, number of ayat), cut out of quran.db
+# without changing a letter. Where the dua follows "say:" that word is kept
+# (its ending is joined to the next letter in this reading).
+DAILY_QURAN = [
+    (2, "وفي الاخره حسنه", "ربنا", 1), (3, "لا تزغ", "", 1), (3, "ربنا اننا امنا", "ربنا", 1),
+    (3, "واسرافنا", "ربنا", 1), (3, "سمعنا مناديا", "", 1), (7, "ظلمنا انفسنا", "ربنا", 1),
+    (10, "لا تجعلنا فتنه", "ربنا", 2), (14, "مقيم", "", 1), (14, "يقوم الحساب", "", 1),
+    (17, "ارحمهما", "وقل", 1), (18, "وهيي لنا", "ربنا", 1), (20, "اشرح لي", "", 4),
+    (20, "زدني", "وقل", 1), (21, "لا تذرني", "رب", 1), (23, "همزت", "", 1),
+    (23, "وقل رب اغفر", "", 1), (25, "اصرف عنا", "ربنا", 1), (25, "هب لنا", "ربنا", 1),
+    (28, "انزلت الي", "فقال", 1), (59, "سبقونا", "ربنا", 1), (66, "اتمم", "ربنا", 1),
+    (71, "ولولدي", "", 1),
+]
+DAILY_HISN = [79, 88, 121, 94, 136, 84, 123, 98, 139, 120, 95, 125, 82, 122, 14]
+
+
+def bare(word):
+    return re.sub(r"[^ء-ي]", "", word)
+
+
+def daily_quran(sura, words, start, n):
+    aya = find(sura, words)
+    text = ayat(sura, aya, aya + n - 1)
+    if start:
+        ws = text.split(" ")
+        first = next(i for i, w in enumerate(ws) if bare(w) == start)
+        text = " ".join(ws[first:])
+    return {"sura": sura, "aya": aya, "q": text}
+
+
+by_id = {i["id"]: i for g in result for i in g["items"]}
+quran = [daily_quran(*d) for d in DAILY_QURAN]
+hisn = [{"t": " ".join(p["t"] for p in by_id[i]["parts"] if "t" in p)} for i in DAILY_HISN]
+daily = []
+while quran or hisn:
+    daily += quran[:1] + hisn[:1]
+    quran, hisn = quran[1:], hisn[1:]
+# not a multiple of 7: Friday shows Al-Kahf, and must not always skip the same one
+assert len(daily) % 7
+(out.parent / "daily.json").write_text(json.dumps(daily, ensure_ascii=False, indent=1), "utf-8", newline="\n")
+print(len(daily), "daily duas")

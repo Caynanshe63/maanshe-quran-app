@@ -42,7 +42,7 @@ class WirdController extends ChangeNotifier {
   int _start = 1; // first ayah of the current part
   int _progress = 0; // last ayah reached in it
   Set<String> _days = {};
-  bool _extra = false; // reading ahead after today's wird is done
+  bool _extra = false; // a new plan after a reset, on a day already done
 
   /// First and last ayah of the current part.
   Ayah? from;
@@ -50,8 +50,8 @@ class WirdController extends ChangeNotifier {
   int _end = 1;
   int endPage = 1;
 
-  /// True while the reader was opened from the wird.
-  bool reading = false;
+  /// The last page goes on after the end of the part.
+  bool endsMidPage = false;
 
   /// True when the end of the part has been on the screen.
   bool reachedEnd = false;
@@ -73,7 +73,7 @@ class WirdController extends ChangeNotifier {
   DateTime dayAgo(int n) => _daysAgo(n);
   bool get doneToday => doneDaysAgo(0);
 
-  /// The part is open for reading: not done yet, or reading ahead.
+  /// The part is open for reading today.
   bool get isOpen => isSet && (!doneToday || _extra);
 
   /// Days in a row. Today counts once it is done; until then the streak of
@@ -121,10 +121,18 @@ class WirdController extends ChangeNotifier {
   Future<Ayah> resumeAt() =>
       _quran.ayahById(started ? _progress : _start);
 
-  /// Called by the reader with the first and last ayah on the screen. [page]
-  /// is the mushaf page shown in mushaf mode.
+  /// The place to open in the part for a wanted ayah: the same one when it
+  /// lies inside the part.
+  Future<Ayah> inside(Ayah a) async {
+    final id = idOf(a.sura, a.aya);
+    if (id < _start) return from!;
+    return id > _end ? resumeAt() : a;
+  }
+
+  /// Called while the wird is read, with the first and last ayah on the
+  /// screen. [page] is the mushaf page shown in mushaf mode.
   void seen(int sura, int aya, {int? page, int? lastAya}) {
-    if (!reading || !isOpen) return;
+    if (!isOpen) return;
     final id = idOf(sura, aya);
     final ended = page != null
         ? page >= endPage
@@ -179,7 +187,7 @@ class WirdController extends ChangeNotifier {
   }
 
   Future<void> _save() => _db.setSettings({
-        if (unit != null) 'wird_unit': unit!.name,
+        'wird_unit': unit?.name ?? '',
         'wird_count': '$count',
         'wird_start': '$_start',
         'wird_progress': '$_progress',
@@ -191,6 +199,8 @@ class WirdController extends ChangeNotifier {
     from = await _quran.ayahById(_start);
     to = await _quran.ayahById(_end);
     endPage = await _quran.pageEnd(_end);
+    endsMidPage = _end < totalAyat &&
+        (await _quran.ayahById(_end + 1)).page <= endPage;
   }
 
   /// Last ayah of a part of [n] units that starts at ayah [start].
@@ -228,7 +238,6 @@ class WirdController extends ChangeNotifier {
       khatmas: khatmas,
       extra: _extra,
       reached: reachedEnd,
-      reading: reading,
     );
     final wasDone = doneToday;
     final today = _key(_now());
@@ -243,7 +252,6 @@ class WirdController extends ChangeNotifier {
     _progress = _start - 1;
     _extra = false;
     reachedEnd = false;
-    reading = false;
     await _findEnd();
     await _save();
     notifyListeners();
@@ -254,7 +262,6 @@ class WirdController extends ChangeNotifier {
       khatmas = before.khatmas;
       _extra = before.extra;
       reachedEnd = before.reached;
-      reading = before.reading;
       if (!wasDone) {
         _days.remove(today);
         await _db.deleteWirdDay(today);
@@ -265,9 +272,17 @@ class WirdController extends ChangeNotifier {
     };
   }
 
-  /// Opens the next part although today's is done.
-  void readAhead() {
+  /// Removes the plan; a new one begins at the start of the Quran and can be
+  /// read at once. The streak and the completed readings stay.
+  Future<void> reset() async {
+    unit = null;
+    count = 1;
+    _start = 1;
+    _progress = 0;
     _extra = true;
+    reachedEnd = false;
+    await _findEnd();
+    await _save();
     notifyListeners();
   }
 

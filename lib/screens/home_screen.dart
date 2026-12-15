@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
-import '../main.dart' show brandFlame;
+import '../data/daily_dua.dart';
+import '../main.dart' show brandFlame, quranFont;
 import '../models/surah.dart';
-import '../widgets/wird_bar.dart';
+import '../widgets/finish_wird.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import 'wird_goal_sheet.dart';
@@ -86,6 +87,14 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              if (c.wird.dayAgo(0).weekday == DateTime.friday)
+                _KahfCard(
+                  nameAr: c.surah(18).nameAr,
+                  onTap: () => openReader(context, c, sura: 18),
+                )
+              else
+                _DailyDua(controller: c),
             ],
           );
         },
@@ -270,8 +279,8 @@ class _WirdCard extends StatelessWidget {
                 ? context.t('page {0}', [from.page])
                 : context.t('pages {0}–{1}', [from.page, w.endPage]),
             style: muted),
-        const SizedBox(height: 12),
         if (w.isOpen) ...[
+          const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
@@ -306,23 +315,7 @@ class _WirdCard extends StatelessWidget {
               ),
             ],
           ),
-        ] else
-          Row(
-            children: [
-              Icon(Icons.check_circle, color: scheme.primary, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                  child:
-                      Text(context.t('Done today. This one is for tomorrow.'))),
-              TextButton(
-                onPressed: () {
-                  w.readAhead();
-                  _read(context);
-                },
-                child: Text(context.t('Read now')),
-              ),
-            ],
-          ),
+        ],
       ];
     }
     return Container(
@@ -422,6 +415,108 @@ class _LastRead extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// On Fridays: Surah Al-Kahf.
+class _KahfCard extends StatelessWidget {
+  const _KahfCard({required this.nameAr, required this.onTap});
+  final String nameAr;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.primaryContainer,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.mosque_outlined, color: scheme.primary, size: 32),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.t('Today is Friday'),
+                        style: TextStyle(
+                            fontSize: 13, color: scheme.onSurfaceVariant)),
+                    const SizedBox(height: 3),
+                    Text(context.t('Read Surah Al-Kahf'),
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(nameAr,
+                  textDirection: TextDirection.rtl,
+                  style: const TextStyle(fontSize: 22)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One dua, another one each day.
+class _DailyDua extends StatelessWidget {
+  const _DailyDua({required this.controller});
+  final AppController controller;
+  static final _duas = loadDailyDuas();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FutureBuilder<List<DailyDua>>(
+      future: _duas,
+      builder: (context, snap) {
+        final all = snap.data;
+        if (all == null) return const SizedBox.shrink();
+        final dua = duaFor(controller.wird.dayAgo(0), all);
+        return Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: _box(scheme),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.auto_awesome, color: scheme.primary, size: 20),
+                  const SizedBox(width: 8),
+                  Text(context.t('Dua of the day'),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w700)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(dua.text,
+                  key: const Key('dua'),
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                      fontFamily: quranFont,
+                      fontSize: 23,
+                      height: 1.85,
+                      color: dua.sura == null ? null : scheme.primary)),
+              const SizedBox(height: 6),
+              Text(
+                  dua.sura == null
+                      ? context.t('From Hisn al-Muslim')
+                      : '${controller.surah(dua.sura!).nameEn} '
+                          '${dua.sura}:${dua.aya}',
+                  style: TextStyle(
+                      fontSize: 13, color: scheme.onSurfaceVariant)),
+            ],
+          ),
+        );
+      },
     );
   }
 }

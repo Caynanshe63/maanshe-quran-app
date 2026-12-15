@@ -77,6 +77,28 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
       '${c.surah(a.sura).nameEn} ${a.sura}:${a.aya}'
       ' · ${context.t('page {0}', [a.page])}';
 
+  Future<void> _reset() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.t('Reset the plan?')),
+        content: Text(ctx.t(
+            'The plan and your place in it are removed, and you can make a new one. Your streak and bookmarks stay.')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(ctx.t('Cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(ctx.t('Reset'))),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    await c.wird.reset();
+    if (mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -176,6 +198,15 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
             },
             child: Text(context.t('Save')),
           ),
+          if (c.wird.isSet) ...[
+            const SizedBox(height: 4),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
+              icon: const Icon(Icons.restart_alt),
+              label: Text(context.t('Reset plan')),
+              onPressed: _reset,
+            ),
+          ],
         ],
       ),
     );

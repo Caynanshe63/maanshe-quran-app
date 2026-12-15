@@ -6,19 +6,20 @@ import 'package:flutter/services.dart';
 import '../l10n.dart';
 import '../main.dart' show brandFlame;
 
+/// What the user wants after finishing the wird.
+enum AfterWird { stop, carryOn, undo }
+
 /// Congratulations after a finished wird: confetti, fireworks and the streak.
-/// Returns true when the user chose to take the completion back.
-Future<bool> celebrate(
+Future<AfterWird> celebrate(
   BuildContext context, {
   required String goal,
   required int streak,
   required bool khatma,
 }) async {
   HapticFeedback.mediumImpact();
-  final undo = await showGeneralDialog<bool>(
+  final next = await showGeneralDialog<AfterWird>(
     context: context,
-    barrierDismissible: true,
-    barrierLabel: 'celebration',
+    barrierDismissible: false,
     barrierColor: Colors.black.withValues(alpha: .6),
     transitionDuration: const Duration(milliseconds: 350),
     transitionBuilder: (_, a, __, child) =>
@@ -26,7 +27,7 @@ Future<bool> celebrate(
     pageBuilder: (_, __, ___) =>
         _Celebration(goal: goal, streak: streak, khatma: khatma),
   );
-  return undo ?? false;
+  return next ?? AfterWird.stop;
 }
 
 class _Celebration extends StatefulWidget {
@@ -140,12 +141,21 @@ class _CelebrationState extends State<_Celebration>
                       FilledButton(
                         style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(50)),
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(context.t('Alhamdulillah')),
+                        onPressed: () =>
+                            Navigator.pop(context, AfterWird.carryOn),
+                        child: Text(context.t('Continue')),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(50),
+                            side: BorderSide(color: scheme.primary)),
+                        onPressed: () => Navigator.pop(context, AfterWird.stop),
+                        child: Text(context.t('Stop')),
                       ),
                       TextButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(context.t('Undo')),
+                        onPressed: () => Navigator.pop(context, AfterWird.undo),
+                        child: Text(context.t('Not finished yet')),
                       ),
                     ],
                   ),

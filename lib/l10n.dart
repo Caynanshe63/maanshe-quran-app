@@ -101,7 +101,6 @@ const somali = {
   'Cancel': 'Ka noqo',
   'Go': 'Tag',
   'Save': 'Kaydi',
-  'Undo': 'Ka noqo',
   'Change': 'Beddel',
   'Done': 'Dhammeeyey',
   // amounts
@@ -135,9 +134,10 @@ const somali = {
   'Next wird · {0}': 'Raatibka xiga · {0}',
   'Continue': 'Sii wad',
   'Read': 'Akhri',
-  'Done today. This one is for tomorrow.':
-      'Maanta waad dhammaysay. Kani waa kii berri.',
-  'Read now': 'Hadda akhri',
+  'Dua of the day': 'Ducada maanta',
+  'From Hisn al-Muslim': 'Laga soo qaatay Xisnul Muslim',
+  'Today is Friday': 'Maanta waa Jimce',
+  'Read Surah Al-Kahf': 'Akhri Suuradda Al-Kahf',
   'Last read · page {0}': 'Akhriskii u dambeeyay · bogga {0}',
   'All surahs': 'Suuradaha',
   'Daily adhkar': 'Adkaarta',
@@ -148,9 +148,14 @@ const somali = {
   'Masha Allah, you have completed the whole Quran. May Allah accept it from you.':
       'Maashaa Allaah, waxaad khatimtay Quraanka oo dhan. Allaha kaa aqbalo.',
   'Streak: {0}': 'Isku xiga: {0}',
-  'Alhamdulillah': 'Alxamdulillaah',
-  'Wird ends here: {0} · page {1}': 'Raatibku halkan ayuu ku eg yahay: {0} · bogga {1}',
-  'Wird ends at: {0} · page {1}': 'Raatibku wuxuu ku eg yahay: {0} · bogga {1}',
+  'Finish': 'Dhammee',
+  'Stop': 'Jooji',
+  'Not finished yet': 'Weli ma dhammayn',
+  'Reset plan': 'Dib u bilow qorshaha',
+  'Reset the plan?': 'Qorshaha dib ma u bilowdaa?',
+  'Reset': 'Dib u bilow',
+  'The plan and your place in it are removed, and you can make a new one. Your streak and bookmarks stay.':
+      'Qorshaha iyo meesha aad ka joogtay waa la tirayaa, mid cusub ayaadna samaysan kartaa. Maalmaha isku xiga iyo calaamadahaagu way kuu harayaan.',
   'How much do you want to read every day?':
       'Immisa ayaad rabtaa inaad maalin walba akhrido?',
   'Less': 'Ka yaree',
