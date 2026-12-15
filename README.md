@@ -98,8 +98,8 @@ in a store.
 
 ## iPhone / web (offline)
 Every push to `main` publishes https://caynanshe63.github.io/maanshe-quran-app/ (`.github/workflows/pages.yml`).
-On iPhone: open it in Safari → Share → **Add to Home Screen**, open the new icon with internet on and
-wait for **Offline ready**. After that it needs no internet.
+On iPhone: open it in Safari → Share → **Add to Home Screen**, open the new icon once with internet on
+until the app appears. Everything is then stored; it needs no internet after that.
 `web/offline.js` stores the files (resumable, sha256-checked); `web/sw.js` serves them.
 On the first visit the splash shows the download progress and the app opens once everything is
 stored. Files come from the jsDelivr CDN first (branch `web-build`, written by the Pages workflow

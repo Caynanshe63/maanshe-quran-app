@@ -190,16 +190,10 @@ const somali = {
       'Maalmaha la dhammeeyay: {0} · Khatmo: {1}',
   'Reading': 'Akhriska',
   'Text size (Ayah by Ayah)': 'Cabbirka farta (Aayad aayad)',
-  'Appearance': 'Muuqaalka',
   'About': 'Ku saabsan',
   'Quran text': 'Qoraalka Quraanka',
   'As-Susi from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex':
       'Riwaayadda As-Susi ee Abu ‘Amr, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
   'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua':
       'Hisn al-Muslim, Sa‘id al-Qahtani (hisnmuslim.com). Wax dheeraad ah: lifewithallah.com/dhikr-dua',
-  // offline
-  'Offline ready · internet not needed':
-      'Diyaar · internet uma baahna',
-  'Saving for offline use… {0}% · keep internet on':
-      'Waa la kaydinayaa… {0}% · internet-ka ha damin',
 };

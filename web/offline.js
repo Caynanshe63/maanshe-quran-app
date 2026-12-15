@@ -5,7 +5,7 @@
 // checked (sha256) and kept as soon as it arrives, so a slow or broken
 // connection resumes where it stopped. Later visits open at once, without
 // internet, and look for an update in the background.
-// window.mqOffline is read by the app: 'ready', or the percentage stored.
+// window.mqOffline: 'ready', or the percentage stored (for checking/tests).
 (function () {
   const PREFIX = 'mq-';
   const TRIAL = 3000; // time a source gets to show its speed

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../main.dart' show quranFont;
-import '../widgets/offline_badge.dart';
 import 'quran_tab.dart';
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
@@ -40,6 +39,13 @@ class SettingsScreen extends StatelessWidget {
                 value: context.lang == AppLang.so,
                 onChanged: (on) => c.setLang(on ? AppLang.so : AppLang.en),
               ),
+              SwitchListTile(
+                secondary: const Icon(Icons.dark_mode_outlined),
+                title: Text(context.t('Dark mode')),
+                value: c.dark.value,
+                onChanged: (_) => c.toggleDark(),
+              ),
+              ReadingModeSwitch(controller: c),
               heading(context.t('Daily wird')),
               ListTile(
                 leading: const Icon(Icons.flag_outlined),
@@ -58,7 +64,6 @@ class SettingsScreen extends StatelessWidget {
                     [w.daysTotal, w.khatmas])),
               ),
               heading(context.t('Reading')),
-              ReadingModeSwitch(controller: c),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Text(context.t('Text size (Ayah by Ayah)'),
@@ -80,13 +85,6 @@ class SettingsScreen extends StatelessWidget {
                     style: TextStyle(
                         fontFamily: quranFont, fontSize: c.ayahFontSize)),
               ),
-              heading(context.t('Appearance')),
-              SwitchListTile(
-                secondary: const Icon(Icons.dark_mode_outlined),
-                title: Text(context.t('Dark mode')),
-                value: c.dark.value,
-                onChanged: (_) => c.toggleDark(),
-              ),
               heading(context.t('About')),
               ListTile(
                 leading: const Icon(Icons.menu_book_outlined),
@@ -98,7 +96,6 @@ class SettingsScreen extends StatelessWidget {
                 title: Text(context.t('Adhkar')),
                 subtitle: Text(context.t('Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua')),
               ),
-              const OfflineBadge(),
             ],
           );
         },

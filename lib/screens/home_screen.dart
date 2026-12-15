@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../main.dart' show brandFlame;
 import '../models/surah.dart';
-import '../widgets/offline_badge.dart';
 import '../widgets/wird_bar.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
@@ -87,7 +86,6 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const OfflineBadge(),
             ],
           );
         },

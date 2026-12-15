@@ -6,7 +6,7 @@ import 'data/quran_repository.dart';
 import 'db/app_database.dart';
 import 'l10n.dart';
 import 'models/surah.dart';
-import 'platform/offline_status.dart';
+import 'platform/startup_language.dart';
 import 'wird.dart';
 
 enum ReadingMode { mushaf, ayah }
