@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -29,6 +30,15 @@ class QuranRepository {
   Future<Database> get db async => _db ??= await _open();
 
   Future<Database> _open() async {
+    if (kIsWeb) {
+      // Browser storage: write the bundled bytes once, then reuse them.
+      if (!await databaseExists(_fileName)) {
+        final data = await rootBundle.load(_asset);
+        await databaseFactory.writeDatabaseBytes(_fileName,
+            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+      }
+      return openDatabase(_fileName, readOnly: true);
+    }
     final dir = await getDatabasesPath();
     final path = p.join(dir, _fileName);
     if (!await File(path).exists()) {

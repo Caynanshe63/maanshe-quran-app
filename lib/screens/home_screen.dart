@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
+import '../widgets/offline_badge.dart';
 import 'bookmarks_screen.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
@@ -98,6 +99,7 @@ class _Header extends StatelessWidget {
             onPressed: () =>
                 openReader(context, c, sura: pos.sura, aya: pos.aya),
           ),
+          const OfflineBadge(),
         ],
       ),
     );

@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sqflite/sqflite.dart' show databaseFactory;
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'app_controller.dart';
 import 'screens/home_screen.dart';
@@ -12,6 +15,9 @@ const quranFont = 'Soosi';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Web / iPhone home-screen app: SQLite runs as WebAssembly, stored in the
+  // browser (IndexedDB), so it keeps working offline.
+  if (kIsWeb) databaseFactory = databaseFactoryFfiWeb;
   final controller = AppController();
   await controller.load();
   runApp(MaansheQuranApp(controller: controller));
@@ -29,6 +35,10 @@ ThemeData buildTheme(Brightness b) {
   return ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
+    // On the web nothing may be fetched from the internet: use bundled fonts
+    // (Latin: Roboto; Arabic: the As-Susi font).
+    fontFamily: kIsWeb ? 'AppSans' : null,
+    fontFamilyFallback: kIsWeb ? const [quranFont] : null,
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: dark ? const Color(0xFF0E1714) : brandGreen,
