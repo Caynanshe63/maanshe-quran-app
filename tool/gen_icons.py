@@ -23,5 +23,17 @@ with sync_playwright() as pw:
         pg = b.new_page(viewport={"width": n, "height": n})
         pg.set_content(f"<style>body{{margin:0}}svg{{display:block;width:{n}px;height:{n}px}}</style>{SVG}")
         pg.screenshot(path=str(ROOT / rel)); pg.close()
+    # Android 8+: the book alone, small enough for every launcher's mask
+    # (the background is drawable/ic_launcher_background.xml).
+    book = SVG.replace('<rect width="1024" height="1024" fill="url(#bg)"/>',
+                       '<g transform="translate(512 512) scale(.73) translate(-511 -512)">')
+    assert book != SVG
+    book = book.replace("</svg>", "</g></svg>")
+    for d, n in dict(mdpi=108, hdpi=162, xhdpi=216, xxhdpi=324, xxxhdpi=432).items():
+        pg = b.new_page(viewport={"width": n, "height": n})
+        pg.set_content(f"<style>body{{margin:0}}svg{{display:block;width:{n}px;height:{n}px}}</style>{book}")
+        pg.screenshot(path=str(ROOT / f"android/app/src/main/res/mipmap-{d}/ic_launcher_foreground.png"),
+                      omit_background=True)
+        pg.close()
     b.close()
 print(len(out), "icons")
