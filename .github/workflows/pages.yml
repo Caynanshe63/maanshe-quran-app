@@ -9,7 +9,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write # pushes the built files to the web-build branch
   pages: write
   id-token: write
 
@@ -32,7 +32,31 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --base-href "/${{ github.event.repository.name }}/"
-      - run: python3 tool/gen_web_precache.py
+      - run: python3 tool/gen_web_precache.py --copy "$RUNNER_TEMP/mirror"
+      # GitHub Pages is slow on some networks, so the same files are also
+      # offered through the jsDelivr CDN (branch web-build, pinned by commit).
+      # Every file is checked by sha256; Pages stays the fallback.
+      - name: Publish CDN mirror
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/mirror"
+          git init -q -b web-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -f
+          git commit -q -m "Built web app for ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" web-build
+          url="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@$(git rev-parse HEAD)/"
+          # Warm the CDN and make sure every file is really there.
+          git ls-files -z | while IFS= read -r -d '' f; do
+            curl -fsS --compressed --retry 5 --retry-all-errors -o "$RUNNER_TEMP/got" "$url$f"
+            cmp "$RUNNER_TEMP/got" "$f"
+          done
+          cd "$GITHUB_WORKSPACE"
+          python3 tool/gen_web_precache.py --mirror "$url"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

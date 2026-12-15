@@ -5,12 +5,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Maanshe Quran — offline Quran reader, As-Susi narration">
-  <meta name="theme-color" content="#0f3d2e">
+  <meta name="theme-color" content="#fffaf4">
 
   <!-- iPhone home-screen app -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Maanshe Quran">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="favicon.png"/>
@@ -18,21 +18,23 @@
   <title>Maanshe Quran</title>
   <link rel="manifest" href="manifest.json">
   <style>
-    html, body { margin: 0; height: 100%; background: #0f3d2e; }
+    html, body { margin: 0; height: 100%; background: #fffaf4; }
     #splash { position: fixed; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; color: #f3e9cf;
-      font: 16px -apple-system, system-ui, sans-serif; gap: 14px; }
-    #splash img { width: 96px; height: 96px; border-radius: 22px; }
+      align-items: center; justify-content: center; color: #4a3026; text-align: center;
+      font: 15px -apple-system, system-ui, sans-serif; }
+    #splash img { width: 112px; height: 112px; border-radius: 26px; background: #7a5243; }
+    #splash b { font-size: 21px; margin: 18px 0 22px; }
+    #bar { width: 220px; height: 8px; border-radius: 4px; background: #f3e0ca; overflow: hidden; }
+    #fill { width: 0; height: 100%; border-radius: 4px; background: #7a5243; transition: width .3s; }
+    #msg { margin-top: 12px; min-height: 40px; line-height: 20px; color: #7a6150; }
+    #loading { visibility: hidden; display: flex; flex-direction: column; align-items: center; }
   </style>
 </head>
 <body>
-  <div id="splash"><img src="icons/Icon-192.png" alt=""><div>Maanshe Quran</div></div>
-  <script>
-    window.addEventListener('flutter-first-frame', function () {
-      var s = document.getElementById('splash'); if (s) s.remove();
-    });
-  </script>
+  <div id="splash">
+    <img src="icons/Icon-192.png" alt=""><b>Maanshe Quran</b>
+    <div id="loading"><div id="bar"><div id="fill"></div></div><div id="msg" dir="ltr"></div></div>
+  </div>
   <script src="offline.js"></script>
-  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

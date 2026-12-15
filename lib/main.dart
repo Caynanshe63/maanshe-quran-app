@@ -7,8 +7,12 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'app_controller.dart';
 import 'screens/home_screen.dart';
 
-const brandGreen = Color(0xFF0F3D2E);
-const brandGold = Color(0xFFC9A24B);
+// Brand palette: coffee brown, tan, peach and cream.
+const brandBrown = Color(0xFF7A5243);
+const brandTan = Color(0xFFCC9B76);
+const brandPeach = Color(0xFFFCE9D4);
+const brandCream = Color(0xFFFFFAF4);
+const brandNight = Color(0xFF1D1512);
 
 /// Font family of the KFGQPC As-Susi Uthmanic font (assets/fonts/soosi.9.ttf).
 const quranFont = 'Soosi';
@@ -26,11 +30,19 @@ Future<void> main() async {
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
   final scheme = ColorScheme.fromSeed(
-    seedColor: brandGreen,
+    seedColor: brandBrown,
     brightness: b,
-    primary: dark ? brandGold : brandGreen,
-    surface: dark ? const Color(0xFF0E1714) : const Color(0xFFFBF8F1),
-    onSurface: dark ? const Color(0xFFE8E2D4) : const Color(0xFF1B1B1B),
+    primary: dark ? const Color(0xFFE3B88F) : brandBrown,
+    onPrimary: dark ? const Color(0xFF3A241B) : Colors.white,
+    primaryContainer: dark ? const Color(0xFF3B2A22) : brandPeach,
+    onPrimaryContainer:
+        dark ? const Color(0xFFF6E3CF) : const Color(0xFF4A3026),
+    surface: dark ? brandNight : brandCream,
+    onSurface: dark ? const Color(0xFFF0E4D8) : const Color(0xFF33251E),
+    onSurfaceVariant: dark ? const Color(0xFFC9B2A0) : const Color(0xFF7A6150),
+    outlineVariant: dark ? const Color(0xFF45332A) : const Color(0xFFEBDCCB),
+    surfaceContainerHighest:
+        dark ? const Color(0xFF32251F) : const Color(0xFFF8ECDD),
   );
   return ThemeData(
     colorScheme: scheme,
@@ -41,9 +53,27 @@ ThemeData buildTheme(Brightness b) {
     fontFamilyFallback: kIsWeb ? const [quranFont] : null,
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? const Color(0xFF0E1714) : brandGreen,
-      foregroundColor: dark ? brandGold : Colors.white,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
+      backgroundColor: scheme.surface,
+      foregroundColor: dark ? scheme.primary : const Color(0xFF4A3026),
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      systemOverlayStyle:
+          dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected)
+                ? brandTan
+                : (dark ? const Color(0xFF3B2A22) : brandBrown)),
+        foregroundColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected)
+                ? const Color(0xFF2B1A13)
+                : Colors.white),
+        side: const WidgetStatePropertyAll(BorderSide.none),
+        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(46)),
+      ),
     ),
   );
 }

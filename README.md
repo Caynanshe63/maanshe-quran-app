@@ -62,7 +62,7 @@ numbering rather than re-numbering it by hand.
 
 ## Code map
 ```
-lib/main.dart                 app + theme (brand green/gold), font family 'Soosi'
+lib/main.dart                 app + theme (brand brown/tan/cream), font family 'Soosi'
 lib/app_controller.dart       state: theme, mode, shared reading position, font size
 lib/data/quran_repository.dart  Quran DB (pages, surahs, ayat, search)
 lib/data/arabic.dart          search normalisation (same rules as the Python build)
@@ -101,3 +101,9 @@ Every push to `main` publishes https://caynanshe63.github.io/maanshe-quran-app/ 
 On iPhone: open it in Safari → Share → **Add to Home Screen**, open the new icon with internet on and
 wait for **Offline ready**. After that it needs no internet.
 `web/offline.js` stores the files (resumable, sha256-checked); `web/sw.js` serves them.
+On the first visit the splash shows the download progress and the app opens once everything is
+stored. Files come from the jsDelivr CDN first (branch `web-build`, written by the Pages workflow
+and pinned by commit) and from GitHub Pages when the CDN fails or stalls.
+
+Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Android, iOS).
+

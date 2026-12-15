@@ -84,23 +84,73 @@ class _Header extends StatelessWidget {
             selected: {c.mode},
             onSelectionChanged: (v) => c.setMode(v.first),
           ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-            ),
-            icon: const Icon(Icons.menu_book),
-            label: Text(
-              'Continue · ${s.nameEn} ${pos.sura}:${pos.aya} · page ${pos.page}',
-              overflow: TextOverflow.ellipsis,
-            ),
-            onPressed: () =>
-                openReader(context, c, sura: pos.sura, aya: pos.aya),
+          const SizedBox(height: 12),
+          _LastRead(
+            title: '${s.nameEn} ${pos.sura}:${pos.aya}',
+            nameAr: s.nameAr,
+            page: pos.page,
+            onTap: () => openReader(context, c, sura: pos.sura, aya: pos.aya),
           ),
           const OfflineBadge(),
         ],
+      ),
+    );
+  }
+}
+
+/// Card that continues reading from the saved position.
+class _LastRead extends StatelessWidget {
+  const _LastRead({
+    required this.title,
+    required this.nameAr,
+    required this.page,
+    required this.onTap,
+  });
+  final String title;
+  final String nameAr;
+  final int page;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final ink = scheme.onPrimaryContainer;
+    return Material(
+      color: scheme.primaryContainer,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Row(
+            children: [
+              Icon(Icons.menu_book, color: scheme.primary, size: 30),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Last read · page $page',
+                        style: TextStyle(
+                            fontSize: 12.5, color: scheme.onSurfaceVariant)),
+                    const SizedBox(height: 3),
+                    Text(title,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: ink)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(nameAr,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(fontSize: 22, color: ink)),
+            ],
+          ),
+        ),
       ),
     );
   }

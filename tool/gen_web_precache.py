@@ -2,13 +2,17 @@
 size and sha256, so web/offline.js can store the complete app on the phone for offline use.
 
 Run after `flutter build web`:  python tool/gen_web_precache.py
+  --copy DIR     also copy the listed files to DIR (for the mirror branch)
+  --mirror URL   second download source (same files; checked by sha256)
 """
+import argparse
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "build" / "web"
-SKIP = {"sw.js", "precache.json", "_headers", "assets/NOTICES", ".last_build_id", "flutter_service_worker.js"}
+SKIP = {"flutter.js", "flutter.js.map", "sw.js", "precache.json", "_headers", "assets/NOTICES", ".last_build_id", "flutter_service_worker.js"}
 
 
 def needed(rel: str) -> bool:
@@ -33,7 +37,19 @@ for p in sorted(ROOT.rglob("*")):
     digest.update(f"{rel}\0{sha}\n".encode())
     files.append({"url": rel, "size": len(data), "sha256": sha})
 
+args = argparse.ArgumentParser()
+args.add_argument("--copy")
+args.add_argument("--mirror")
+args = args.parse_args()
+if args.copy:
+    for f in files:
+        dst = Path(args.copy) / f["url"]
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / f["url"], dst)
+
 man = {"version": digest.hexdigest()[:12], "files": files}
+if args.mirror:
+    man["mirror"] = args.mirror
 (ROOT / "precache.json").write_text(json.dumps(man), "utf-8")
 total = sum(f["size"] for f in files)
 print(f"precache: {len(files)} files, {total / 1e6:.1f} MB, version {man['version']}")

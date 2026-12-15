@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
@@ -101,40 +103,66 @@ class _SurahListState extends State<SurahList> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           sliver: SliverList.separated(
             itemCount: list.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, __) =>
+                Divider(height: 1, color: scheme.outlineVariant),
             itemBuilder: (context, i) {
               final s = list[i];
-              return Material(
-                color: scheme.surfaceContainerHighest.withValues(alpha: .5),
-                borderRadius: BorderRadius.circular(14),
-                child: ListTile(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                  onTap: () => widget.onPick(s),
-                  leading: Container(
-                    width: 38,
-                    height: 38,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: scheme.primary),
-                    ),
-                    child: Text('${s.number}',
-                        style: TextStyle(fontSize: 13, color: scheme.primary)),
-                  ),
-                  title: Text(s.nameEn),
-                  subtitle: Text('${s.ayahCount} ayat · page ${s.page}'),
-                  trailing: Text(
-                    s.nameAr,
-                    textDirection: TextDirection.rtl,
-                    style: const TextStyle(fontSize: 22),
-                  ),
+              return ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                onTap: () => widget.onPick(s),
+                leading: StarNumber(s.number),
+                title: Text(s.nameEn,
+                    style: const TextStyle(fontWeight: FontWeight.w500)),
+                subtitle: Text('${s.ayahCount} ayat · page ${s.page}',
+                    style: TextStyle(color: scheme.onSurfaceVariant)),
+                trailing: Text(
+                  s.nameAr,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(fontSize: 22, color: scheme.primary),
                 ),
               );
             },
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Surah number inside an eight-pointed star.
+class StarNumber extends StatelessWidget {
+  const StarNumber(this.number, {super.key});
+  final int number;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget square(double turns) => Transform.rotate(
+          angle: turns * 2 * math.pi,
+          child: Container(
+            width: 29,
+            height: 29,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        );
+    return SizedBox(
+      width: 42,
+      height: 42,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          square(0),
+          square(1 / 8),
+          Text('$number',
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.primary)),
+        ],
+      ),
     );
   }
 }
