@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../data/arabic.dart';
 import '../main.dart' show quranFont;
 import '../models/surah.dart';
 
@@ -46,7 +47,7 @@ class MushafPage extends StatelessWidget {
       double widest = 1, tallest = 1;
       for (final l in lines) {
         if (l.kind != LineKind.ayah) continue;
-        final tp = _measure(l.text, _base);
+        final tp = _measure(showWasl(l.text), _base);
         widest = math.max(widest, tp.width);
         tallest = math.max(tallest, tp.height);
       }
@@ -106,7 +107,7 @@ class MushafPage extends StatelessWidget {
 
     for (final l in lines) {
       if (l.kind == LineKind.ayah) {
-        words.add(l.text.trim());
+        words.add(showWasl(l.text).trim());
         continue;
       }
       flush();
@@ -160,20 +161,20 @@ class MushafPage extends StatelessWidget {
           ),
         );
       case LineKind.basmala:
-        return Text(l.text,
+        return Text(showWasl(l.text),
             style: style, overflow: TextOverflow.visible, softWrap: false);
       case LineKind.ayah:
-        final natural = _measure(l.text, style.fontSize!).width;
+        final natural = _measure(showWasl(l.text), style.fontSize!).width;
         // Mushaf lines are full width; only a genuinely short line (rare)
         // is centred instead of being stretched.
         if (opening || natural < width * .55) {
-          return Text(l.text,
+          return Text(showWasl(l.text),
               style: style,
               overflow: TextOverflow.visible,
               softWrap: false,
               textAlign: TextAlign.center);
         }
-        final words = l.text.split(' ').where((w) => w.isNotEmpty).toList();
+        final words = showWasl(l.text).split(' ').where((w) => w.isNotEmpty).toList();
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

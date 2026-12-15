@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maanshe_quran/data/arabic.dart';
 import 'package:maanshe_quran/main.dart' show buildTheme, quranFont;
 import 'package:maanshe_quran/models/surah.dart';
 import 'package:maanshe_quran/widgets/mushaf_page.dart';
@@ -47,7 +48,9 @@ void main() {
         expect(
           words(tester.widgetList<Text>(find.byType(Text)).map((t) => t.data!)),
           words(entry.value.map((l) =>
-              l.kind == LineKind.title ? 'سُورَةُ ${l.text}' : l.text)),
+              l.kind == LineKind.title
+                  ? 'سُورَةُ ${l.text}'
+                  : showWasl(l.text))),
           reason: 'page ${entry.key}',
         );
       }

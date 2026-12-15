@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../app_controller.dart';
+import '../data/arabic.dart';
 import '../data/quran_repository.dart';
 import '../db/app_database.dart';
 import '../main.dart' show quranFont;
@@ -275,7 +276,7 @@ class _SurahHeader extends StatelessWidget {
           if (surah.hasBasmalaHeader && basmala.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 14),
-              child: Text(basmala,
+              child: Text(showWasl(basmala),
                   textDirection: TextDirection.rtl,
                   style: const TextStyle(fontFamily: quranFont, fontSize: 28)),
             ),
@@ -340,7 +341,7 @@ class _AyahTile extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              ayah.text,
+              showWasl(ayah.text),
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.justify,
               style: TextStyle(

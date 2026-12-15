@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/data/arabic.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
@@ -132,7 +133,7 @@ void main() {
       expect(c.mode, ReadingMode.ayah);
       expect(c.position.sura, 18);
       final kahf1 = (await tester.runAsync(() => repo.ayah(18, 1)))!.text;
-      expect(find.text(kahf1), findsOneWidget);
+      expect(find.text(showWasl(kahf1)), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       // search and open a result

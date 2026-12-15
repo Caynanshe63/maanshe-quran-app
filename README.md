@@ -117,3 +117,6 @@ Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Andro
 ## Languages
 Somali (default) and English, interface only: `lib/l10n.dart`; download messages in `web/offline.js`.
 The Quran and the adhkar text are never translated.
+
+The alif of wasl is shown as ٱ, like in the As-Susi PDF (`showWasl` in `lib/data/arabic.dart`); `quran.db`
+keeps the original KFGQPC spelling. Five words with the prostration line keep the KFGQPC form on screen too.

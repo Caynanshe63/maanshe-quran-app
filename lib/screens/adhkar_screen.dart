@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/arabic.dart';
 import '../main.dart' show quranFont;
 import '../l10n.dart';
 
@@ -241,7 +242,7 @@ class _DhikrCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
-                    text,
+                    kind == DhikrPart.quran ? showWasl(text) : text,
                     textDirection: TextDirection.rtl,
                     style: switch (kind) {
                       DhikrPart.quran => TextStyle(

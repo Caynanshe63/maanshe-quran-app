@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
+import '../data/arabic.dart';
 import '../main.dart' show quranFont;
 import 'quran_tab.dart';
 import 'reader_common.dart';
@@ -86,7 +87,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(c.basmala,
+                child: Text(showWasl(c.basmala),
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
                     style: TextStyle(

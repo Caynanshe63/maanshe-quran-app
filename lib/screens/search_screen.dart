@@ -122,7 +122,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       onTap: () => openReader(context, widget.controller,
                           sura: h.ayah.sura, aya: h.ayah.aya),
                       title: Text(
-                        h.ayah.text,
+                        showWasl(h.ayah.text),
                         textDirection: TextDirection.rtl,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,

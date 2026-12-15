@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
+import '../data/arabic.dart';
 import '../data/daily_dua.dart';
 import '../main.dart' show brandFlame, quranFont;
 import '../models/surah.dart';
@@ -497,7 +498,7 @@ class _DailyDua extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(dua.text,
+              Text(dua.sura == null ? dua.text : showWasl(dua.text),
                   key: const Key('dua'),
                   textDirection: TextDirection.rtl,
                   style: TextStyle(

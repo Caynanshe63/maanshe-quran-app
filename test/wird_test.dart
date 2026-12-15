@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/data/arabic.dart';
 import 'package:maanshe_quran/data/daily_dua.dart';
 import 'package:maanshe_quran/data/hizb.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
@@ -51,6 +52,31 @@ void main() {
     expect(c.position.sura, 18);
     expect(c.wird.isSet, isFalse);
     expect(c.wird.streak, 0);
+  });
+
+  test('alif of wasl is only drawn differently', () async {
+    final db = await QuranRepository.instance.db;
+    final rows = await db.query('ayahs', columns: ['text'], orderBy: 'id');
+    var n = 0;
+    for (final r in rows) {
+      final text = r['text'] as String, shown = showWasl(text);
+      final alifs = 'ٱ'.allMatches(shown).length;
+      n += alifs;
+      expect('ا'.allMatches(shown).length + alifs,
+          'ا'.allMatches(text).length);
+      // every other letter and mark is still there, in its place
+      String rest(String s) =>
+          s.replaceAll(RegExp('[اٱ][َ-ِ۪۬۟]*'), '|');
+      expect(rest(shown), rest(text));
+    }
+    // 13484 places were checked against the PDF; 5 sajda words keep the
+    // original form
+    expect(n, 13479);
+    expect(showWasl('بِّالۡ'),
+        'بِّٱلۡ');
+    // an eased hamza (dot before the vowel) is no wasl
+    expect(showWasl('اَ۬لَا'),
+        'اَ۬لَا');
   });
 
   test('hizb table follows the juz and the marks of the mushaf', () async {
