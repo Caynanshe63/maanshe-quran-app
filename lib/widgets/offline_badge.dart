@@ -17,7 +17,6 @@ class OfflineBadge extends StatefulWidget {
 class _OfflineBadgeState extends State<OfflineBadge> {
   String? _status;
   Timer? _timer;
-  int _tries = 0;
 
   @override
   void initState() {
@@ -29,8 +28,8 @@ class _OfflineBadgeState extends State<OfflineBadge> {
     final s = await offlineStatus();
     if (!mounted) return;
     setState(() => _status = s);
-    if (s != 'ready' && ++_tries < 120) {
-      _timer = Timer(const Duration(seconds: 3), _check);
+    if (s != null && s != 'ready') {
+      _timer = Timer(const Duration(seconds: 1), _check);
     }
   }
 
@@ -61,7 +60,7 @@ class _OfflineBadgeState extends State<OfflineBadge> {
           Text(
             ready
                 ? 'Offline ready · internet not needed'
-                : 'Saving for offline use… keep internet on',
+                : 'Saving for offline use… $_status% · keep internet on',
             style: TextStyle(
                 fontSize: 13,
                 color: ready ? scheme.primary : scheme.onSurfaceVariant),

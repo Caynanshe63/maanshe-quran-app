@@ -1,73 +1,33 @@
-// Maanshe Quran — offline service worker.
-// Install: downloads EVERY file listed in precache.json (written at build time
-// by tool/gen_web_precache.py) and only succeeds when all of them arrived with
-// the expected size. After that the app always loads from the phone; the
-// network is never required again.
-const PREFIX = 'maanshe-';
+// Maanshe Quran: serves the app from the phone, so no internet is needed.
+// The files are downloaded by offline.js (resumable). A cache counts as
+// complete only once it holds 'precache.json', which is written last.
+const PREFIX = 'mq-';
 
-self.addEventListener('install', (event) => {
-  event.waitUntil((async () => {
-    const res = await fetch('precache.json', { cache: 'no-store' });
-    const man = await res.json();
-    const cache = await caches.open(PREFIX + man.version);
-    for (const f of man.files) {
-      const r = await fetch(f.url, { cache: 'reload' });
-      if (!r.ok) throw new Error('fetch failed: ' + f.url);
-      const blob = await r.clone().blob();
-      if (f.size && blob.size !== f.size) throw new Error('incomplete: ' + f.url);
-      await cache.put(new Request(f.url), r);
-    }
-    await cache.put('precache.json', new Response(JSON.stringify(man)));
-    await self.skipWaiting();
-  })());
-});
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    // keep only the newest complete copy
-    const mine = keys.filter((k) => k.startsWith(PREFIX));
-    for (const k of mine.slice(0, -1)) await caches.delete(k);
-    await self.clients.claim();
-  })());
-});
+async function completeCache() {
+  const names = (await caches.keys()).filter((k) => k.startsWith(PREFIX));
+  for (const name of names.reverse()) {
+    const cache = await caches.open(name);
+    if (await cache.match('precache.json')) return cache;
+  }
+  return null;
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Update checks and update downloads must reach the server.
+  if (url.pathname.endsWith('/precache.json') || url.searchParams.has('mq-v')) return;
   event.respondWith((async () => {
-    // cache first: works with no internet at all
-    const hit = await caches.match(req, { ignoreSearch: true });
-    if (hit) return hit;
-    if (req.mode === 'navigate') {
-      const index = await caches.match('index.html') || await caches.match('./');
-      if (index) return index;
+    const cache = await completeCache();
+    if (cache) {
+      const hit = await cache.match(req.mode === 'navigate' ? 'index.html' : req,
+        { ignoreSearch: true });
+      if (hit) return hit;
     }
-    try {
-      return await fetch(req);
-    } catch (e) {
-      return Response.error();
-    }
-  })());
-});
-
-// The app asks whether everything is stored: reply with "ready" or "missing".
-self.addEventListener('message', (event) => {
-  if (event.data !== 'offline-status') return;
-  event.waitUntil((async () => {
-    let status = 'missing';
-    try {
-      const m = await caches.match('precache.json');
-      if (m) {
-        const man = await m.json();
-        status = 'ready';
-        for (const f of man.files) {
-          if (!(await caches.match(f.url))) { status = 'missing'; break; }
-        }
-      }
-    } catch (e) { status = 'missing'; }
-    event.source && event.source.postMessage({ offline: status });
+    return fetch(req);
   })());
 });

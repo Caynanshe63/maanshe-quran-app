@@ -28,16 +28,11 @@
 <body>
   <div id="splash"><img src="icons/Icon-192.png" alt=""><div>Maanshe Quran</div></div>
   <script>
-    // Offline: sw.js stores every file of the app on the phone.
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
-      });
-    }
     window.addEventListener('flutter-first-frame', function () {
       var s = document.getElementById('splash'); if (s) s.remove();
     });
   </script>
+  <script src="offline.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -95,3 +95,9 @@ Needs a Mac with Xcode (iOS apps cannot be built on Windows).
 The KFGQPC font and data are © King Fahd Glorious Quran Printing Complex and come with
 their own end-user licence (embedded in the font file). Read it before publishing the app
 in a store.
+
+## iPhone / web (offline)
+Every push to `main` publishes https://caynanshe63.github.io/maanshe-quran-app/ (`.github/workflows/pages.yml`).
+On iPhone: open it in Safari → Share → **Add to Home Screen**, open the new icon with internet on and
+wait for **Offline ready**. After that it needs no internet.
+`web/offline.js` stores the files (resumable, sha256-checked); `web/sw.js` serves them.

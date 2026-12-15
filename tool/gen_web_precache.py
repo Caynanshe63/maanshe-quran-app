@@ -1,5 +1,5 @@
 """Write build/web/precache.json: every file of the built web app with its
-size, so web/sw.js can store the complete app on the phone for offline use.
+size and sha256, so web/offline.js can store the complete app on the phone for offline use.
 
 Run after `flutter build web`:  python tool/gen_web_precache.py
 """
@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "build" / "web"
-SKIP = {"sw.js", "precache.json", "_headers", ".last_build_id", "flutter_service_worker.js"}
+SKIP = {"sw.js", "precache.json", "_headers", "assets/NOTICES", ".last_build_id", "flutter_service_worker.js"}
 
 
 def needed(rel: str) -> bool:
@@ -29,10 +29,10 @@ for p in sorted(ROOT.rglob("*")):
     if not needed(rel):
         continue
     data = p.read_bytes()
-    digest.update(rel.encode() + b"\0" + hashlib.sha256(data).digest())
-    files.append({"url": rel, "size": len(data)})
+    sha = hashlib.sha256(data).hexdigest()
+    digest.update(f"{rel}\0{sha}\n".encode())
+    files.append({"url": rel, "size": len(data), "sha256": sha})
 
-files.insert(0, {"url": "./", "size": 0})  # start page (same as index.html)
 man = {"version": digest.hexdigest()[:12], "files": files}
 (ROOT / "precache.json").write_text(json.dumps(man), "utf-8")
 total = sum(f["size"] for f in files)
