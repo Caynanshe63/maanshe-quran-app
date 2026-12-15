@@ -227,7 +227,7 @@ void main() {
     expect(find.text('2 pages'), findsOneWidget);
     await tester.tap(find.text('Save'));
     await settle();
-    expect(find.text('Today’s wird · 2 pages'), findsOneWidget);
+    expect(find.text('Today’s plan · 2 pages'), findsOneWidget);
 
     // only the two pages of the wird are there
     await tester.tap(find.text('Read'));
@@ -327,7 +327,7 @@ void main() {
     final again = AppController(now: () => now);
     await tester.runAsync(again.load);
     expect(again.wird.isSet, isFalse);
-    await tester.tap(find.text('Set my daily wird'));
+    await tester.tap(find.text('Set my daily plan'));
     await settle();
     expect(find.text('Reset plan'), findsNothing);
     await tester.tap(find.text('Save'));

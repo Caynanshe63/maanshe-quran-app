@@ -105,7 +105,7 @@ class _CelebrationState extends State<_Celebration>
                             ? context.t(
                                 'Masha Allah, you have completed the whole Quran. May Allah accept it from you.')
                             : context.t(
-                                'Masha Allah, you finished today’s wird: {0}. May Allah accept it from you.',
+                                'Masha Allah, you finished today’s plan: {0}. May Allah accept it from you.',
                                 [widget.goal]),
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 16, height: 1.45),

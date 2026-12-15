@@ -124,14 +124,14 @@ const somali = {
   'Day streak': 'Maalmo isku xiga',
   'Today is done': 'Maanta waad dhammaysay',
   'Read today to keep it': 'Maanta akhri si aanu u go’in',
-  'Read your wird to start': 'Raatibkaaga akhri si aad u bilowdo',
+  'Read your plan to start': 'Qorshahaaga akhri si aad u bilowdo',
   'Best {0}': 'Ugu badan {0}',
-  'Daily wird': 'Raatibka maalinlaha ah',
+  'Daily plan': 'Qorshaha maalinlaha ah',
   'Choose how much to read each day: ayat, pages, hizb or juz. Every day continues where you stopped.':
       'Dooro inta aad maalin walba akhrinayso: aayado, bogag, xizbi ama juz. Maalin walba waxay ka bilaabmaysaa meeshii aad ku joogsatay.',
-  'Set my daily wird': 'Dejiso raatibkaaga',
-  'Today’s wird · {0}': 'Raatibka maanta · {0}',
-  'Next wird · {0}': 'Raatibka xiga · {0}',
+  'Set my daily plan': 'Samayso qorshahaaga',
+  'Today’s plan · {0}': 'Qorshaha maanta · {0}',
+  'Next plan · {0}': 'Qorshaha xiga · {0}',
   'Continue': 'Sii wad',
   'Read': 'Akhri',
   'Dua of the day': 'Ducada maanta',
@@ -143,8 +143,8 @@ const somali = {
   'Daily adhkar': 'Adkaarta',
   // wird
   'Congratulations!': 'Hambalyo!',
-  'Masha Allah, you finished today’s wird: {0}. May Allah accept it from you.':
-      'Maashaa Allaah, waxaad dhammaysay raatibkii maanta: {0}. Allaha kaa aqbalo.',
+  'Masha Allah, you finished today’s plan: {0}. May Allah accept it from you.':
+      'Maashaa Allaah, waxaad dhammaysay qorshihii maanta: {0}. Allaha kaa aqbalo.',
   'Masha Allah, you have completed the whole Quran. May Allah accept it from you.':
       'Maashaa Allaah, waxaad khatimtay Quraanka oo dhan. Allaha kaa aqbalo.',
   'Streak: {0}': 'Isku xiga: {0}',

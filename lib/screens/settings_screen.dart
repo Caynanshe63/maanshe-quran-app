@@ -46,7 +46,7 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: (_) => c.toggleDark(),
               ),
               ReadingModeSwitch(controller: c),
-              heading(context.t('Daily wird')),
+              heading(context.t('Daily plan')),
               ListTile(
                 leading: const Icon(Icons.flag_outlined),
                 title: Text(context.t('Daily goal and starting place')),

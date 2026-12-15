@@ -110,7 +110,7 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(context.t('Daily wird'),
+          Text(context.t('Daily plan'),
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(context.t('How much do you want to read every day?'),

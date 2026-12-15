@@ -146,7 +146,7 @@ class _StreakCard extends StatelessWidget {
                           ? context.t('Today is done')
                           : n > 0
                               ? context.t('Read today to keep it')
-                              : context.t('Read your wird to start'),
+                              : context.t('Read your plan to start'),
                       style: TextStyle(
                           fontSize: 13, color: scheme.onSurfaceVariant),
                     ),
@@ -231,7 +231,7 @@ class _WirdCard extends StatelessWidget {
     final List<Widget> body;
     if (!w.isSet) {
       body = [
-        Text(context.t('Daily wird'), style: strong),
+        Text(context.t('Daily plan'), style: strong),
         const SizedBox(height: 4),
         Text(
             context.t('Choose how much to read each day: ayat, pages, hizb or juz. Every day continues where you stopped.'),
@@ -240,7 +240,7 @@ class _WirdCard extends StatelessWidget {
         FilledButton(
           style: wide,
           onPressed: () => showWirdGoal(context, c),
-          child: Text(context.t('Set my daily wird')),
+          child: Text(context.t('Set my daily plan')),
         ),
       ];
     } else {
@@ -260,8 +260,8 @@ class _WirdCard extends StatelessWidget {
             Expanded(
               child: Text(
                   w.isOpen
-                      ? context.t('Today’s wird · {0}', [goal])
-                      : context.t('Next wird · {0}', [goal]),
+                      ? context.t('Today’s plan · {0}', [goal])
+                      : context.t('Next plan · {0}', [goal]),
                   style: muted),
             ),
             TextButton(
