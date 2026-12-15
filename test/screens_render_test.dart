@@ -27,6 +27,7 @@ void main() {
     final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? r'C:\src\flutter';
     final mf = '$flutterRoot/bin/cache/artifacts/material_fonts';
     await loadFont(quranFont, 'assets/fonts/soosi.9.ttf');
+    await loadFont(arabicUiFont, 'assets/fonts/amiri-bold-arabic.ttf');
     await loadFont('MaterialIcons', '$mf/materialicons-regular.otf');
     // test-only stand-in for the phone's UI font (has Latin + Arabic)
     await loadFont('Roboto', r'C:\Windows\Fonts\arial.ttf');

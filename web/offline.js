@@ -27,6 +27,15 @@
   const firstFrame = new Promise((r) => window.addEventListener('flutter-first-frame', r, { once: true }));
   firstFrame.then(() => { const s = $('splash'); if (s) s.remove(); });
 
+  // A new version was stored while the old one is open.
+  function offerUpdate() {
+    const b = document.createElement('button');
+    b.id = 'update';
+    b.textContent = 'New version ready · tap to update';
+    b.onclick = () => location.reload();
+    document.body.appendChild(b);
+  }
+
   function launch() {
     if (launched) return;
     launched = true;
@@ -154,12 +163,13 @@
     } finally { clearTimeout(t); }
   }
 
-  // Brings the stored copy up to date. onPercent is called while downloading.
+  // Brings the stored copy up to date; true when a new version was stored.
+  // onPercent is called while downloading.
   async function sync(onPercent) {
     const man = await manifest();
     const name = PREFIX + man.version;
     const stored = await appCaches();
-    if (stored.some((c) => c.name === name && c.man)) return;
+    if (stored.some((c) => c.name === name && c.man)) return false;
 
     const cache = await caches.open(name);
     const sources = (man.mirrors || []).concat(new URL('./', document.baseURI).href);
@@ -198,6 +208,7 @@
     for (const k of await caches.keys()) {
       if (/^(mq|maanshe)-/.test(k) && k !== name) await caches.delete(k);
     }
+    return true;
   }
 
   // The service worker hands out the stored files; wait until it is in charge.
@@ -214,7 +225,7 @@
       await controlled();
       launch();
       await firstFrame;
-      await sync(() => {}).catch(() => {}); // no internet: try again next time
+      try { if (await sync(() => {})) offerUpdate(); } catch (e) { /* no internet: next time */ }
       return;
     }
 

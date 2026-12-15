@@ -31,6 +31,10 @@ flutter:
     - family: Soosi
       fonts:
         - asset: assets/fonts/soosi.9.ttf
+    # Amiri Bold (OFL), Arabic letters only: surah names and menus
+    - family: ArabicUi
+      fonts:
+        - asset: assets/fonts/amiri-bold-arabic.ttf
     # Roboto (Apache 2.0) bundled so the web/iPhone app needs no font download
     - family: AppSans
       fonts:

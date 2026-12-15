@@ -18,6 +18,9 @@ const brandFlame = Color(0xFFF2A24B);
 /// Font family of the KFGQPC As-Susi Uthmanic font (assets/fonts/soosi.9.ttf).
 const quranFont = 'Soosi';
 
+/// Arabic outside the Quran text: surah names, menus, search box.
+const arabicUiFont = 'ArabicUi';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Web / iPhone home-screen app: SQLite runs as WebAssembly, stored in the
@@ -77,9 +80,9 @@ ThemeData buildTheme(Brightness b) {
     useMaterial3: true,
     textTheme: _textTheme,
     // On the web nothing may be fetched from the internet: use bundled fonts
-    // (Latin: Roboto; Arabic: the As-Susi font).
+    // (Latin: Roboto; Arabic: Amiri).
     fontFamily: kIsWeb ? 'AppSans' : null,
-    fontFamilyFallback: kIsWeb ? const [quranFont] : null,
+    fontFamilyFallback: const [arabicUiFont, quranFont],
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
