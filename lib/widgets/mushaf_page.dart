@@ -10,17 +10,22 @@ import '../models/surah.dart';
 /// Every page has 15 lines (the two opening pages have 8). The font size is
 /// chosen so the widest line fits the width and all lines fit the height;
 /// full lines are justified word by word, like a printed mushaf.
+///
+/// With [zoom] above 1 the text is that much larger: the words of the page
+/// flow into as many lines as they need and the page scrolls.
 class MushafPage extends StatelessWidget {
   const MushafPage({
     super.key,
     required this.pageNumber,
     required this.lines,
     this.textColor,
+    this.zoom = 1,
   });
 
   final int pageNumber;
   final List<MushafLine> lines;
   final Color? textColor;
+  final double zoom;
 
   static const _base = 20.0;
   static const _rows = 15;
@@ -46,8 +51,12 @@ class MushafPage extends StatelessWidget {
         tallest = math.max(tallest, tp.height);
       }
       var fs = _base * (width / widest);
-      fs = math.min(fs, _base * (lineH / tallest) * 1.12);
+      final highest = _base * (lineH / tallest) * 1.12;
+      fs = math.min(fs, highest);
       if (opening) fs = math.min(fs, width / 14);
+      // Printed lines differ in length, so the fitted size differs from page
+      // to page. Enlarged text has one size on all pages.
+      if (zoom > 1) fs = math.min(width / 16, highest) * zoom;
 
       final style = TextStyle(
         fontFamily: quranFont,
@@ -55,6 +64,7 @@ class MushafPage extends StatelessWidget {
         color: color,
         height: 1,
       );
+      if (zoom > 1) return _flowing(style, width, accent, opening);
 
       final children = <Widget>[];
       if (opening) {
@@ -78,6 +88,47 @@ class MushafPage extends StatelessWidget {
         ),
       );
     });
+  }
+
+  /// The larger view: the ayah lines between two headers become one text.
+  Widget _flowing(TextStyle style, double width, Color accent, bool opening) {
+    final children = <Widget>[];
+    final words = <String>[];
+    void flush() {
+      if (words.isEmpty) return;
+      children.add(Text(
+        words.join(' '),
+        style: style.copyWith(height: 1.9),
+        textAlign: opening ? TextAlign.center : TextAlign.justify,
+      ));
+      words.clear();
+    }
+
+    for (final l in lines) {
+      if (l.kind == LineKind.ayah) {
+        words.add(l.text.trim());
+        continue;
+      }
+      flush();
+      children.add(Padding(
+        padding: EdgeInsets.symmetric(vertical: style.fontSize! * .35),
+        child: Center(
+          child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _line(l, style, width, accent, opening)),
+        ),
+      ));
+    }
+    flush();
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    );
   }
 
   TextPainter _measure(String text, double size) => TextPainter(

@@ -143,13 +143,9 @@ class _MushafScreenState extends State<MushafScreen> {
           ),
           ModeToggleButton(controller: c, wird: widget.wird),
           IconButton(
-            tooltip: context.t('Dark mode'),
-            icon: ValueListenableBuilder<bool>(
-              valueListenable: c.dark,
-              builder: (_, d, __) =>
-                  Icon(d ? Icons.light_mode : Icons.dark_mode),
-            ),
-            onPressed: c.toggleDark,
+            tooltip: context.t('Text size'),
+            icon: const Icon(Icons.format_size),
+            onPressed: () => _showDisplay(context, c),
           ),
         ],
       ),
@@ -159,7 +155,7 @@ class _MushafScreenState extends State<MushafScreen> {
           reverse: true, // right-to-left, like a printed mushaf
           itemCount: _max - _min + 1,
           onPageChanged: (i) => _onPage(_min + i),
-          itemBuilder: (context, i) => _PageItem(page: _min + i),
+          itemBuilder: (context, i) => _PageItem(controller: c, page: _min + i),
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -207,8 +203,36 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 }
 
+/// Text size and dark mode; the page behind stays visible and follows.
+Future<void> _showDisplay(BuildContext context, AppController c) =>
+    showModalBottomSheet<void>(
+      context: context,
+      barrierColor: Colors.transparent,
+      showDragHandle: true,
+      elevation: 12,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PageZoomRow(controller: c),
+            ValueListenableBuilder<bool>(
+              valueListenable: c.dark,
+              builder: (context, dark, _) => SwitchListTile(
+                secondary: const Icon(Icons.dark_mode_outlined),
+                title: Text(context.t('Dark mode')),
+                value: dark,
+                onChanged: (_) => c.toggleDark(),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+
 class _PageItem extends StatelessWidget {
-  const _PageItem({required this.page});
+  const _PageItem({required this.controller, required this.page});
+  final AppController controller;
   final int page;
 
   @override
@@ -225,7 +249,16 @@ class _PageItem extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
           child: Column(
             children: [
-              Expanded(child: MushafPage(pageNumber: page, lines: lines)),
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: controller,
+                  builder: (_, __) => MushafPage(
+                      pageNumber: page,
+                      lines: lines,
+                      zoom: controller.pageZoom),
+                ),
+              ),
+              const SizedBox(height: 2),
               Text(arabicDigits(page),
                   style: TextStyle(color: muted, fontSize: 13)),
             ],

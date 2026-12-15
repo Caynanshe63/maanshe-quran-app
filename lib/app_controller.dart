@@ -41,6 +41,11 @@ class AppController extends ChangeNotifier {
   ReadingPosition position = const ReadingPosition(1, 1, 1);
   double ayahFontSize = 26;
 
+  /// Text size of the mushaf pages: 1 is the printed page (15 lines on the
+  /// screen), more wraps the same page into larger, scrolling text.
+  double pageZoom = 1;
+  static const maxPageZoom = 2.2;
+
   Timer? _saveTimer;
 
   Future<void> load() async {
@@ -51,6 +56,9 @@ class AppController extends ChangeNotifier {
     lang.value = AppLang.parse(s['lang']);
     mode = s['reading_mode'] == 'ayah' ? ReadingMode.ayah : ReadingMode.mushaf;
     ayahFontSize = double.tryParse(s['ayah_font_size'] ?? '') ?? 26;
+    pageZoom = (double.tryParse(s['page_zoom'] ?? '') ?? 1)
+        .clamp(1, maxPageZoom)
+        .toDouble();
     final sura = int.tryParse(s['last_sura'] ?? '') ?? 1;
     final aya = int.tryParse(s['last_aya'] ?? '') ?? 1;
     final page = int.tryParse(s['last_page'] ?? '') ?? 1;
@@ -103,6 +111,13 @@ class AppController extends ChangeNotifier {
     ayahFontSize = size.clamp(18, 44);
     notifyListeners();
     await _db.setSettings({'ayah_font_size': '$ayahFontSize'});
+  }
+
+  Future<void> setPageZoom(double zoom) async {
+    // steps of 0.1, without rounding noise
+    pageZoom = (zoom * 10).round().clamp(10, (maxPageZoom * 10).round()) / 10;
+    notifyListeners();
+    await _db.setSettings({'page_zoom': '$pageZoom'});
   }
 
   @override

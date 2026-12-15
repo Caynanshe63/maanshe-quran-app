@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../main.dart' show quranFont;
 import 'quran_tab.dart';
+import 'reader_common.dart';
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
 
@@ -64,6 +65,12 @@ class SettingsScreen extends StatelessWidget {
                     [w.daysTotal, w.khatmas])),
               ),
               heading(context.t('Reading')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Text(context.t('Text size (Mushaf)'),
+                    style: TextStyle(color: scheme.onSurfaceVariant)),
+              ),
+              PageZoomRow(controller: c),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Text(context.t('Text size (Ayah by Ayah)'),

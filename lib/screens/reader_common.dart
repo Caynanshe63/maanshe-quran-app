@@ -62,6 +62,50 @@ class ModeToggleButton extends StatelessWidget {
   }
 }
 
+/// A−, slider and A+ for the text size of the mushaf pages.
+class PageZoomRow extends StatelessWidget {
+  const PageZoomRow({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: [
+            IconButton.filledTonal(
+              tooltip: context.t('Smaller text  A−'),
+              onPressed:
+                  c.pageZoom > 1 ? () => c.setPageZoom(c.pageZoom - .2) : null,
+              icon: const Text('A−', style: TextStyle(fontSize: 15)),
+            ),
+            Expanded(
+              child: Slider(
+                value: c.pageZoom,
+                min: 1,
+                max: AppController.maxPageZoom,
+                divisions: 12,
+                label: '${(c.pageZoom * 100).round()}%',
+                onChanged: c.setPageZoom,
+              ),
+            ),
+            IconButton.filledTonal(
+              tooltip: context.t('Larger text  A+'),
+              onPressed: c.pageZoom < AppController.maxPageZoom
+                  ? () => c.setPageZoom(c.pageZoom + .2)
+                  : null,
+              icon: const Text('A+', style: TextStyle(fontSize: 19)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 Future<int?> askNumber(BuildContext context,
     {required String title,
     required int initial,

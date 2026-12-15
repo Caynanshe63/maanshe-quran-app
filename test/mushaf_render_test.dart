@@ -30,6 +30,30 @@ void main() {
     Directory('build/render').createSync(recursive: true);
   });
 
+  testWidgets('larger text keeps every word and can be scrolled',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    for (final entry in pages.entries) {
+      for (final zoom in [1.1, 2.2]) {
+        await tester.pumpWidget(MaterialApp(
+            home: Scaffold(
+                body: MushafPage(
+                    pageNumber: entry.key, lines: entry.value, zoom: zoom))));
+        expect(tester.takeException(), isNull);
+        String words(Iterable<String> s) =>
+            s.join(' ').split(RegExp(r'\s+')).join(' ').trim();
+        expect(
+          words(tester.widgetList<Text>(find.byType(Text)).map((t) => t.data!)),
+          words(entry.value.map((l) =>
+              l.kind == LineKind.title ? 'سُورَةُ ${l.text}' : l.text)),
+          reason: 'page ${entry.key}',
+        );
+      }
+    }
+  });
+
   for (final dark in [false, true]) {
     for (final entry in pages.entries) {
       if (dark && entry.key != 49) continue;

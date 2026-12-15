@@ -200,6 +200,8 @@ const somali = {
   'Days completed: {0} · Khatmas: {1}':
       'Maalmaha la dhammeeyay: {0} · Khatmo: {1}',
   'Reading': 'Akhriska',
+  'Text size': 'Cabbirka farta',
+  'Text size (Mushaf)': 'Cabbirka farta (Mushaf)',
   'Text size (Ayah by Ayah)': 'Cabbirka farta (Aayad aayad)',
   'About': 'Ku saabsan',
   'Quran text': 'Qoraalka Quraanka',
