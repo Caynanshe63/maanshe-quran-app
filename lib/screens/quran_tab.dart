@@ -30,36 +30,34 @@ class QuranTab extends StatelessWidget {
         surahs: c.surahs,
         onPick: (s) => openReader(context, c, sura: s.number),
         header: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: ReadingModeButtons(controller: c),
+          padding: const EdgeInsets.only(top: 8),
+          child: ReadingModeSwitch(controller: c),
         ),
       ),
     );
   }
 }
 
-class ReadingModeButtons extends StatelessWidget {
-  const ReadingModeButtons({super.key, required this.controller});
+/// Off: Mushaf. On: Ayah by Ayah.
+class ReadingModeSwitch extends StatelessWidget {
+  const ReadingModeSwitch({super.key, required this.controller});
   final AppController controller;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: controller,
-        builder: (context, _) => SegmentedButton<ReadingMode>(
-          segments: [
-            ButtonSegment(
-              value: ReadingMode.mushaf,
-              icon: const Icon(Icons.auto_stories_outlined),
-              label: Text(context.t('Mushaf')),
-            ),
-            ButtonSegment(
-              value: ReadingMode.ayah,
-              icon: const Icon(Icons.view_agenda_outlined),
-              label: Text(context.t('Ayah by Ayah')),
-            ),
-          ],
-          selected: {controller.mode},
-          onSelectionChanged: (v) => controller.setMode(v.first),
-        ),
+        builder: (context, _) {
+          final ayah = controller.mode == ReadingMode.ayah;
+          return SwitchListTile(
+            secondary: Icon(ayah
+                ? Icons.view_agenda_outlined
+                : Icons.auto_stories_outlined),
+            title: Text(context.t('Reading mode')),
+            subtitle: Text(context.t(ayah ? 'Ayah by Ayah' : 'Mushaf')),
+            value: ayah,
+            onChanged: (on) => controller
+                .setMode(on ? ReadingMode.ayah : ReadingMode.mushaf),
+          );
+        },
       );
 }

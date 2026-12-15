@@ -154,6 +154,7 @@ const somali = {
   'Start from a surah': 'Ka bilow suurad',
   'Start where I last read': 'Ka bilow akhriskii u dambeeyay',
   // reading
+  'Reading mode': 'Habka akhriska',
   'Mushaf': 'Mushaf',
   'Ayah by Ayah': 'Aayad aayad',
   'Go to ayah': 'U tag aayadda',

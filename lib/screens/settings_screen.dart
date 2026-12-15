@@ -7,26 +7,6 @@ import 'quran_tab.dart';
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
 
-/// Asks for the interface language (from the globe on the home page).
-Future<void> pickLanguage(BuildContext context, AppController c) async {
-  final l = await showDialog<AppLang>(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      title: const Text('Luqadda · Language'),
-      children: [
-        for (final l in AppLang.values)
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-            title: Text(l.label, style: const TextStyle(fontSize: 18)),
-            trailing: l == c.lang.value ? const Icon(Icons.check) : null,
-            onTap: () => Navigator.pop(ctx, l),
-          ),
-      ],
-    ),
-  );
-  if (l != null) await c.setLang(l);
-}
-
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
   final AppController controller;
@@ -52,17 +32,13 @@ class SettingsScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
-              heading(context.t('Language')),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SegmentedButton<AppLang>(
-                  segments: [
-                    for (final l in AppLang.values)
-                      ButtonSegment(value: l, label: Text(l.label)),
-                  ],
-                  selected: {context.lang},
-                  onSelectionChanged: (v) => c.setLang(v.first),
-                ),
+              // On: Somali. Off: English.
+              SwitchListTile(
+                secondary: const Icon(Icons.language),
+                title: Text(context.t('Language')),
+                subtitle: Text(context.lang.label),
+                value: context.lang == AppLang.so,
+                onChanged: (on) => c.setLang(on ? AppLang.so : AppLang.en),
               ),
               heading(context.t('Daily wird')),
               ListTile(
@@ -82,10 +58,7 @@ class SettingsScreen extends StatelessWidget {
                     [w.daysTotal, w.khatmas])),
               ),
               heading(context.t('Reading')),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ReadingModeButtons(controller: c),
-              ),
+              ReadingModeSwitch(controller: c),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Text(context.t('Text size (Ayah by Ayah)'),

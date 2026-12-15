@@ -7,7 +7,6 @@ import '../widgets/offline_badge.dart';
 import '../widgets/wird_bar.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
-import 'settings_screen.dart' show pickLanguage;
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
 
@@ -29,7 +28,8 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             tooltip: context.t('Language'),
             icon: const Icon(Icons.language),
-            onPressed: () => pickLanguage(context, c),
+            onPressed: () => c.setLang(
+                context.lang == AppLang.so ? AppLang.en : AppLang.so),
           ),
           IconButton(
             tooltip: context.t('Search the Quran'),

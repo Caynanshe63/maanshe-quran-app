@@ -113,7 +113,7 @@ void main() {
     await tester.tap(find.text('Quran').last);
     await settle();
 
-    await tester.tap(find.text('Ayah by Ayah'));
+    await tester.tap(find.text('Reading mode').hitTestable());
     await settle();
     await tester.tap(find.text('Al-Fatihah'));
     await settle();
