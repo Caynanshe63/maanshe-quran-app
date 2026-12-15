@@ -228,6 +228,7 @@ class WirdController extends ChangeNotifier {
       khatmas: khatmas,
       extra: _extra,
       reached: reachedEnd,
+      reading: reading,
     );
     final wasDone = doneToday;
     final today = _key(_now());
@@ -253,6 +254,7 @@ class WirdController extends ChangeNotifier {
       khatmas = before.khatmas;
       _extra = before.extra;
       reachedEnd = before.reached;
+      reading = before.reading;
       if (!wasDone) {
         _days.remove(today);
         await _db.deleteWirdDay(today);

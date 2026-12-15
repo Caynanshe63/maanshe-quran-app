@@ -142,7 +142,13 @@ const somali = {
   'All surahs': 'Suuradaha',
   'Daily adhkar': 'Adkaarta',
   // wird
-  'Wird done · streak: {0}': 'Raatibkii waa dhammaaday · isku xiga: {0}',
+  'Congratulations!': 'Hambalyo!',
+  'Masha Allah, you finished today’s wird: {0}. May Allah accept it from you.':
+      'Maashaa Allaah, waxaad dhammaysay raatibkii maanta: {0}. Allaha kaa aqbalo.',
+  'Masha Allah, you have completed the whole Quran. May Allah accept it from you.':
+      'Maashaa Allaah, waxaad khatimtay Quraanka oo dhan. Allaha kaa aqbalo.',
+  'Streak: {0}': 'Isku xiga: {0}',
+  'Alhamdulillah': 'Alxamdulillaah',
   'Wird ends here: {0} · page {1}': 'Raatibku halkan ayuu ku eg yahay: {0} · bogga {1}',
   'Wird ends at: {0} · page {1}': 'Raatibku wuxuu ku eg yahay: {0} · bogga {1}',
   'How much do you want to read every day?':

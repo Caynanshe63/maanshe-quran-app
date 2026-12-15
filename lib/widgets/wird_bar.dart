@@ -2,21 +2,24 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../l10n.dart';
+import 'celebration.dart';
 
-/// Marks today's wird as read and offers to take it back.
+/// Marks today's wird as read and celebrates it; that message can also take
+/// it back.
 Future<void> completeWird(BuildContext context, AppController c) async {
-  final lang = context.lang;
-  final messenger = ScaffoldMessenger.of(context);
-  final undo = await c.wird.complete();
-  final n = c.wird.streak;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      content: Text(lang.t('Wird done · streak: {0}', [lang.days(n)])),
-      action: SnackBarAction(label: lang.t('Undo'), onPressed: undo),
-      persist: false,
-    ));
+  final w = c.wird;
+  final goal = context.lang.amount(w.unit!, w.count);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final khatmas = w.khatmas;
+  final undo = await w.complete();
+  if (!navigator.mounted) return;
+  final takeBack = await celebrate(
+    navigator.context,
+    goal: goal,
+    streak: w.streak,
+    khatma: w.khatmas > khatmas,
+  );
+  if (takeBack) await undo();
 }
 
 /// Strip above the reader's bottom edge while today's wird is being read:

@@ -227,7 +227,20 @@ void main() {
     await tester.tap(find.text('Done').hitTestable());
     await settle();
     expect(c.wird.streak, 2);
-    expect(find.textContaining('streak: 2 days'), findsOneWidget);
+    expect(find.text('Congratulations!'), findsOneWidget);
+    expect(find.textContaining('2 pages'), findsWidgets);
+    expect(find.text('Streak: 2 days'), findsOneWidget);
+    // taking it back, then finishing again
+    await tester.tap(find.text('Undo'));
+    await settle();
+    expect(c.wird.streak, 1);
+    expect((c.wird.from!.page, c.wird.endPage), (1, 2));
+    await tester.tap(find.text('Done').hitTestable());
+    await settle();
+    await tester.tap(find.text('Alhamdulillah'));
+    await settle();
+    expect(find.text('Congratulations!'), findsNothing);
+    expect(c.wird.streak, 2);
     expect((c.wird.from!.page, c.wird.endPage), (3, 4));
     expect(tester.takeException(), isNull);
 
