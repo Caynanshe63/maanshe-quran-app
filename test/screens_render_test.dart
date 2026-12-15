@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
 import 'package:maanshe_quran/main.dart';
+import 'package:maanshe_quran/wird.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Screenshots of the main screens (written to build/render/screen_*.png)
@@ -64,7 +65,35 @@ void main() {
     await tester.pumpWidget(
         RepaintBoundary(key: key, child: MaansheQuranApp(controller: c)));
     await settle();
+    await shot('home_new');
+    await tester.runAsync(() => c.wird.setGoal(WirdUnit.hizb, 1));
+    await tester.runAsync(c.wird.complete);
+    await settle();
+    await shot('home_done');
+    await tester.runAsync(() async => c.wird.readAhead());
+    await settle();
     await shot('home');
+    await tester.tap(find.text('Change'));
+    await settle();
+    await shot('goal');
+    await tester.tap(find.text('Save'));
+    await settle();
+    for (final tab in ['Adhkar', 'Settings', 'Quran']) {
+      await tester.tap(find.text(tab).last);
+      await settle();
+      await shot(tab.toLowerCase());
+    }
+    await tester.tap(find.text('Adhkar').last);
+    await settle();
+    await tester.tap(find.text('Morning'));
+    await settle();
+    await tester.tap(find.text('Once').first);
+    await settle();
+    await shot('morning');
+    await tester.pageBack();
+    await settle();
+    await tester.tap(find.text('Quran').last);
+    await settle();
 
     await tester.tap(find.text('Ayah by Ayah'));
     await settle();

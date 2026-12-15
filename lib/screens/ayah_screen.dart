@@ -6,6 +6,7 @@ import '../data/quran_repository.dart';
 import '../db/app_database.dart';
 import '../main.dart' show quranFont;
 import '../models/surah.dart';
+import '../widgets/wird_bar.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import 'surah_picker.dart';
@@ -71,6 +72,16 @@ class _AyahScreenState extends State<AyahScreen> {
     final top = visible.reduce((a, b) => a < b ? a : b);
     final ayah = _loaded[top - 1];
     c.setPosition(ayah.sura, ayah.aya, ayah.page);
+    // An ayah counts as seen once its end is on the screen.
+    final ends = _positions.itemPositions.value
+        .where((p) => p.itemTrailingEdge <= 1.02 && p.index >= 1)
+        .map((p) => p.index);
+    c.wird.seen(ayah.sura, ayah.aya,
+        lastAya: ends.isEmpty
+            ? ayah.aya
+            : ends
+                .reduce((a, b) => a > b ? a : b)
+                .clamp(ayah.aya, _loaded.length));
   }
 
   Future<void> _toggleBookmark(Ayah a) async {
@@ -81,9 +92,7 @@ class _AyahScreenState extends State<AyahScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(now
-            ? 'Ayah ${a.aya} bookmarked'
-            : 'Bookmark removed'),
+        content: Text(now ? 'Ayah ${a.aya} bookmarked' : 'Bookmark removed'),
         duration: const Duration(seconds: 1),
       ));
   }
@@ -107,7 +116,8 @@ class _AyahScreenState extends State<AyahScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(
-                child: Text('${surah.number}. ${surah.nameEn} · ${surah.nameAr}',
+                child: Text(
+                    '${surah.number}. ${surah.nameEn} · ${surah.nameAr}',
                     overflow: TextOverflow.ellipsis),
               ),
               const Icon(Icons.arrow_drop_down),
@@ -118,8 +128,8 @@ class _AyahScreenState extends State<AyahScreen> {
           IconButton(
             tooltip: 'Search',
             icon: const Icon(Icons.search),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => SearchScreen(controller: c))),
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
           ),
           ModeToggleButton(controller: c),
           PopupMenuButton<String>(
@@ -166,12 +176,14 @@ class _AyahScreenState extends State<AyahScreen> {
             builder: (context, _) => ScrollablePositionedList.builder(
               itemScrollController: _scroller,
               itemPositionsListener: _positions,
-              initialScrollIndex:
-                  widget.initialAya <= 1 ? 0 : widget.initialAya.clamp(1, ayat.length),
+              initialScrollIndex: widget.initialAya <= 1
+                  ? 0
+                  : widget.initialAya.clamp(1, ayat.length),
               itemCount: ayat.length + 2,
               padding: const EdgeInsets.only(bottom: 24),
               itemBuilder: (context, i) {
-                if (i == 0) return _SurahHeader(surah: surah, basmala: c.basmala);
+                if (i == 0)
+                  return _SurahHeader(surah: surah, basmala: c.basmala);
                 if (i == ayat.length + 1) {
                   return _Footer(
                     sura: widget.sura,
@@ -193,6 +205,7 @@ class _AyahScreenState extends State<AyahScreen> {
           );
         },
       ),
+      bottomNavigationBar: SafeArea(top: false, child: WirdBar(controller: c)),
     );
   }
 }
@@ -224,9 +237,10 @@ class _SurahHeader extends StatelessWidget {
                       fontFamily: quranFont,
                       fontSize: 28,
                       color: scheme.primary)),
-              Text('${surah.nameEn} · ${surah.ayahCount} ayat · page ${surah.page}',
-                  style: TextStyle(
-                      fontSize: 12, color: scheme.onSurfaceVariant)),
+              Text(
+                  '${surah.nameEn} · ${surah.ayahCount} ayat · page ${surah.page}',
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ]),
           ),
           if (surah.hasBasmalaHeader && basmala.isNotEmpty)
@@ -266,7 +280,8 @@ class _AyahTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: highlighted ? scheme.primary.withValues(alpha: .07) : null,
           border: Border(
-              bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: .6))),
+              bottom: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: .6))),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -274,10 +289,12 @@ class _AyahTile extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: scheme.primary.withValues(alpha: .6)),
+                    border:
+                        Border.all(color: scheme.primary.withValues(alpha: .6)),
                   ),
                   child: Text('${ayah.sura}:${ayah.aya}',
                       style: TextStyle(fontSize: 12, color: scheme.primary)),
@@ -307,7 +324,8 @@ class _AyahTile extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.sura, required this.onPrev, required this.onNext});
+  const _Footer(
+      {required this.sura, required this.onPrev, required this.onNext});
   final int sura;
   final VoidCallback onPrev, onNext;
 

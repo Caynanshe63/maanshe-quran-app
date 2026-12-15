@@ -6,16 +6,19 @@ import '../data/quran_repository.dart';
 import 'ayah_screen.dart';
 import 'mushaf_screen.dart';
 
-/// Opens the reader in the user's chosen mode at a given ayah.
+/// Opens the reader in the user's chosen mode at a given ayah. [wird] marks
+/// the reading as today's wird; moving on inside the reader keeps that.
 Future<void> openReader(
   BuildContext context,
   AppController c, {
   required int sura,
   int aya = 1,
   bool replace = false,
+  bool wird = false,
 }) async {
   final ayah = await QuranRepository.instance.ayah(sura, aya);
   if (ayah == null || !context.mounted) return;
+  if (!replace) c.wird.reading = wird;
   c.setPosition(sura, aya, ayah.page);
   final route = MaterialPageRoute<void>(
     builder: (_) => c.mode == ReadingMode.mushaf

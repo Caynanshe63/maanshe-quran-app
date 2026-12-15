@@ -1,0 +1,130 @@
+"""Build assets/adhkar/adhkar.json from data_source/hisn_almuslim/*.json.
+
+Source: Hisn al-Muslim (Sa'id al-Qahtani), API of https://www.hisnmuslim.com
+(https://www.hisnmuslim.com/api/ar/<chapter>.json). The wording is not edited
+(except the vowel misprints listed in MISPRINTS); only the surrounding brackets are turned into separate parts.
+
+The source quotes the Quran in the Hafs reading. Those passages are replaced
+by the As-Susi text of assets/quran/quran.db, so the app has one reading.
+
+Parts of an item: {"t": dhikr text} {"n": instruction / note} {"q": Quran text}
+"""
+import json
+import re
+import sqlite3
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "data_source" / "hisn_almuslim"
+db = sqlite3.connect(ROOT / "assets/quran/quran.db")
+
+# (id, English, Arabic, source chapters, item ids to leave out)
+GROUPS = [
+    ("morning", "Morning", "أذكار الصباح", [27], {97}),            # 97: evening only
+    ("evening", "Evening", "أذكار المساء", [27], {93, 94, 95}),    # these: morning only
+    ("after_salah", "After Salah", "أذكار بعد الصلاة", [25], set()),
+    ("sleep", "Before sleep", "أذكار النوم", [28], set()),
+    ("waking", "Waking up", "أذكار الاستيقاظ", [1], set()),
+    ("wudu", "After Wudu", "بعد الوضوء", [9], set()),
+    ("home", "Home", "المنزل", [10, 11], set()),
+    ("masjid", "Adhan & Masjid", "الأذان والمسجد", [15, 12, 13, 14], set()),
+    ("istikhara", "Istikharah", "الاستخارة", [26], set()),
+    ("food", "Food", "الطعام", [69, 70], set()),
+    ("travel", "Travel", "السفر", [95, 96, 97, 105], set()),
+    ("worry", "Worry & distress", "الهم والكرب", [34, 35, 43], set()),
+    ("money", "Debt & market", "الدَّين والسوق", [41, 98], set()),
+    ("sick", "Visiting the sick", "عيادة المريض", [49], set()),
+]
+# The text itself says "seven times" while the REPEAT field says 1.
+REPEAT = {83: 7, 148: 7}
+# Vowel misprints in the source file (wrong mark on one letter).
+MISPRINTS = {"بِفَضْلِكِ": "بِفَضْلِكَ", "لاِ يَمُوتُ": "لاَ يَمُوتُ", "نَبَيِّنَا": "نَبِيِّنَا"}
+
+
+def ayat(sura, first, last=None):
+    rows = db.execute("SELECT text FROM ayahs WHERE sura=? AND aya BETWEEN ? AND ? ORDER BY aya",
+                      (sura, first, last or first)).fetchall()
+    assert len(rows) == (last or first) - first + 1
+    return " ".join(r[0] for r in rows)
+
+
+def find(sura, words):
+    """First ayah of a surah whose searchable text contains the words.
+    (That column drops every alif, see normalize() in build_quran_db.py.)"""
+    words = words.replace("ا", "")
+    return db.execute("SELECT aya FROM ayahs WHERE sura=? AND search LIKE ? ORDER BY aya",
+                      (sura, f"%{words}%")).fetchone()[0]
+
+
+count = {s: n for s, n in db.execute("SELECT number, ayah_count FROM surahs")}
+BASMALA = db.execute("SELECT value FROM meta WHERE key='basmala'").fetchone()[0]
+KURSI = ayat(2, find(2, "الحي القيوم"))
+QULS = [ayat(s, 1, count[s]) for s in (112, 113, 114)]
+zukhruf = find(43, "سخر لنا")
+ride = ayat(43, zukhruf)
+ride = ride[ride.index("سُبۡحَٰنَ"):] + " " + ayat(43, zukhruf + 1)
+counsel = ayat(3, find(3, "وشاورهم في الامر"))
+counsel = counsel[counsel.index("وَشَاوِرۡهُمۡ"):]
+counsel = counsel[:counsel.index("\u06da")]  # up to the stop sign after "upon Allah"
+QURAN = {
+    74: [counsel],
+    75: [KURSI], 71: [KURSI], 100: [KURSI],
+    76: QULS, 70: QULS, 99: QULS,
+    101: [ayat(2, count[2] - 1, count[2])],
+    4: [ayat(3, find(3, "ان في خلق السموات"), count[3])],
+    206: [ride], 207: [ride],
+    110: [ayat(32, 1).split(" ")[0].split(" ")[0]],
+}
+
+
+def parts(item):
+    text = " ".join(item["ARABIC_TEXT"].replace("ـ", "").split())
+    for wrong, right in MISPRINTS.items():
+        text = text.replace(wrong, right)
+    quran = []
+
+    def keep(s):
+        quran.append(s)
+        return f"\x01{len(quran) - 1}\x01"
+
+    passages = iter(QURAN.get(item["ID"], []))
+    text = re.sub(r"بسم الله الرحمن الرحيم(?=\s*﴿)", lambda m: keep(BASMALA), text)
+    text = re.sub(r"﴿.*?﴾", lambda m: keep(next(passages)), text)
+    assert next(passages, None) is None, item["ID"]
+    assert "﴿" not in text and "﴾" not in text, item["ID"]
+
+    if re.fullmatch(r"\([^()]*\)\s*\.?", text):
+        text = "((" + text.strip(" .")[1:-1] + "))"
+    split = re.split(r"\(\((.*?)\)\)(?!\))", text)
+    out = []
+    balanced = text.count("((") == len(split) // 2 and len(split) > 1
+    if not balanced:
+        split = ["", text.replace("((", "").replace("))", "")]
+    for i, piece in enumerate(split):
+        kind = "t" if i % 2 else "n"
+        for j, sub in enumerate(piece.split("\x01")):
+            if j % 2:
+                out.append({"q": quran[int(sub)]})
+                continue
+            sub = sub.strip(" .,،")
+            if re.search(r"\w", sub):
+                # the takbir before the travel dua is recited, not a note
+                out.append({"t" if sub.startswith("اللَّهُ أَكْبَرُ") else kind: sub})
+    return out
+
+
+result = []
+for gid, en, ar, chapters, skip in GROUPS:
+    items = []
+    for ch in chapters:
+        (title, rows), = json.loads((SRC / f"{ch}.json").read_text("utf-8-sig")).items()
+        for r in rows:
+            if r["ID"] not in skip:
+                items.append({"id": r["ID"], "repeat": REPEAT.get(r["ID"], r["REPEAT"]),
+                              "title": title if len(chapters) > 1 else "", "parts": parts(r)})
+    result.append({"id": gid, "en": en, "ar": ar, "items": items})
+
+out = ROOT / "assets/adhkar/adhkar.json"
+out.parent.mkdir(exist_ok=True)
+out.write_text(json.dumps(result, ensure_ascii=False, indent=1), "utf-8", newline="\n")
+print(len(result), "groups,", sum(len(g["items"]) for g in result), "items")

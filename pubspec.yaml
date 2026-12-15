@@ -25,6 +25,7 @@ flutter:
   assets:
     - assets/quran/quran.db
     - assets/icons/icon-512.png
+    - assets/adhkar/adhkar.json
   fonts:
     # KFGQPC SOOSI Uthmanic Script v0.09 — King Fahd Glorious Quran Printing Complex
     - family: Soosi

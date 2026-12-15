@@ -5,7 +5,8 @@ import '../models/surah.dart';
 
 /// The user's own data (separate from the read-only Quran database):
 ///  - bookmarks : saved ayat
-///  - settings  : key/value (theme, reading mode, position, font size)
+///  - settings  : key/value (theme, reading mode, position, font size, wird)
+///  - wird_days : the days on which the daily wird was completed
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
@@ -18,7 +19,7 @@ class AppDatabase {
     final path = p.join(await getDatabasesPath(), 'maanshe_user.db');
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE bookmarks(
@@ -34,8 +35,38 @@ class AppDatabase {
             key   TEXT PRIMARY KEY,
             value TEXT NOT NULL
           )''');
+        await _createWirdDays(db);
+      },
+      onUpgrade: (db, from, to) async {
+        if (from < 2) await _createWirdDays(db);
       },
     );
+  }
+
+  static Future<void> _createWirdDays(Database db) => db.execute('''
+        CREATE TABLE wird_days(
+          day     TEXT PRIMARY KEY,   -- yyyy-mm-dd, local date
+          from_id INTEGER NOT NULL,   -- first ayah read (1..6217)
+          to_id   INTEGER NOT NULL    -- last ayah read
+        )''');
+
+  // ---------------- Daily wird ----------------
+
+  Future<Set<String>> wirdDays() async {
+    final rows = await (await db).query('wird_days', columns: ['day']);
+    return {for (final r in rows) r['day'] as String};
+  }
+
+  Future<void> saveWirdDay(String day, int fromId, int toId) async {
+    // Reading a second wird on the same day extends that day.
+    await (await db).rawInsert(
+        'INSERT OR REPLACE INTO wird_days(day, from_id, to_id) VALUES(?, '
+        'COALESCE((SELECT from_id FROM wird_days WHERE day = ?), ?), ?)',
+        [day, day, fromId, toId]);
+  }
+
+  Future<void> deleteWirdDay(String day) async {
+    await (await db).delete('wird_days', where: 'day = ?', whereArgs: [day]);
   }
 
   // ---------------- Bookmarks ----------------

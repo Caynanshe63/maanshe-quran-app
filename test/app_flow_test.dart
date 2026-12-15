@@ -111,6 +111,8 @@ void main() {
       expect(find.text('Maanshe Quran'), findsOneWidget);
 
       // open Al-Kahf from the surah list (search it first)
+      await tester.tap(find.text('Quran'));
+      await settle(tester);
       await tester.enterText(find.byType(TextField).first, 'kahf');
       await settle(tester);
       await tester.tap(find.text('Al-Kahf'));

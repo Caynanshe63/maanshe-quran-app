@@ -107,3 +107,9 @@ and pinned by commit) or from GitHub Pages; `offline.js` measures them and uses 
 
 Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Android, iOS).
 
+## Daily wird, streak, adhkar
+- `lib/wird.dart`: the goal (ayat, pages, hizb or juz per day), where each part starts and ends, and
+  the streak. Days are stored in `wird_days` of `maanshe_user.db`. Hizb starts: `lib/data/hizb.dart`.
+- `assets/adhkar/adhkar.json` is built by `tool/build_adhkar.py` from `data_source/hisn_almuslim/`
+  (Hisn al-Muslim, hisnmuslim.com API). Its Hafs quotations are replaced by the As-Susi text of
+  `quran.db`. Three vowel misprints of the source are corrected (`MISPRINTS`).

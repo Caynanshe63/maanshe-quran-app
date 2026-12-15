@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'data/quran_repository.dart';
 import 'db/app_database.dart';
 import 'models/surah.dart';
+import 'wird.dart';
 
 enum ReadingMode { mushaf, ayah }
 
@@ -18,6 +19,11 @@ class ReadingPosition {
 
 /// App-wide state, loaded from SQLite at start-up and written back on change.
 class AppController extends ChangeNotifier {
+  AppController({DateTime Function()? now}) : wird = WirdController(now: now);
+
+  /// Daily reading goal and streak.
+  final WirdController wird;
+
   final _db = AppDatabase.instance;
   final _quran = QuranRepository.instance;
 
@@ -44,6 +50,7 @@ class AppController extends ChangeNotifier {
     final page = int.tryParse(s['last_page'] ?? '') ?? 1;
     position = ReadingPosition(sura.clamp(1, 114), aya < 1 ? 1 : aya,
         page.clamp(1, totalPages));
+    await wird.load(surahs, s);
     notifyListeners();
   }
 
@@ -90,6 +97,7 @@ class AppController extends ChangeNotifier {
   void dispose() {
     _saveTimer?.cancel();
     dark.dispose();
+    wird.dispose();
     super.dispose();
   }
 }

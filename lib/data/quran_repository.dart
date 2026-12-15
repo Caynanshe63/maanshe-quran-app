@@ -9,6 +9,7 @@ import '../models/surah.dart';
 import 'arabic.dart';
 
 const int totalPages = 604;
+const int totalAyat = 6217;
 
 /// Read-only access to the bundled Quran database (assets/quran/quran.db),
 /// built by tool/build_quran_db.py from the official KFGQPC As-Susi data.
@@ -89,6 +90,39 @@ class QuranRepository {
     final rows = await (await db).query('ayahs',
         where: 'sura = ? AND aya = ?', whereArgs: [sura, aya], limit: 1);
     return rows.isEmpty ? null : Ayah.fromMap(rows.first);
+  }
+
+  // ---- ayah ids: 1..[totalAyat] in mushaf order ----
+
+  Future<Ayah> ayahById(int id) async {
+    final rows =
+        await (await db).query('ayahs', where: 'id = ?', whereArgs: [id]);
+    return Ayah.fromMap(rows.first);
+  }
+
+  /// Last ayah that is finished by the end of [page].
+  Future<int> lastIdThroughPage(int page) async {
+    final rows = await (await db)
+        .rawQuery('SELECT MAX(id) AS id FROM ayahs WHERE page_end <= ?', [page]);
+    return rows.first['id'] as int;
+  }
+
+  /// First page that still has to be read when starting at ayah [id]: the page
+  /// it begins on, or the next one when it only begins at the foot of a page.
+  Future<int> readingPage(int id) async {
+    final rows = await (await db).rawQuery('''
+      SELECT a.page, a.page_end, EXISTS(
+        SELECT 1 FROM ayahs b WHERE b.id = a.id - 1 AND b.page_end = a.page
+      ) AS shared FROM ayahs a WHERE a.id = ?''', [id]);
+    final r = rows.first;
+    return (r['shared'] == 1 ? r['page_end'] : r['page']) as int;
+  }
+
+  /// Page on which ayah [id] ends.
+  Future<int> pageEnd(int id) async {
+    final rows = await (await db).query('ayahs',
+        columns: ['page_end'], where: 'id = ?', whereArgs: [id]);
+    return rows.first['page_end'] as int;
   }
 
   /// First ayah printed on a page (it may have started on the page before).

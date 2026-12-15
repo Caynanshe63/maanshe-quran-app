@@ -6,6 +6,7 @@ import '../data/quran_repository.dart';
 import '../db/app_database.dart';
 import '../models/surah.dart';
 import '../widgets/mushaf_page.dart';
+import '../widgets/wird_bar.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 
@@ -59,6 +60,7 @@ class _MushafScreenState extends State<MushafScreen> {
     if (!(initial && pos.page == page)) {
       c.setPosition(first.sura, first.aya, page);
     }
+    c.wird.seen(c.position.sura, c.position.aya, page: page);
   }
 
   void _goTo(int page) {
@@ -74,8 +76,7 @@ class _MushafScreenState extends State<MushafScreen> {
   Future<void> _toggleBookmark() async {
     final f = _first;
     if (f == null) return;
-    final now =
-        await AppDatabase.instance.toggleBookmark(f.sura, f.aya, _page);
+    final now = await AppDatabase.instance.toggleBookmark(f.sura, f.aya, _page);
     if (!mounted) return;
     setState(() => _bookmarked = now);
     ScaffoldMessenger.of(context)
@@ -100,8 +101,8 @@ class _MushafScreenState extends State<MushafScreen> {
           IconButton(
             tooltip: 'Search',
             icon: const Icon(Icons.search),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => SearchScreen(controller: c))),
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
           ),
           IconButton(
             tooltip: 'Bookmark',
@@ -113,7 +114,8 @@ class _MushafScreenState extends State<MushafScreen> {
             tooltip: 'Dark mode',
             icon: ValueListenableBuilder<bool>(
               valueListenable: c.dark,
-              builder: (_, d, __) => Icon(d ? Icons.light_mode : Icons.dark_mode),
+              builder: (_, d, __) =>
+                  Icon(d ? Icons.light_mode : Icons.dark_mode),
             ),
             onPressed: c.toggleDark,
           ),
@@ -130,38 +132,41 @@ class _MushafScreenState extends State<MushafScreen> {
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: scheme.outlineVariant))),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: 'Next page',
-                onPressed: _page < totalPages ? () => _goTo(_page + 1) : null,
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: TextButton(
-                  onPressed: () async {
-                    final p = await askNumber(context,
-                        title: 'Go to page', initial: _page, max: totalPages);
-                    if (p != null) _goTo(p);
-                  },
-                  child: Text(
-                    'Page $_page / $totalPages'
-                    '${_first != null ? '  ·  Juz ${_first!.juz}' : ''}',
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          WirdBar(controller: c),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: scheme.outlineVariant))),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Next page',
+                  onPressed: _page < totalPages ? () => _goTo(_page + 1) : null,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: TextButton(
+                    onPressed: () async {
+                      final p = await askNumber(context,
+                          title: 'Go to page', initial: _page, max: totalPages);
+                      if (p != null) _goTo(p);
+                    },
+                    child: Text(
+                      'Page $_page / $totalPages'
+                      '${_first != null ? '  ·  Juz ${_first!.juz}' : ''}',
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Previous page',
-                onPressed: _page > 1 ? () => _goTo(_page - 1) : null,
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
+                IconButton(
+                  tooltip: 'Previous page',
+                  onPressed: _page > 1 ? () => _goTo(_page - 1) : null,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
           ),
-        ),
+        ]),
       ),
     );
   }

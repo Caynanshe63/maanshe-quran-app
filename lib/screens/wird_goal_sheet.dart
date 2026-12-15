@@ -1,0 +1,181 @@
+import 'package:flutter/material.dart';
+
+import '../app_controller.dart';
+import '../data/quran_repository.dart';
+import '../models/surah.dart';
+import '../wird.dart';
+import 'surah_picker.dart';
+
+Future<void> showWirdGoal(BuildContext context, AppController c) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => WirdGoalSheet(controller: c),
+    );
+
+/// Choose the daily amount (ayat, pages, hizb, juz) and where to begin.
+class WirdGoalSheet extends StatefulWidget {
+  const WirdGoalSheet({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  State<WirdGoalSheet> createState() => _WirdGoalSheetState();
+}
+
+class _WirdGoalSheetState extends State<WirdGoalSheet> {
+  AppController get c => widget.controller;
+  late WirdUnit _unit = c.wird.unit ?? WirdUnit.page;
+  late int _count = c.wird.isSet ? c.wird.count : 2;
+  late Ayah _from = c.wird.from!;
+  Ayah? _to;
+
+  static const _first = {
+    WirdUnit.ayah: 5,
+    WirdUnit.page: 2,
+    WirdUnit.hizb: 1,
+    WirdUnit.juz: 1,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _preview();
+  }
+
+  int get _startId => c.wird.idOf(_from.sura, _from.aya);
+
+  Future<void> _preview() async {
+    final (u, n, s) = (_unit, _count, _startId);
+    final to =
+        await QuranRepository.instance.ayahById(await c.wird.endFor(u, n, s));
+    if (mounted && u == _unit && n == _count && s == _startId) {
+      setState(() => _to = to);
+    }
+  }
+
+  void _change({WirdUnit? unit, int? count, Ayah? from}) {
+    setState(() {
+      if (unit != null && unit != _unit) {
+        _unit = unit;
+        _count = _first[unit]!;
+      }
+      if (count != null) _count = count.clamp(1, _unit.max);
+      if (from != null) _from = from;
+    });
+    _preview();
+  }
+
+  Future<void> _pickStart(int sura, int aya) async {
+    final a = await QuranRepository.instance.ayah(sura, aya);
+    if (a != null && mounted) _change(from: a);
+  }
+
+  String _place(Ayah a) =>
+      '${c.surah(a.sura).nameEn} ${a.sura}:${a.aya} · page ${a.page}';
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final pos = c.position;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+          20, 0, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Daily wird',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text('How much do you want to read every day?',
+              style: TextStyle(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 16),
+          SegmentedButton<WirdUnit>(
+            showSelectedIcon: false,
+            segments: [
+              for (final u in WirdUnit.values)
+                ButtonSegment(value: u, label: Text(u.title)),
+            ],
+            selected: {_unit},
+            onSelectionChanged: (v) => _change(unit: v.first),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton.filledTonal(
+                tooltip: 'Less',
+                iconSize: 28,
+                onPressed:
+                    _count > 1 ? () => _change(count: _count - 1) : null,
+                icon: const Icon(Icons.remove),
+              ),
+              SizedBox(
+                width: 150,
+                child: Text(
+                  _unit.amount(_count),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 24, fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton.filledTonal(
+                tooltip: 'More',
+                iconSize: 28,
+                onPressed: _count < _unit.max
+                    ? () => _change(count: _count + 1)
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('From: ${_place(_from)}'),
+                const SizedBox(height: 4),
+                Text(_to == null ? 'To:' : 'To: ${_place(_to!)}'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              ActionChip(
+                label: const Text('Start from a surah'),
+                onPressed: () async {
+                  final n = await pickSurah(context, c);
+                  if (n != null) await _pickStart(n, 1);
+                },
+              ),
+              ActionChip(
+                label: const Text('Start where I last read'),
+                onPressed: () => _pickStart(pos.sura, pos.aya),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50)),
+            onPressed: () async {
+              await c.wird.setGoal(_unit, _count, startId: _startId);
+              if (context.mounted) Navigator.pop(context);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+}

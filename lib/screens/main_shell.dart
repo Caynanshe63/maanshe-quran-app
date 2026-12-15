@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+
+import '../app_controller.dart';
+import 'adhkar_screen.dart';
+import 'bookmarks_screen.dart';
+import 'home_screen.dart';
+import 'quran_tab.dart';
+import 'settings_screen.dart';
+
+/// The five main sections with the navigation bar at the bottom.
+class MainShell extends StatefulWidget {
+  const MainShell({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
+  int _tab = 0;
+  int _bookmarkVisits = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.controller.wird.refreshDay();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      widget.controller.wird.refreshDay();
+    }
+  }
+
+  void _open(int tab) => setState(() {
+        _tab = tab;
+        if (tab == 3) _bookmarkVisits++; // reload the list
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _open(0);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            HomeScreen(controller: c, onOpenTab: _open),
+            QuranTab(controller: c),
+            const AdhkarScreen(),
+            BookmarksScreen(key: ValueKey(_bookmarkVisits), controller: c),
+            SettingsScreen(controller: c),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: _open,
+          destinations: const [
+            NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Home'),
+            NavigationDestination(
+                icon: Icon(Icons.menu_book_outlined),
+                selectedIcon: Icon(Icons.menu_book),
+                label: 'Quran'),
+            NavigationDestination(
+                icon: Icon(Icons.wb_twilight_outlined),
+                selectedIcon: Icon(Icons.wb_twilight),
+                label: 'Adhkar'),
+            NavigationDestination(
+                icon: Icon(Icons.bookmark_border),
+                selectedIcon: Icon(Icons.bookmark),
+                label: 'Bookmarks'),
+            NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: 'Settings'),
+          ],
+        ),
+      ),
+    );
+  }
+}

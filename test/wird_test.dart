@@ -1,0 +1,216 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/data/hizb.dart';
+import 'package:maanshe_quran/data/quran_repository.dart';
+import 'package:maanshe_quran/db/app_database.dart';
+import 'package:maanshe_quran/main.dart';
+import 'package:maanshe_quran/wird.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  var now = DateTime(2026, 3, 28, 21);
+  late AppController c;
+
+  String at(WirdController w) =>
+      '${w.from!.sura}:${w.from!.aya}-${w.to!.sura}:${w.to!.aya}';
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final dir = await Directory.systemTemp.createTemp('maanshe_wird');
+    await databaseFactory.setDatabasesPath(dir.path);
+    // A phone that already has the app: user database of version 1.
+    final old = await openDatabase(p.join(dir.path, 'maanshe_user.db'),
+        version: 1, onCreate: (db, _) async {
+      await db.execute('CREATE TABLE bookmarks(id INTEGER PRIMARY KEY '
+          'AUTOINCREMENT, sura INTEGER NOT NULL, aya INTEGER NOT NULL, page '
+          'INTEGER NOT NULL, created_at INTEGER NOT NULL, UNIQUE(sura, aya))');
+      await db.execute(
+          'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+      await db.insert('bookmarks',
+          {'sura': 18, 'aya': 10, 'page': 294, 'created_at': 1});
+      await db.insert('settings', {'key': 'last_sura', 'value': '18'});
+    });
+    await old.close();
+    c = AppController(now: () => now);
+    await c.load();
+  });
+
+  test('an older user database keeps its data', () async {
+    expect((await AppDatabase.instance.bookmarks()).single.sura, 18);
+    expect(c.position.sura, 18);
+    expect(c.wird.isSet, isFalse);
+    expect(c.wird.streak, 0);
+  });
+
+  test('hizb table follows the juz and the marks of the mushaf', () async {
+    final db = await QuranRepository.instance.db;
+    final juz = await db.rawQuery(
+        'SELECT MIN(id) AS id FROM ayahs GROUP BY juz ORDER BY juz');
+    expect(hizbStarts.length, 60);
+    var last = 0;
+    for (var i = 0; i < 60; i++) {
+      final (s, a) = hizbStarts[i];
+      final id = c.wird.idOf(s, a);
+      expect(id, greaterThan(last));
+      last = id;
+      if (i.isEven) {
+        expect(id, juz[i ~/ 2]['id'], reason: 'juz ${i ~/ 2 + 1}');
+      } else {
+        final ayah = await QuranRepository.instance.ayahById(id);
+        expect((ayah.sura, ayah.aya), (s, a));
+        expect(a == 1 || ayah.text.contains('۞'), isTrue, reason: '$s:$a');
+      }
+    }
+  });
+
+  test('parts for every unit', () async {
+    final w = c.wird;
+    await w.setGoal(WirdUnit.ayah, 5, startId: 1);
+    expect(at(w), '1:1-1:5');
+    await w.setGoal(WirdUnit.page, 2);
+    expect((w.from!.page, w.endPage), (1, 2));
+    await w.setGoal(WirdUnit.hizb, 1);
+    expect(at(w), '1:1-2:73');
+    await w.setGoal(WirdUnit.juz, 1);
+    expect(at(w), '1:1-2:140');
+    await w.setGoal(WirdUnit.juz, 30);
+    expect(at(w), '1:1-114:6');
+  });
+
+  test('whole Quran is covered without gaps, page by page', () async {
+    final w = c.wird;
+    var start = 1, days = 0;
+    while (start <= totalAyat) {
+      final end = await w.endFor(WirdUnit.page, 1, start);
+      expect(end, greaterThanOrEqualTo(start));
+      start = end + 1;
+      days++;
+    }
+    expect(days, inInclusiveRange(590, totalPages));
+  });
+
+  test('streak: continues next day, survives undo, breaks on a missed day',
+      () async {
+    final w = c.wird;
+    await w.setGoal(WirdUnit.ayah, 5, startId: 1);
+    await w.complete(); // 28 March
+    expect(w.streak, 1);
+    expect(w.doneToday, isTrue);
+    expect(at(w), '1:6-2:3'); // tomorrow starts where today ended
+
+    now = DateTime(2026, 3, 29, 0, 5); // also a daylight saving change
+    w.refreshDay();
+    expect(w.doneToday, isFalse);
+    expect(w.streak, 1);
+    final undo = await w.complete();
+    expect(w.streak, 2);
+    await undo();
+    expect(w.streak, 1);
+    expect(at(w), '1:6-2:3');
+    await w.complete();
+    now = DateTime(2026, 3, 30, 9);
+    await w.complete();
+    expect(w.streak, 3);
+    final next = at(w);
+
+    now = DateTime(2026, 4, 1, 9); // 31 March was missed
+    expect(w.streak, 0);
+    expect(w.bestStreak, 3);
+    expect(at(w), next); // but the place is kept
+    await w.complete();
+    expect(w.streak, 1);
+
+    // everything is still there after a restart
+    final again = AppController(now: () => now);
+    await again.load();
+    expect(again.wird.streak, 1);
+    expect(again.wird.bestStreak, 3);
+    expect(at(again.wird), at(w));
+    expect(again.wird.goal, '5 ayat');
+  });
+
+  test('finishing the Quran starts again and counts a khatma', () async {
+    final w = c.wird;
+    await w.setGoal(WirdUnit.juz, 1, startId: w.idOf(78, 1));
+    expect(at(w), '78:1-114:6');
+    await w.complete();
+    expect(w.khatmas, 1);
+    expect(at(w), '1:1-2:140');
+  });
+
+  test('Quran passages in the adhkar are the text of the database', () async {
+    final groups = jsonDecode(
+        await File('assets/adhkar/adhkar.json').readAsString()) as List;
+    final db = await QuranRepository.instance.db;
+    final rows = await db.query('ayahs', columns: ['text'], orderBy: 'id');
+    final all =
+        '${c.basmala} ${rows.map((r) => r['text'] as String).join(' ')}';
+    var passages = 0;
+    for (final g in groups) {
+      for (final i in g['items'] as List) {
+        for (final part in i['parts'] as List) {
+          final q = part['q'] as String?;
+          if (q != null) {
+            passages++;
+            expect(all.contains(q), isTrue, reason: '${g['id']} ${i['id']}');
+          }
+          expect('${part['t'] ?? part['n'] ?? ''}'.contains('﴿'), isFalse);
+        }
+      }
+    }
+    expect(passages, greaterThan(20));
+  });
+
+  testWidgets('set a goal, read the wird, press Done', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2280);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    Future<void> settle() async {
+      for (var i = 0; i < 15; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    now = DateTime(2026, 4, 2, 9);
+    await tester.runAsync(() => c.setMode(ReadingMode.mushaf));
+    await tester.pumpWidget(MaansheQuranApp(controller: c));
+    await settle();
+    expect(tester.widget<Text>(find.byKey(const Key('streak'))).data, '1');
+
+    await tester.tap(find.text('Change'));
+    await settle();
+    await tester.tap(find.text('Pages'));
+    await settle();
+    expect(find.text('2 pages'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await settle();
+    expect(find.text("Today's wird · 2 pages"), findsOneWidget);
+
+    await tester.tap(find.text('Read'));
+    await settle();
+    expect(find.textContaining('Wird ends at'), findsOneWidget);
+    expect(find.text('Done').hitTestable(), findsNothing);
+    await tester.tap(find.byTooltip('Next page'));
+    await settle();
+    expect(find.textContaining('Wird ends here'), findsOneWidget);
+    await tester.tap(find.text('Done').hitTestable());
+    await settle();
+    expect(c.wird.streak, 2);
+    expect(find.textContaining('streak: 2 days'), findsOneWidget);
+    expect((c.wird.from!.page, c.wird.endPage), (3, 4));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 6));
+    await settle();
+  });
+}

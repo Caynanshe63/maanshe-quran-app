@@ -5,7 +5,7 @@ import 'package:sqflite/sqflite.dart' show databaseFactory;
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'app_controller.dart';
-import 'screens/home_screen.dart';
+import 'screens/main_shell.dart';
 
 // Brand palette: coffee brown, tan, peach and cream.
 const brandBrown = Color(0xFF7A5243);
@@ -13,6 +13,7 @@ const brandTan = Color(0xFFCC9B76);
 const brandPeach = Color(0xFFFCE9D4);
 const brandCream = Color(0xFFFFFAF4);
 const brandNight = Color(0xFF1D1512);
+const brandFlame = Color(0xFFF2A24B);
 
 /// Font family of the KFGQPC As-Susi Uthmanic font (assets/fonts/soosi.9.ttf).
 const quranFont = 'Soosi';
@@ -26,6 +27,27 @@ Future<void> main() async {
   await controller.load();
   runApp(MaansheQuranApp(controller: controller));
 }
+
+/// Material's default styles put space between letters. That breaks joined
+/// Arabic letters (lam-alif is then drawn as two letters), so it is set to 0.
+const _joined = TextStyle(letterSpacing: 0);
+const _textTheme = TextTheme(
+  displayLarge: _joined,
+  displayMedium: _joined,
+  displaySmall: _joined,
+  headlineLarge: _joined,
+  headlineMedium: _joined,
+  headlineSmall: _joined,
+  titleLarge: _joined,
+  titleMedium: _joined,
+  titleSmall: _joined,
+  bodyLarge: _joined,
+  bodyMedium: _joined,
+  bodySmall: _joined,
+  labelLarge: _joined,
+  labelMedium: _joined,
+  labelSmall: _joined,
+);
 
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
@@ -41,12 +63,19 @@ ThemeData buildTheme(Brightness b) {
     onSurface: dark ? const Color(0xFFF0E4D8) : const Color(0xFF33251E),
     onSurfaceVariant: dark ? const Color(0xFFC9B2A0) : const Color(0xFF7A6150),
     outlineVariant: dark ? const Color(0xFF45332A) : const Color(0xFFEBDCCB),
+    secondaryContainer: dark ? const Color(0xFF45332A) : brandPeach,
+    onSecondaryContainer:
+        dark ? const Color(0xFFF6E3CF) : const Color(0xFF4A3026),
+    surfaceContainerLow: dark ? const Color(0xFF261C17) : brandCream,
+    surfaceContainer: dark ? const Color(0xFF261C17) : brandCream,
+    surfaceContainerHigh: dark ? const Color(0xFF2C201A) : brandCream,
     surfaceContainerHighest:
         dark ? const Color(0xFF32251F) : const Color(0xFFF8ECDD),
   );
   return ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
+    textTheme: _textTheme,
     // On the web nothing may be fetched from the internet: use bundled fonts
     // (Latin: Roboto; Arabic: the As-Susi font).
     fontFamily: kIsWeb ? 'AppSans' : null,
@@ -60,6 +89,27 @@ ThemeData buildTheme(Brightness b) {
       shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       systemOverlayStyle:
           dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: scheme.primaryContainer,
+      height: 66,
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+            fontSize: 12,
+            letterSpacing: 0,
+            fontWeight: s.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: s.contains(WidgetState.selected)
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
+          )),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+            color: s.contains(WidgetState.selected)
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
+          )),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
@@ -92,7 +142,7 @@ class MaansheQuranApp extends StatelessWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-        home: HomeScreen(controller: controller),
+        home: MainShell(controller: controller),
       ),
     );
   }
