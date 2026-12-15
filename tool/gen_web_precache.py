@@ -3,7 +3,7 @@ size and sha256, so web/offline.js can store the complete app on the phone for o
 
 Run after `flutter build web`:  python tool/gen_web_precache.py
   --copy DIR     also copy the listed files to DIR (for the mirror branch)
-  --mirror URL   second download source (same files; checked by sha256)
+  --mirror URL   extra download source, repeatable (same files; checked by sha256)
 """
 import argparse
 import hashlib
@@ -39,7 +39,7 @@ for p in sorted(ROOT.rglob("*")):
 
 args = argparse.ArgumentParser()
 args.add_argument("--copy")
-args.add_argument("--mirror")
+args.add_argument("--mirror", action="append")
 args = args.parse_args()
 if args.copy:
     for f in files:
@@ -49,7 +49,7 @@ if args.copy:
 
 man = {"version": digest.hexdigest()[:12], "files": files}
 if args.mirror:
-    man["mirror"] = args.mirror
+    man["mirrors"] = args.mirror
 (ROOT / "precache.json").write_text(json.dumps(man), "utf-8")
 total = sum(f["size"] for f in files)
 print(f"precache: {len(files)} files, {total / 1e6:.1f} MB, version {man['version']}")

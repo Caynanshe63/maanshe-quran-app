@@ -49,14 +49,15 @@ jobs:
           git add -A -f
           git commit -q -m "Built web app for ${GITHUB_SHA}"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" web-build
-          url="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@$(git rev-parse HEAD)/"
+          path="gh/${GITHUB_REPOSITORY}@$(git rev-parse HEAD)/"
+          url="https://cdn.jsdelivr.net/$path"
           # Warm the CDN and make sure every file is really there.
           git ls-files -z | while IFS= read -r -d '' f; do
             curl -fsS --compressed --retry 5 --retry-all-errors -o "$RUNNER_TEMP/got" "$url$f"
             cmp "$RUNNER_TEMP/got" "$f"
           done
           cd "$GITHUB_WORKSPACE"
-          python3 tool/gen_web_precache.py --mirror "$url"
+          python3 tool/gen_web_precache.py --mirror "$url" --mirror "https://gcore.jsdelivr.net/$path"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

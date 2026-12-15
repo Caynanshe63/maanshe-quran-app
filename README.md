@@ -103,7 +103,7 @@ wait for **Offline ready**. After that it needs no internet.
 `web/offline.js` stores the files (resumable, sha256-checked); `web/sw.js` serves them.
 On the first visit the splash shows the download progress and the app opens once everything is
 stored. Files come from the jsDelivr CDN first (branch `web-build`, written by the Pages workflow
-and pinned by commit) and from GitHub Pages when the CDN fails or stalls.
+and pinned by commit) or from GitHub Pages; `offline.js` measures them and uses the fastest.
 
 Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Android, iOS).
 

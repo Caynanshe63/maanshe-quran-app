@@ -8,7 +8,8 @@
 // window.mqOffline is read by the app: 'ready', or the percentage stored.
 (function () {
   const PREFIX = 'mq-';
-  const STALL = 7000; // no data for this long: ask the other source as well
+  const TRIAL = 3000; // time a source gets to show its speed
+  const PATIENCE = 4000; // expected wait above this: try another source
   const DEAD = 30000; // no data at all for this long: give up and retry
   const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json',
     wasm: 'application/wasm', png: 'image/png', ttf: 'font/ttf', otf: 'font/otf' };
@@ -71,36 +72,54 @@
     return body;
   }
 
-  // Starts with the first source; when that fails or stalls, the next one
-  // joins in and whichever finishes first wins.
+  // Some networks reach one source ten times slower than another, so the speed
+  // of every source is remembered (bytes/ms) and the best one is asked first.
+  const speed = {};
+  const byspeed = (list) => list.slice().sort((a, b) =>
+    (b in speed ? speed[b] : 300) - (a in speed ? speed[a] : 300));
+
+  // Downloads one file. If the source fails or is slow, the next one is tried
+  // beside it for a moment and the slower of the two is dropped.
   function download(file, allSources, onProgress) {
-    const sources = allSources.slice();
     return new Promise((resolve, reject) => {
-      const ctrl = new AbortController();
-      let next = 0, running = 0, last = Date.now(), best = 0;
-      const end = (fn, v) => { clearInterval(timer); fn(v); ctrl.abort(); };
+      const left = byspeed(allSources);
+      let active = [], best = 0, last = Date.now();
+      const rate = (a) => a.got / Math.max(1, Date.now() - a.start);
+      const eta = (a) => (file.size - a.got) / Math.max(rate(a), 0.001);
+      const age = (a) => Date.now() - a.start;
+      const drop = (a) => { active = active.filter((x) => x !== a); a.ctrl.abort(); };
+      const end = (fn, v) => { clearInterval(timer); active.slice().forEach(drop); fn(v); };
       const add = () => {
-        const url = sources[next++] + file.url + '?mq-v=' + file.sha256.slice(0, 12);
-        running++;
-        last = Date.now();
-        fromSource(url, file, ctrl.signal, (got) => {
+        const a = { source: left.shift(), ctrl: new AbortController(), start: Date.now(), got: 0 };
+        active.push(a);
+        fromSource(a.source + file.url + '?mq-v=' + file.sha256.slice(0, 12), file, a.ctrl.signal, (got) => {
+          a.got = got;
           last = Date.now();
           if (got > best) { best = got; onProgress(Math.min(best, file.size)); }
-        }).then((body) => end(resolve, body), (e) => {
-          running--;
-          if (next < sources.length) add();
-          else if (!running) end(reject, e);
+        }).then((body) => {
+          if (file.size > 200000) speed[a.source] = rate(a);
+          end(resolve, body);
+        }, (e) => {
+          if (!active.includes(a)) return; // dropped on purpose
+          speed[a.source] = 0;
+          drop(a);
+          if (left.length) add();
+          else if (!active.length) end(reject, e);
         });
       };
       const timer = setInterval(() => {
-        const idle = Date.now() - last;
-        if (idle > STALL && next < sources.length) {
-          // Let the remaining files begin with the other source.
-          if (allSources[0] === sources[0]) allSources.push(allSources.shift());
-          add();
+        if (active.every((a) => age(a) > TRIAL)) {
+          for (const a of active) speed[a.source] = rate(a);
+          if (active.length > 1) {
+            drop(active.slice().sort((a, b) => eta(b) - eta(a))[0]);
+          } else if (left.length && eta(active[0]) > PATIENCE) {
+            left.splice(0, left.length, ...byspeed(left));
+            // Only a source that is not already known to be slower.
+            if (!(speed[left[0]] < rate(active[0]))) add();
+          }
         }
-        else if (idle > DEAD) end(reject, new Error('no data: ' + file.url));
-      }, 500);
+        if (Date.now() - last > DEAD) end(reject, new Error('no data: ' + file.url));
+      }, 300);
       add();
     });
   }
@@ -143,7 +162,7 @@
     if (stored.some((c) => c.name === name && c.man)) return;
 
     const cache = await caches.open(name);
-    const sources = (man.mirror ? [man.mirror] : []).concat(new URL('./', document.baseURI).href);
+    const sources = (man.mirrors || []).concat(new URL('./', document.baseURI).href);
     const total = man.files.reduce((a, f) => a + f.size, 0);
     const got = {};
     const report = (f, n) => {
