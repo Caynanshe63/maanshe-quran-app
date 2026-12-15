@@ -4,6 +4,7 @@ import '../app_controller.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import 'surah_picker.dart';
+import '../l10n.dart';
 
 /// All 114 surahs, with the choice of reading mode.
 class QuranTab extends StatelessWidget {
@@ -15,10 +16,10 @@ class QuranTab extends StatelessWidget {
     final c = controller;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Quran'),
+        title: Text(context.t('Quran')),
         actions: [
           IconButton(
-            tooltip: 'Search the Quran',
+            tooltip: context.t('Search the Quran'),
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => SearchScreen(controller: c))),
@@ -45,16 +46,16 @@ class ReadingModeButtons extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: controller,
         builder: (context, _) => SegmentedButton<ReadingMode>(
-          segments: const [
+          segments: [
             ButtonSegment(
               value: ReadingMode.mushaf,
-              icon: Icon(Icons.auto_stories_outlined),
-              label: Text('Mushaf'),
+              icon: const Icon(Icons.auto_stories_outlined),
+              label: Text(context.t('Mushaf')),
             ),
             ButtonSegment(
               value: ReadingMode.ayah,
-              icon: Icon(Icons.view_agenda_outlined),
-              label: Text('Ayah by Ayah'),
+              icon: const Icon(Icons.view_agenda_outlined),
+              label: Text(context.t('Ayah by Ayah')),
             ),
           ],
           selected: {controller.mode},

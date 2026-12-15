@@ -10,6 +10,7 @@ import '../widgets/wird_bar.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import 'surah_picker.dart';
+import '../l10n.dart';
 
 /// Ayah-by-ayah style: one surah at a time, each ayah in its own section.
 /// The list is lazy, so even Al-Baqarah only builds what is on screen.
@@ -92,7 +93,9 @@ class _AyahScreenState extends State<AyahScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(now ? 'Ayah ${a.aya} bookmarked' : 'Bookmark removed'),
+        content: Text(now
+            ? context.t('Ayah {0} bookmarked', [a.aya])
+            : context.t('Bookmark removed')),
         duration: const Duration(seconds: 1),
       ));
   }
@@ -126,7 +129,7 @@ class _AyahScreenState extends State<AyahScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Search',
+            tooltip: context.t('Search'),
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
@@ -143,7 +146,7 @@ class _AyahScreenState extends State<AyahScreen> {
                   c.toggleDark();
                 case 'aya':
                   askNumber(context,
-                          title: 'Go to ayah',
+                          title: context.t('Go to ayah'),
                           initial: c.position.sura == widget.sura
                               ? c.position.aya
                               : 1,
@@ -155,11 +158,11 @@ class _AyahScreenState extends State<AyahScreen> {
                   });
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'aya', child: Text('Go to ayah')),
-              PopupMenuItem(value: 'bigger', child: Text('Larger text  A+')),
-              PopupMenuItem(value: 'smaller', child: Text('Smaller text  A−')),
-              PopupMenuItem(value: 'dark', child: Text('Light / dark')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'aya', child: Text(context.t('Go to ayah'))),
+              PopupMenuItem(value: 'bigger', child: Text(context.t('Larger text  A+'))),
+              PopupMenuItem(value: 'smaller', child: Text(context.t('Smaller text  A−'))),
+              PopupMenuItem(value: 'dark', child: Text(context.t('Light / dark'))),
             ],
           ),
         ],
@@ -238,7 +241,8 @@ class _SurahHeader extends StatelessWidget {
                       fontSize: 28,
                       color: scheme.primary)),
               Text(
-                  '${surah.nameEn} · ${surah.ayahCount} ayat · page ${surah.page}',
+                  '${surah.nameEn} · ${context.t('{0} ayat', [surah.ayahCount])}'
+                  ' · ${context.t('page {0}', [surah.page])}',
                   style:
                       TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ]),
@@ -300,7 +304,8 @@ class _AyahTile extends StatelessWidget {
                       style: TextStyle(fontSize: 12, color: scheme.primary)),
                 ),
                 const SizedBox(width: 8),
-                Text('Page ${ayah.page} · Juz ${ayah.juz}',
+                Text('${context.t('Page {0}', [ayah.page])}'
+                    ' · ${context.t('Juz {0}', [ayah.juz])}',
                     style: TextStyle(
                         fontSize: 11, color: scheme.onSurfaceVariant)),
                 const Spacer(),
@@ -340,7 +345,7 @@ class _Footer extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onNext,
                 icon: const Icon(Icons.chevron_left),
-                label: Text('Surah ${sura + 1}'),
+                label: Text(context.t('Surah {0}', [sura + 1])),
               ),
             ),
           if (sura < 114 && sura > 1) const SizedBox(width: 12),
@@ -349,7 +354,7 @@ class _Footer extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onPrev,
                 icon: const Icon(Icons.chevron_right),
-                label: Text('Surah ${sura - 1}'),
+                label: Text(context.t('Surah {0}', [sura - 1])),
               ),
             ),
         ],

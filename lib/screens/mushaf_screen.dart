@@ -9,6 +9,7 @@ import '../widgets/mushaf_page.dart';
 import '../widgets/wird_bar.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
+import '../l10n.dart';
 
 /// Mushaf style: 604 pages of digital Uthmani text, swiped right-to-left
 /// like a printed mushaf.
@@ -82,7 +83,9 @@ class _MushafScreenState extends State<MushafScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(now ? 'Page $_page bookmarked' : 'Bookmark removed'),
+        content: Text(now
+            ? context.t('Page {0} bookmarked', [_page])
+            : context.t('Bookmark removed')),
         duration: const Duration(seconds: 1),
       ));
   }
@@ -99,19 +102,19 @@ class _MushafScreenState extends State<MushafScreen> {
             overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
-            tooltip: 'Search',
+            tooltip: context.t('Search'),
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
           ),
           IconButton(
-            tooltip: 'Bookmark',
+            tooltip: context.t('Bookmark'),
             icon: Icon(_bookmarked ? Icons.bookmark : Icons.bookmark_border),
             onPressed: _toggleBookmark,
           ),
           ModeToggleButton(controller: c),
           IconButton(
-            tooltip: 'Dark mode',
+            tooltip: context.t('Dark mode'),
             icon: ValueListenableBuilder<bool>(
               valueListenable: c.dark,
               builder: (_, d, __) =>
@@ -141,7 +144,7 @@ class _MushafScreenState extends State<MushafScreen> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'Next page',
+                  tooltip: context.t('Next page'),
                   onPressed: _page < totalPages ? () => _goTo(_page + 1) : null,
                   icon: const Icon(Icons.chevron_left),
                 ),
@@ -149,17 +152,17 @@ class _MushafScreenState extends State<MushafScreen> {
                   child: TextButton(
                     onPressed: () async {
                       final p = await askNumber(context,
-                          title: 'Go to page', initial: _page, max: totalPages);
+                          title: context.t('Go to page'), initial: _page, max: totalPages);
                       if (p != null) _goTo(p);
                     },
                     child: Text(
-                      'Page $_page / $totalPages'
-                      '${_first != null ? '  ·  Juz ${_first!.juz}' : ''}',
+                      '${context.t('Page {0}', [_page])} / $totalPages'
+                      '${_first != null ? '  ·  ${context.t('Juz {0}', [_first!.juz])}' : ''}',
                     ),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Previous page',
+                  tooltip: context.t('Previous page'),
                   onPressed: _page > 1 ? () => _goTo(_page - 1) : null,
                   icon: const Icon(Icons.chevron_right),
                 ),

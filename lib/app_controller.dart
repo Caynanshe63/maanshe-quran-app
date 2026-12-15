@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 
 import 'data/quran_repository.dart';
 import 'db/app_database.dart';
+import 'l10n.dart';
 import 'models/surah.dart';
+import 'platform/offline_status.dart';
 import 'wird.dart';
 
 enum ReadingMode { mushaf, ayah }
@@ -30,6 +32,9 @@ class AppController extends ChangeNotifier {
   /// Only the theme rebuilds MaterialApp.
   final ValueNotifier<bool> dark = ValueNotifier(false);
 
+  /// Interface language; Somali until the user chooses.
+  final ValueNotifier<AppLang> lang = ValueNotifier(AppLang.so);
+
   List<Surah> surahs = const [];
   String basmala = '';
   ReadingMode mode = ReadingMode.mushaf;
@@ -43,6 +48,7 @@ class AppController extends ChangeNotifier {
     basmala = await _quran.meta('basmala');
     final s = await _db.allSettings();
     dark.value = s['dark_mode'] == '1';
+    lang.value = AppLang.parse(s['lang']);
     mode = s['reading_mode'] == 'ayah' ? ReadingMode.ayah : ReadingMode.mushaf;
     ayahFontSize = double.tryParse(s['ayah_font_size'] ?? '') ?? 26;
     final sura = int.tryParse(s['last_sura'] ?? '') ?? 1;
@@ -81,6 +87,12 @@ class AppController extends ChangeNotifier {
     await _db.setSettings({'reading_mode': m.name});
   }
 
+  Future<void> setLang(AppLang l) async {
+    lang.value = l;
+    saveStartupLanguage(l.name);
+    await _db.setSettings({'lang': l.name});
+  }
+
   Future<void> toggleDark() async {
     dark.value = !dark.value;
     notifyListeners();
@@ -97,6 +109,7 @@ class AppController extends ChangeNotifier {
   void dispose() {
     _saveTimer?.cancel();
     dark.dispose();
+    lang.dispose();
     wird.dispose();
     super.dispose();
   }

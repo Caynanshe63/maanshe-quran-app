@@ -16,6 +16,29 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const $ = (id) => document.getElementById(id);
 
+  // Interface language, saved by the app (Somali until the user chooses).
+  const TEXT = {
+    so: {
+      down: (p) => 'Waa la soo dejinayaa… ' + p + '%\nMarka ugu horreysa oo keliya',
+      wait: (p) => p + '% · internet ayaa la sugayaa…\nIskiis ayuu u sii wadanayaa',
+      open: 'Waa la furayaa…',
+      fail: 'Waa la furi waayay.\nTaabo si aad mar kale u isku daydo.',
+      update: 'Nooc cusub waa diyaar · taabo',
+    },
+    en: {
+      down: (p) => 'Downloading… ' + p + '%\nOnly the first time',
+      wait: (p) => p + '% · waiting for internet…\nIt continues by itself',
+      open: 'Opening…',
+      fail: 'Could not open.\nTap here to try again.',
+      update: 'New version ready · tap to update',
+    },
+  };
+  function text() {
+    let lang = null;
+    try { lang = localStorage.getItem('mq-lang'); } catch (e) { /* storage off */ }
+    return TEXT[lang] || TEXT.so;
+  }
+
   // ---- splash and start-up -------------------------------------------------
   let launched = false;
   function show(percent, text) {
@@ -31,7 +54,7 @@
   function offerUpdate() {
     const b = document.createElement('button');
     b.id = 'update';
-    b.textContent = 'New version ready · tap to update';
+    b.textContent = text().update;
     b.onclick = () => location.reload();
     document.body.appendChild(b);
   }
@@ -43,7 +66,7 @@
     s.src = 'flutter_bootstrap.js';
     const failed = () => {
       if (!$('splash')) return;
-      show(null, 'Could not open.\nTap here to try again.');
+      show(null, text().fail);
       $('splash').onclick = () => location.reload();
     };
     s.onerror = failed;
@@ -230,8 +253,7 @@
     }
 
     let percent = 0;
-    const text = () => 'Downloading… ' + percent + '%\nOnly the first time';
-    show(0, text());
+    show(0, text().down(0));
     for (let delay = 1000; ; delay = Math.min(delay * 2, 15000)) {
       try {
         await navigator.serviceWorker.register('sw.js');
@@ -239,7 +261,7 @@
           if (p > percent) delay = 1000;
           percent = Math.max(percent, p);
           window.mqOffline = String(percent);
-          show(percent, text());
+          show(percent, text().down(percent));
         });
         break;
       } catch (e) {
@@ -248,12 +270,12 @@
           window.mqOffline = undefined;
           return launch();
         }
-        show(percent, percent + '% · waiting for internet…\nIt continues by itself');
+        show(percent, text().wait(percent));
         await wait(delay);
       }
     }
     window.mqOffline = 'ready';
-    show(100, 'Opening…');
+    show(100, text().open);
     await controlled();
     launch();
   }

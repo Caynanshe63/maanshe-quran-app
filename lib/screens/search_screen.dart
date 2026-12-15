@@ -8,6 +8,7 @@ import '../data/quran_repository.dart';
 import '../main.dart' show quranFont;
 import '../models/surah.dart';
 import 'reader_common.dart';
+import '../l10n.dart';
 
 /// Searches the local As-Susi text (works offline).
 class SearchScreen extends StatefulWidget {
@@ -93,15 +94,14 @@ class _SearchScreenState extends State<SearchScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(32),
                 child: Text(
-                  'Type at least two Arabic letters.\n'
-                  'Diacritics and alif/hamza spelling are ignored.',
+                  context.t('Type at least two Arabic letters.\nDiacritics and alif/hamza spelling are ignored.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),
             )
           : hits.isEmpty
-              ? const Center(child: Text('No matches'))
+              ? Center(child: Text(context.t('No matches')))
               : ListView.separated(
                   itemCount: hits.length + 1,
                   separatorBuilder: (_, __) => const Divider(height: 1),
@@ -111,8 +111,8 @@ class _SearchScreenState extends State<SearchScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                         child: Text(
                           hits.length >= 300
-                              ? 'First 300 ayat'
-                              : '${hits.length} ayat',
+                              ? context.t('First 300 ayat')
+                              : context.t('{0} ayat', [hits.length]),
                           style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
                       );
@@ -130,7 +130,8 @@ class _SearchScreenState extends State<SearchScreen> {
                             fontFamily: quranFont, fontSize: 21, height: 1.7),
                       ),
                       subtitle: Text(
-                        '${h.surahName} · ${h.ayah.sura}:${h.ayah.aya} · page ${h.ayah.page}',
+                        '${h.surahName} · ${h.ayah.sura}:${h.ayah.aya}'
+                        ' · ${context.t('page {0}', [h.ayah.page])}',
                         textDirection: TextDirection.rtl,
                         style: TextStyle(color: scheme.primary),
                       ),

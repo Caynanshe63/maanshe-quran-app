@@ -7,6 +7,7 @@ import 'package:maanshe_quran/app_controller.dart';
 import 'package:maanshe_quran/data/hizb.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
 import 'package:maanshe_quran/db/app_database.dart';
+import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/wird.dart';
 import 'package:path/path.dart' as p;
@@ -40,6 +41,8 @@ void main() {
     await old.close();
     c = AppController(now: () => now);
     await c.load();
+    expect(c.lang.value, AppLang.so);
+    await c.setLang(AppLang.en);
   });
 
   test('an older user database keeps its data', () async {
@@ -133,7 +136,8 @@ void main() {
     expect(again.wird.streak, 1);
     expect(again.wird.bestStreak, 3);
     expect(at(again.wird), at(w));
-    expect(again.wird.goal, '5 ayat');
+    expect((again.wird.unit, again.wird.count), (WirdUnit.ayah, 5));
+    expect(again.lang.value, AppLang.en);
   });
 
   test('finishing the Quran starts again and counts a khatma', () async {
@@ -193,7 +197,7 @@ void main() {
     expect(find.text('2 pages'), findsOneWidget);
     await tester.tap(find.text('Save'));
     await settle();
-    expect(find.text("Today's wird · 2 pages"), findsOneWidget);
+    expect(find.text('Today’s wird · 2 pages'), findsOneWidget);
 
     await tester.tap(find.text('Read'));
     await settle();

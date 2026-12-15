@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../models/surah.dart';
+import '../l10n.dart';
 
 /// Bottom sheet listing all 114 surahs; returns the chosen number.
 Future<int?> pickSurah(BuildContext context, AppController c) {
@@ -82,7 +83,7 @@ class _SurahListState extends State<SurahList> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search Surah · ابحث عن سورة',
+                hintText: '${context.t('Search Surah')} · ابحث عن سورة',
                 filled: true,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -93,10 +94,10 @@ class _SurahListState extends State<SurahList> {
           ),
         ),
         if (list.isEmpty)
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: Text('No Surah found')),
+              padding: const EdgeInsets.all(32),
+              child: Center(child: Text(context.t('No Surah found'))),
             ),
           ),
         SliverPadding(
@@ -113,7 +114,8 @@ class _SurahListState extends State<SurahList> {
                 leading: StarNumber(s.number),
                 title: Text(s.nameEn,
                     style: const TextStyle(fontWeight: FontWeight.w500)),
-                subtitle: Text('${s.ayahCount} ayat · page ${s.page}',
+                subtitle: Text('${context.t('{0} ayat', [s.ayahCount])}'
+                    ' · ${context.t('page {0}', [s.page])}',
                     style: TextStyle(color: scheme.onSurfaceVariant)),
                 trailing: Text(
                   s.nameAr,

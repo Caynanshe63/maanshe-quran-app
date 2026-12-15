@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/wird.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -60,6 +61,7 @@ void main() {
 
     final c = AppController();
     await tester.runAsync(c.load);
+    await tester.runAsync(() => c.setLang(AppLang.en));
     if (c.dark.value) await tester.runAsync(c.toggleDark);
     await tester.runAsync(() => c.setMode(ReadingMode.mushaf));
 
@@ -67,6 +69,11 @@ void main() {
         RepaintBoundary(key: key, child: MaansheQuranApp(controller: c)));
     await settle();
     await shot('home_new');
+    await tester.runAsync(() => c.setLang(AppLang.so));
+    await settle();
+    await shot('so_new');
+    await tester.runAsync(() => c.setLang(AppLang.en));
+    await settle();
     await tester.runAsync(() => c.wird.setGoal(WirdUnit.hizb, 1));
     await tester.runAsync(c.wird.complete);
     await settle();
@@ -77,12 +84,22 @@ void main() {
     await tester.tap(find.text('Change'));
     await settle();
     await shot('goal');
+    await tester.runAsync(() => c.setLang(AppLang.so));
+    await settle();
+    await shot('so_goal');
+    await tester.runAsync(() => c.setLang(AppLang.en));
+    await settle();
     await tester.tap(find.text('Save'));
     await settle();
     for (final tab in ['Adhkar', 'Settings', 'Quran']) {
       await tester.tap(find.text(tab).last);
       await settle();
       await shot(tab.toLowerCase());
+      await tester.runAsync(() => c.setLang(AppLang.so));
+      await settle();
+      await shot('so_${tab.toLowerCase()}');
+      await tester.runAsync(() => c.setLang(AppLang.en));
+      await settle();
     }
     await tester.tap(find.text('Adhkar').last);
     await settle();

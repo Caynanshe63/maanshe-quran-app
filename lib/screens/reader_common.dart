@@ -5,6 +5,7 @@ import '../app_controller.dart';
 import '../data/quran_repository.dart';
 import 'ayah_screen.dart';
 import 'mushaf_screen.dart';
+import '../l10n.dart';
 
 /// Opens the reader in the user's chosen mode at a given ayah. [wird] marks
 /// the reading as today's wird; moving on inside the reader keeps that.
@@ -50,7 +51,7 @@ class ModeToggleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final mushaf = controller.mode == ReadingMode.mushaf;
     return IconButton(
-      tooltip: mushaf ? 'Ayah by Ayah' : 'Mushaf',
+      tooltip: context.t(mushaf ? 'Ayah by Ayah' : 'Mushaf'),
       icon: Icon(mushaf ? Icons.view_agenda_outlined : Icons.auto_stories_outlined),
       onPressed: onPressed ?? () => switchMode(context, controller),
     );
@@ -74,10 +75,10 @@ Future<int?> askNumber(BuildContext context,
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(ctx), child: Text(ctx.t('Cancel'))),
         FilledButton(
             onPressed: () => Navigator.pop(ctx, int.tryParse(ctrl.text)),
-            child: const Text('Go')),
+            child: Text(ctx.t('Go'))),
       ],
     ),
   );

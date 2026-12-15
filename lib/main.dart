@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart' show databaseFactory;
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'app_controller.dart';
+import 'l10n.dart';
 import 'screens/main_shell.dart';
 
 // Brand palette: coffee brown, tan, peach and cream.
@@ -145,6 +146,11 @@ class MaansheQuranApp extends StatelessWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+        // Above the navigator, so every screen and dialog follows it.
+        builder: (context, child) => ValueListenableBuilder<AppLang>(
+          valueListenable: controller.lang,
+          builder: (context, lang, _) => L10n(lang: lang, child: child!),
+        ),
         home: MainShell(controller: controller),
       ),
     );

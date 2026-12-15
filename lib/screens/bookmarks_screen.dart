@@ -4,6 +4,7 @@ import '../app_controller.dart';
 import '../db/app_database.dart';
 import '../models/surah.dart';
 import 'reader_common.dart';
+import '../l10n.dart';
 
 class BookmarksScreen extends StatefulWidget {
   const BookmarksScreen({super.key, required this.controller});
@@ -22,7 +23,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     return Scaffold(
-      appBar: AppBar(title: const Text('Bookmarks')),
+      appBar: AppBar(title: Text(context.t('Bookmarks'))),
       body: FutureBuilder<List<Bookmark>>(
         future: _items,
         builder: (context, snap) {
@@ -31,12 +32,11 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           }
           final items = snap.data!;
           if (items.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(32),
+                padding: const EdgeInsets.all(32),
                 child: Text(
-                  'No bookmarks yet.\n'
-                  'Mushaf: tap the bookmark icon. Ayah by Ayah: long-press an ayah.',
+                  context.t('No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: long-press an ayah.'),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -66,7 +66,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   child: ListTile(
                     leading: const Icon(Icons.bookmark),
                     title: Text('${s.nameEn} ${b.sura}:${b.aya}'),
-                    subtitle: Text('Page ${b.page}'),
+                    subtitle: Text(context.t('Page {0}', [b.page])),
                     trailing: Text(s.nameAr,
                         textDirection: TextDirection.rtl,
                         style: const TextStyle(fontSize: 20)),

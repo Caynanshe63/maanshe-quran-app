@@ -6,6 +6,7 @@ import 'bookmarks_screen.dart';
 import 'home_screen.dart';
 import 'quran_tab.dart';
 import 'settings_screen.dart';
+import '../l10n.dart';
 
 /// The five main sections with the navigation bar at the bottom.
 class MainShell extends StatefulWidget {
@@ -67,27 +68,27 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: _open,
-          destinations: const [
+          destinations: [
             NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home),
-                label: 'Home'),
+                icon: const Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home),
+                label: context.t('Home')),
             NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book),
-                label: 'Quran'),
+                icon: const Icon(Icons.menu_book_outlined),
+                selectedIcon: const Icon(Icons.menu_book),
+                label: context.t('Quran')),
             NavigationDestination(
-                icon: Icon(Icons.wb_twilight_outlined),
-                selectedIcon: Icon(Icons.wb_twilight),
-                label: 'Adhkar'),
+                icon: const Icon(Icons.wb_twilight_outlined),
+                selectedIcon: const Icon(Icons.wb_twilight),
+                label: context.t('Adhkar')),
             NavigationDestination(
-                icon: Icon(Icons.bookmark_border),
-                selectedIcon: Icon(Icons.bookmark),
-                label: 'Bookmarks'),
+                icon: const Icon(Icons.bookmark_border),
+                selectedIcon: const Icon(Icons.bookmark),
+                label: context.t('Bookmarks')),
             NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings),
-                label: 'Settings'),
+                icon: const Icon(Icons.settings_outlined),
+                selectedIcon: const Icon(Icons.settings),
+                label: context.t('Settings')),
           ],
         ),
       ),

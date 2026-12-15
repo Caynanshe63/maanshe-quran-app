@@ -7,7 +7,9 @@ import '../widgets/offline_badge.dart';
 import '../widgets/wird_bar.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
+import 'settings_screen.dart' show pickLanguage;
 import 'wird_goal_sheet.dart';
+import '../l10n.dart';
 
 /// Home: the streak, today's wird and the last place read.
 class HomeScreen extends StatelessWidget {
@@ -25,13 +27,18 @@ class HomeScreen extends StatelessWidget {
         title: const Text('Maanshe Quran'),
         actions: [
           IconButton(
-            tooltip: 'Search the Quran',
+            tooltip: context.t('Language'),
+            icon: const Icon(Icons.language),
+            onPressed: () => pickLanguage(context, c),
+          ),
+          IconButton(
+            tooltip: context.t('Search the Quran'),
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => SearchScreen(controller: c))),
           ),
           IconButton(
-            tooltip: 'Dark mode',
+            tooltip: context.t('Dark mode'),
             icon: ValueListenableBuilder<bool>(
               valueListenable: c.dark,
               builder: (_, d, __) =>
@@ -66,7 +73,7 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: _Shortcut(
                       icon: Icons.menu_book_outlined,
-                      label: 'All surahs',
+                      label: context.t('All surahs'),
                       onTap: () => onOpenTab(1),
                     ),
                   ),
@@ -74,7 +81,7 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: _Shortcut(
                       icon: Icons.wb_twilight_outlined,
-                      label: 'Daily adhkar',
+                      label: context.t('Daily adhkar'),
                       onTap: () => onOpenTab(2),
                     ),
                   ),
@@ -100,8 +107,6 @@ class _StreakCard extends StatelessWidget {
   const _StreakCard({required this.controller});
   final AppController controller;
 
-  static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
   @override
   Widget build(BuildContext context) {
     final w = controller.wird;
@@ -126,15 +131,15 @@ class _StreakCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Day streak',
-                        style: TextStyle(
+                    Text(context.t('Day streak'),
+                        style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700)),
                     Text(
                       w.doneToday
-                          ? 'Today is done'
+                          ? context.t('Today is done')
                           : n > 0
-                              ? 'Read today to keep it'
-                              : 'Read your wird to start',
+                              ? context.t('Read today to keep it')
+                              : context.t('Read your wird to start'),
                       style: TextStyle(
                           fontSize: 13, color: scheme.onSurfaceVariant),
                     ),
@@ -142,7 +147,7 @@ class _StreakCard extends StatelessWidget {
                 ),
               ),
               if (w.bestStreak > 0)
-                Text('Best ${w.bestStreak}',
+                Text(context.t('Best {0}', [w.bestStreak]),
                     style: TextStyle(
                         fontSize: 13, color: scheme.onSurfaceVariant)),
             ],
@@ -154,7 +159,7 @@ class _StreakCard extends StatelessWidget {
               for (var i = 6; i >= 0; i--)
                 Column(
                   children: [
-                    Text(_letters[w.dayAgo(i).weekday - 1],
+                    Text(context.lang.weekdays[w.dayAgo(i).weekday - 1],
                         style: TextStyle(
                             fontSize: 12,
                             fontWeight:
@@ -219,21 +224,21 @@ class _WirdCard extends StatelessWidget {
     final List<Widget> body;
     if (!w.isSet) {
       body = [
-        const Text('Daily wird', style: strong),
+        Text(context.t('Daily wird'), style: strong),
         const SizedBox(height: 4),
         Text(
-            'Choose how much to read each day: ayat, pages, hizb or juz. '
-            'Every day continues where you stopped.',
+            context.t('Choose how much to read each day: ayat, pages, hizb or juz. Every day continues where you stopped.'),
             style: muted),
         const SizedBox(height: 14),
         FilledButton(
           style: wide,
           onPressed: () => showWirdGoal(context, c),
-          child: const Text('Set my daily wird'),
+          child: Text(context.t('Set my daily wird')),
         ),
       ];
     } else {
       final from = w.from!, to = w.to!;
+      final goal = context.lang.amount(w.unit!, w.count);
       final String range;
       if (from.sura != to.sura) {
         range = '${_place(from)} – ${_place(to)}';
@@ -248,15 +253,15 @@ class _WirdCard extends StatelessWidget {
             Expanded(
               child: Text(
                   w.isOpen
-                      ? "Today's wird · ${w.goal}"
-                      : 'Next wird · ${w.goal}',
+                      ? context.t('Today’s wird · {0}', [goal])
+                      : context.t('Next wird · {0}', [goal]),
                   style: muted),
             ),
             TextButton(
               style:
                   TextButton.styleFrom(visualDensity: VisualDensity.compact),
               onPressed: () => showWirdGoal(context, c),
-              child: const Text('Change'),
+              child: Text(context.t('Change')),
             ),
           ],
         ),
@@ -264,8 +269,8 @@ class _WirdCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
             from.page == w.endPage
-                ? 'page ${from.page}'
-                : 'pages ${from.page}–${w.endPage}',
+                ? context.t('page {0}', [from.page])
+                : context.t('pages {0}–{1}', [from.page, w.endPage]),
             style: muted),
         const SizedBox(height: 12),
         if (w.isOpen) ...[
@@ -284,7 +289,7 @@ class _WirdCard extends StatelessWidget {
                 child: FilledButton.icon(
                   style: wide,
                   icon: const Icon(Icons.menu_book, size: 20),
-                  label: Text(w.started ? 'Continue' : 'Read'),
+                  label: Text(context.t(w.started ? 'Continue' : 'Read')),
                   onPressed: () => _read(context),
                 ),
               ),
@@ -297,7 +302,7 @@ class _WirdCard extends StatelessWidget {
                     shape: shape,
                   ),
                   icon: const Icon(Icons.check, size: 20),
-                  label: const Text('Done'),
+                  label: Text(context.t('Done')),
                   onPressed: () => completeWird(context, c),
                 ),
               ),
@@ -308,13 +313,15 @@ class _WirdCard extends StatelessWidget {
             children: [
               Icon(Icons.check_circle, color: scheme.primary, size: 22),
               const SizedBox(width: 8),
-              const Expanded(child: Text('Done today. This one is for tomorrow.')),
+              Expanded(
+                  child:
+                      Text(context.t('Done today. This one is for tomorrow.'))),
               TextButton(
                 onPressed: () {
                   w.readAhead();
                   _read(context);
                 },
-                child: const Text('Read now'),
+                child: Text(context.t('Read now')),
               ),
             ],
           ),
@@ -398,7 +405,7 @@ class _LastRead extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Last read · page $page',
+                    Text(context.t('Last read · page {0}', [page]),
                         style: TextStyle(
                             fontSize: 13, color: scheme.onSurfaceVariant)),
                     const SizedBox(height: 3),

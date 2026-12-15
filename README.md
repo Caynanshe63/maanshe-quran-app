@@ -113,3 +113,7 @@ Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Andro
 - `assets/adhkar/adhkar.json` is built by `tool/build_adhkar.py` from `data_source/hisn_almuslim/`
   (Hisn al-Muslim, hisnmuslim.com API). Its Hafs quotations are replaced by the As-Susi text of
   `quran.db`. Three vowel misprints of the source are corrected (`MISPRINTS`).
+
+## Languages
+Somali (default) and English, interface only: `lib/l10n.dart`; download messages in `web/offline.js`.
+The Quran and the adhkar text are never translated.

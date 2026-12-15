@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
+import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/screens/ayah_screen.dart';
 import 'package:maanshe_quran/screens/mushaf_screen.dart';
@@ -104,6 +105,7 @@ void main() {
 
       final c = AppController();
       await tester.runAsync(c.load);
+      await tester.runAsync(() => c.setLang(AppLang.en));
       expect(c.mode, ReadingMode.mushaf);
 
       await tester.pumpWidget(MaansheQuranApp(controller: c));

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../main.dart' show quranFont;
+import '../l10n.dart';
 
 /// Adhkar from Hisn al-Muslim (assets/adhkar/adhkar.json, built by
 /// tool/build_adhkar.py; its Quran passages are the As-Susi text).
@@ -86,7 +87,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Adhkar')),
+      appBar: AppBar(title: Text(context.t('Adhkar'))),
       body: FutureBuilder<List<AdhkarGroup>>(
         future: _groups,
         builder: (context, snap) {
@@ -108,7 +109,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                         children: [
                           Icon(_icons[g.id], color: scheme.primary, size: 32),
                           const SizedBox(height: 12),
-                          Text(g.en,
+                          Text(context.lang.adhkarGroup(g.id, g.en),
                               style: const TextStyle(
                                   fontSize: 17, fontWeight: FontWeight.w700)),
                           Text(g.ar,
@@ -135,7 +136,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                   leading: Icon(_icons[g.id], color: scheme.primary),
-                  title: Text(g.en,
+                  title: Text(context.lang.adhkarGroup(g.id, g.en),
                       style: const TextStyle(fontWeight: FontWeight.w500)),
                   trailing: Text(g.ar,
                       textDirection: TextDirection.rtl,
@@ -171,10 +172,11 @@ class _DhikrListScreenState extends State<DhikrListScreen> {
     final items = widget.group.items;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.group.en),
+        title: Text(context.lang
+            .adhkarGroup(widget.group.id, widget.group.en)),
         actions: [
           IconButton(
-            tooltip: 'Start again',
+            tooltip: context.t('Start again'),
             icon: const Icon(Icons.refresh),
             onPressed: () => setState(() => _left = _full()),
           ),
@@ -261,7 +263,9 @@ class _DhikrCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    dhikr.repeat == 1 ? 'Once' : '${dhikr.repeat} times',
+                    dhikr.repeat == 1
+                        ? context.t('Once')
+                        : context.t('{0} times', [dhikr.repeat]),
                     style: TextStyle(
                         fontSize: 13, color: scheme.onSurfaceVariant),
                   ),

@@ -6,20 +6,15 @@ import 'db/app_database.dart';
 import 'models/surah.dart';
 
 enum WirdUnit {
-  ayah('Ayat', 'ayah', 'ayat', 50),
-  page('Pages', 'page', 'pages', 40),
-  hizb('Hizb', 'hizb', 'hizb', 10),
-  juz('Juz', 'juz', 'juz', 10);
+  ayah(50),
+  page(40),
+  hizb(10),
+  juz(10);
 
-  const WirdUnit(this.title, this.one, this.many, this.max);
-  final String title;
-  final String one;
-  final String many;
+  const WirdUnit(this.max);
 
   /// Largest amount per day offered in the app.
   final int max;
-
-  String amount(int n) => '$n ${n == 1 ? one : many}';
 }
 
 /// The daily wird: how much to read each day, where today's part starts and
@@ -63,7 +58,6 @@ class WirdController extends ChangeNotifier {
 
   bool get isSet => unit != null;
   int get ayahTotal => _end - _start + 1;
-  String get goal => unit == null ? '' : unit!.amount(count);
 
   // ---- days ----
 

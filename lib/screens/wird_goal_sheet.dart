@@ -5,6 +5,7 @@ import '../data/quran_repository.dart';
 import '../models/surah.dart';
 import '../wird.dart';
 import 'surah_picker.dart';
+import '../l10n.dart';
 
 Future<void> showWirdGoal(BuildContext context, AppController c) =>
     showModalBottomSheet<void>(
@@ -73,7 +74,8 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
   }
 
   String _place(Ayah a) =>
-      '${c.surah(a.sura).nameEn} ${a.sura}:${a.aya} · page ${a.page}';
+      '${c.surah(a.sura).nameEn} ${a.sura}:${a.aya}'
+      ' · ${context.t('page {0}', [a.page])}';
 
   @override
   Widget build(BuildContext context) {
@@ -86,17 +88,17 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Daily wird',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          Text(context.t('Daily wird'),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text('How much do you want to read every day?',
+          Text(context.t('How much do you want to read every day?'),
               style: TextStyle(color: scheme.onSurfaceVariant)),
           const SizedBox(height: 16),
           SegmentedButton<WirdUnit>(
             showSelectedIcon: false,
             segments: [
               for (final u in WirdUnit.values)
-                ButtonSegment(value: u, label: Text(u.title)),
+                ButtonSegment(value: u, label: Text(context.lang.unit(u))),
             ],
             selected: {_unit},
             onSelectionChanged: (v) => _change(unit: v.first),
@@ -106,7 +108,7 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               IconButton.filledTonal(
-                tooltip: 'Less',
+                tooltip: context.t('Less'),
                 iconSize: 28,
                 onPressed:
                     _count > 1 ? () => _change(count: _count - 1) : null,
@@ -115,14 +117,14 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
               SizedBox(
                 width: 150,
                 child: Text(
-                  _unit.amount(_count),
+                  context.lang.amount(_unit, _count),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                       fontSize: 24, fontWeight: FontWeight.w700),
                 ),
               ),
               IconButton.filledTonal(
-                tooltip: 'More',
+                tooltip: context.t('More'),
                 iconSize: 28,
                 onPressed: _count < _unit.max
                     ? () => _change(count: _count + 1)
@@ -141,9 +143,9 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('From: ${_place(_from)}'),
+                Text(context.t('From: {0}', [_place(_from)])),
                 const SizedBox(height: 4),
-                Text(_to == null ? 'To:' : 'To: ${_place(_to!)}'),
+                Text(context.t('To: {0}', [_to == null ? '' : _place(_to!)])),
               ],
             ),
           ),
@@ -152,14 +154,14 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
             spacing: 8,
             children: [
               ActionChip(
-                label: const Text('Start from a surah'),
+                label: Text(context.t('Start from a surah')),
                 onPressed: () async {
                   final n = await pickSurah(context, c);
                   if (n != null) await _pickStart(n, 1);
                 },
               ),
               ActionChip(
-                label: const Text('Start where I last read'),
+                label: Text(context.t('Start where I last read')),
                 onPressed: () => _pickStart(pos.sura, pos.aya),
               ),
             ],
@@ -172,7 +174,7 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
               await c.wird.setGoal(_unit, _count, startId: _startId);
               if (context.mounted) Navigator.pop(context);
             },
-            child: const Text('Save'),
+            child: Text(context.t('Save')),
           ),
         ],
       ),

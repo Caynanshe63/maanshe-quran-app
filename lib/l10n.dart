@@ -1,0 +1,204 @@
+import 'package:flutter/widgets.dart';
+
+import 'wird.dart';
+
+/// Interface languages. The Quran and the adhkar themselves are never
+/// translated; only buttons, titles and messages are.
+enum AppLang {
+  so('Soomaali'),
+  en('English');
+
+  const AppLang(this.label);
+  final String label;
+
+  static AppLang parse(String? name) =>
+      name == 'en' ? AppLang.en : AppLang.so;
+
+  /// Text in this language. The English wording is the key; {0}, {1}… are
+  /// replaced by [args].
+  String t(String english, [List<Object?> args = const []]) {
+    var s = this == AppLang.en ? english : somali[english] ?? english;
+    for (var i = 0; i < args.length; i++) {
+      s = s.replaceAll('{$i}', '${args[i]}');
+    }
+    return s;
+  }
+
+  String days(int n) => t(n == 1 ? '{0} day' : '{0} days', [n]);
+
+  /// "5 ayat", "1 hizb", …
+  String amount(WirdUnit u, int n) => t(
+      switch (u) {
+        WirdUnit.ayah => n == 1 ? '{0} ayah' : '{0} ayat',
+        WirdUnit.page => n == 1 ? '{0} page' : '{0} pages',
+        WirdUnit.hizb => '{0} hizb',
+        WirdUnit.juz => '{0} juz',
+      },
+      [n]);
+
+  String unit(WirdUnit u) => t(switch (u) {
+        WirdUnit.ayah => 'Ayat',
+        WirdUnit.page => 'Pages',
+        WirdUnit.hizb => 'Hizb',
+        WirdUnit.juz => 'Juz',
+      });
+
+  /// Name of an adhkar group; [english] comes from adhkar.json.
+  String adhkarGroup(String id, String english) =>
+      this == AppLang.en ? english : somaliAdhkar[id] ?? english;
+
+  /// First letters of Monday…Sunday.
+  List<String> get weekdays => this == AppLang.en
+      ? const ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+      : const ['I', 'T', 'A', 'Kh', 'J', 'S', 'Ax'];
+}
+
+/// Makes the chosen language available to every screen.
+class L10n extends InheritedWidget {
+  const L10n({super.key, required this.lang, required super.child});
+  final AppLang lang;
+
+  @override
+  bool updateShouldNotify(L10n old) => old.lang != lang;
+}
+
+extension Translate on BuildContext {
+  AppLang get lang =>
+      dependOnInheritedWidgetOfExactType<L10n>()?.lang ?? AppLang.so;
+
+  String t(String english, [List<Object?> args = const []]) =>
+      lang.t(english, args);
+}
+
+const somaliAdhkar = {
+  'morning': 'Subaxdii',
+  'evening': 'Galabtii',
+  'after_salah': 'Salaadda kadib',
+  'sleep': 'Hurdada ka hor',
+  'waking': 'Markaad toosto',
+  'wudu': 'Weysada kadib',
+  'home': 'Guriga',
+  'masjid': 'Aadaanka iyo masjidka',
+  'istikhara': 'Istikhaarada',
+  'food': 'Cuntada',
+  'travel': 'Safarka',
+  'worry': 'Walwalka iyo dhibka',
+  'money': 'Deynta iyo suuqa',
+  'sick': 'Booqashada bukaanka',
+};
+
+const somali = {
+  // navigation and common
+  'Home': 'Hoyga',
+  'Quran': 'Quraan',
+  'Adhkar': 'Adkaar',
+  'Bookmarks': 'Calaamado',
+  'Settings': 'Dejinta',
+  'Search': 'Raadi',
+  'Search the Quran': 'Ka raadi Quraanka',
+  'Dark mode': 'Habka mugdiga',
+  'Language': 'Luqadda',
+  'Cancel': 'Ka noqo',
+  'Go': 'Tag',
+  'Save': 'Kaydi',
+  'Undo': 'Ka noqo',
+  'Change': 'Beddel',
+  'Done': 'Dhammeeyey',
+  // amounts
+  '{0} day': '{0} maalin',
+  '{0} days': '{0} maalmood',
+  '{0} ayah': '{0} aayad',
+  '{0} ayat': '{0} aayadood',
+  '{0} page': '{0} bog',
+  '{0} pages': '{0} bog',
+  '{0} hizb': '{0} xizbi',
+  '{0} juz': '{0} juz',
+  'Ayat': 'Aayado',
+  'Pages': 'Bogag',
+  'Hizb': 'Xizbi',
+  'Juz': 'Juz',
+  'page {0}': 'bogga {0}',
+  'pages {0}–{1}': 'bogagga {0}–{1}',
+  'Page {0}': 'Bogga {0}',
+  'Juz {0}': 'Juzka {0}',
+  // home
+  'Day streak': 'Maalmo isku xiga',
+  'Today is done': 'Maanta waad dhammaysay',
+  'Read today to keep it': 'Maanta akhri si aanu u go’in',
+  'Read your wird to start': 'Raatibkaaga akhri si aad u bilowdo',
+  'Best {0}': 'Ugu badan {0}',
+  'Daily wird': 'Raatibka maalinlaha ah',
+  'Choose how much to read each day: ayat, pages, hizb or juz. Every day continues where you stopped.':
+      'Dooro inta aad maalin walba akhrinayso: aayado, bogag, xizbi ama juz. Maalin walba waxay ka bilaabmaysaa meeshii aad ku joogsatay.',
+  'Set my daily wird': 'Dejiso raatibkaaga',
+  'Today’s wird · {0}': 'Raatibka maanta · {0}',
+  'Next wird · {0}': 'Raatibka xiga · {0}',
+  'Continue': 'Sii wad',
+  'Read': 'Akhri',
+  'Done today. This one is for tomorrow.':
+      'Maanta waad dhammaysay. Kani waa kii berri.',
+  'Read now': 'Hadda akhri',
+  'Last read · page {0}': 'Akhriskii u dambeeyay · bogga {0}',
+  'All surahs': 'Suuradaha',
+  'Daily adhkar': 'Adkaarta',
+  // wird
+  'Wird done · streak: {0}': 'Raatibkii waa dhammaaday · isku xiga: {0}',
+  'Wird ends here: {0} · page {1}': 'Raatibku halkan ayuu ku eg yahay: {0} · bogga {1}',
+  'Wird ends at: {0} · page {1}': 'Raatibku wuxuu ku eg yahay: {0} · bogga {1}',
+  'How much do you want to read every day?':
+      'Immisa ayaad rabtaa inaad maalin walba akhrido?',
+  'Less': 'Ka yaree',
+  'More': 'Ku dar',
+  'From: {0}': 'Laga bilaabo: {0}',
+  'To: {0}': 'Ilaa: {0}',
+  'Start from a surah': 'Ka bilow suurad',
+  'Start where I last read': 'Ka bilow akhriskii u dambeeyay',
+  // reading
+  'Mushaf': 'Mushaf',
+  'Ayah by Ayah': 'Aayad aayad',
+  'Go to ayah': 'U tag aayadda',
+  'Go to page': 'U tag bogga',
+  'Larger text  A+': 'Far weyn  A+',
+  'Smaller text  A−': 'Far yar  A−',
+  'Light / dark': 'Iftiin / mugdi',
+  'Next page': 'Bogga xiga',
+  'Previous page': 'Bogga hore',
+  'Surah {0}': 'Suuradda {0}',
+  'Bookmark': 'Calaamadee',
+  'Ayah {0} bookmarked': 'Aayadda {0} waa la calaamadeeyay',
+  'Page {0} bookmarked': 'Bogga {0} waa la calaamadeeyay',
+  'Bookmark removed': 'Calaamaddii waa laga saaray',
+  'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: long-press an ayah.':
+      'Weli calaamado ma jiraan.\nMushaf: taabo astaanta calaamadda. Aayad aayad: aayadda riix oo hay.',
+  'Search Surah': 'Raadi suurad',
+  'No Surah found': 'Suurad lama helin',
+  'Type at least two Arabic letters.\nDiacritics and alif/hamza spelling are ignored.':
+      'Qor ugu yaraan laba xaraf oo Carabi ah.\nXarakaadka iyo qoraalka alif/hamza lama eego.',
+  'No matches': 'Waxba lama helin',
+  'First 300 ayat': '300 ee aayadood ee ugu horreeya',
+  // adhkar
+  'Start again': 'Ka bilow',
+  'Once': 'Hal mar',
+  '{0} times': '{0} jeer',
+  // settings
+  'Daily goal and starting place': 'Inta maalintii iyo meesha laga bilaabo',
+  '{0} every day': 'Maalin walba {0}',
+  'Not set yet': 'Weli lama dejin',
+  'Best streak: {0}': 'Maalmihii ugu badnaa ee isku xiga: {0}',
+  'Days completed: {0} · Khatmas: {1}':
+      'Maalmaha la dhammeeyay: {0} · Khatmo: {1}',
+  'Reading': 'Akhriska',
+  'Text size (Ayah by Ayah)': 'Cabbirka farta (Aayad aayad)',
+  'Appearance': 'Muuqaalka',
+  'About': 'Ku saabsan',
+  'Quran text': 'Qoraalka Quraanka',
+  'As-Susi from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex':
+      'Riwaayadda As-Susi ee Abu ‘Amr, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
+  'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua':
+      'Hisn al-Muslim, Sa‘id al-Qahtani (hisnmuslim.com). Wax dheeraad ah: lifewithallah.com/dhikr-dua',
+  // offline
+  'Offline ready · internet not needed':
+      'Diyaar · internet uma baahna',
+  'Saving for offline use… {0}% · keep internet on':
+      'Waa la kaydinayaa… {0}% · internet-ka ha damin',
+};

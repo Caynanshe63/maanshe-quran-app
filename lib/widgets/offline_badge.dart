@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../platform/offline_status.dart';
+import '../l10n.dart';
 
 /// Web/iPhone home-screen app only: tells the user when everything has been
 /// stored on the phone, so the internet can be switched off.
@@ -59,8 +60,9 @@ class _OfflineBadgeState extends State<OfflineBadge> {
           const SizedBox(width: 8),
           Text(
             ready
-                ? 'Offline ready · internet not needed'
-                : 'Saving for offline use… $_status% · keep internet on',
+                ? context.t('Offline ready · internet not needed')
+                : context.t(
+                    'Saving for offline use… {0}% · keep internet on', [_status]),
             style: TextStyle(
                 fontSize: 13,
                 color: ready ? scheme.primary : scheme.onSurfaceVariant),
