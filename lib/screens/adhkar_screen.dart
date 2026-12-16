@@ -98,10 +98,8 @@ class IndexLine extends StatelessWidget {
       required this.name,
       required this.arabic,
       required this.onTap,
-      this.group,
-      this.last = false});
+      this.group});
   final String name, arabic;
-  final bool last; // no line below it
   final VoidCallback onTap;
 
   /// Shows how far it has been said today.
@@ -115,11 +113,8 @@ class IndexLine extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
-        decoration: last
-            ? null
-            : BoxDecoration(
-                border:
-                    Border(bottom: BorderSide(color: scheme.outlineVariant))),
+        decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
         child: Row(
           children: [
             Expanded(

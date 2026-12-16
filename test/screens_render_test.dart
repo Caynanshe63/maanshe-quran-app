@@ -83,6 +83,17 @@ void main() {
     await tester.runAsync(() => c.wird.setGoal(WirdUnit.hizb, 1));
     await settle();
     await shot('home');
+    // the city for the prayer times
+    await tester.tap(find.text('Prayer times'));
+    await settle();
+    await shot('prayer');
+    await tester.enterText(find.byType(TextField), 'muqdisho');
+    await settle();
+    await shot('prayer_city');
+    await tester.tap(find.text('Mogadishu'));
+    await settle();
+    expect(find.byKey(const Key('next prayer')), findsOneWidget);
+    await shot('home_prayer');
     await tester.tap(find.text('Change'));
     await settle();
     await shot('goal');

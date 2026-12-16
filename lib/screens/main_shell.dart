@@ -8,6 +8,7 @@ import 'home_screen.dart';
 import 'quran_tab.dart';
 import 'settings_screen.dart';
 import '../l10n.dart';
+import '../widgets/bottom_bar.dart';
 import '../place.dart';
 import 'reader_common.dart';
 
@@ -138,34 +139,20 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             ],
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: _open,
-          destinations: [
-            NavigationDestination(
-                icon: const Icon(Icons.home_outlined),
-                selectedIcon: const Icon(Icons.home),
-                label: context.t('Home')),
-            NavigationDestination(
-                icon: const Icon(Icons.menu_book_outlined),
-                selectedIcon: const Icon(Icons.menu_book),
-                label: context.t('Quran')),
-            NavigationDestination(
-                icon: const Icon(Icons.wb_twilight_outlined),
-                selectedIcon: const Icon(Icons.wb_twilight),
-                label: context.t('Adhkar')),
-            NavigationDestination(
-                icon: const Icon(Icons.shield_outlined),
-                selectedIcon: const Icon(Icons.shield),
-                label: context.t('Hisn')),
-            NavigationDestination(
-                icon: const Icon(Icons.bookmark_border),
-                selectedIcon: const Icon(Icons.bookmark),
-                label: context.t('Bookmarks')),
-            NavigationDestination(
-                icon: const Icon(Icons.settings_outlined),
-                selectedIcon: const Icon(Icons.settings),
-                label: context.t('Settings')),
+        bottomNavigationBar: BottomBar(
+          selected: _tab,
+          onSelected: _open,
+          items: [
+            (Icons.home_outlined, Icons.home, context.t('Home')),
+            (Icons.menu_book_outlined, Icons.menu_book, context.t('Quran')),
+            (
+              Icons.wb_twilight_outlined,
+              Icons.wb_twilight,
+              context.t('Adhkar')
+            ),
+            (Icons.shield_outlined, Icons.shield, context.t('Hisn')),
+            (Icons.bookmark_border, Icons.bookmark, context.t('Bookmarks')),
+            (Icons.settings_outlined, Icons.settings, context.t('Settings')),
           ],
         ),
       ),

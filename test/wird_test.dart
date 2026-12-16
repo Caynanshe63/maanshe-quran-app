@@ -362,6 +362,15 @@ void main() {
     await settle();
     expect(find.text('Read'), findsOneWidget);
     expect((c.wird.from!.page, c.wird.endPage), (1, 2));
+
+    // the large tick on Home finishes the part
+    await tester.tap(find.byKey(const Key('tick')));
+    await settle();
+    expect(find.text('Congratulations!'), findsOneWidget);
+    await tester.tap(find.text('Stop'));
+    await settle();
+    expect(find.text('Today is done'), findsOneWidget);
+    expect((c.wird.from!.page, c.wird.endPage), (3, 4));
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

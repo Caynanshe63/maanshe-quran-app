@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../widgets/quran_ink.dart';
+import '../widgets/prayer_card.dart';
 import 'reader_common.dart';
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
@@ -90,6 +91,12 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               InkRow(controller: c),
+              ListTile(
+                title: Text(context.t('Prayer times')),
+                subtitle: Text(context.t('City and way of calculation')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showPrayerPlace(context),
+              ),
               heading(context.t('About')),
               ListTile(
                 title: Text(context.t('Quran text')),
@@ -98,6 +105,10 @@ class SettingsScreen extends StatelessWidget {
               ListTile(
                 title: Text(context.t('Adhkar')),
                 subtitle: Text(context.t('Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua')),
+              ),
+              ListTile(
+                title: Text(context.t('Prayer times')),
+                subtitle: Text(context.t('Places from GeoNames (geonames.org), CC BY 4.0')),
               ),
             ],
           );

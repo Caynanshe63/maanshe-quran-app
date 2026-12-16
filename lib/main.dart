@@ -105,27 +105,6 @@ ThemeData buildTheme(Brightness b) {
       systemOverlayStyle:
           dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: scheme.surface,
-      surfaceTintColor: Colors.transparent,
-      indicatorColor: Colors.transparent,
-      height: 66,
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-            fontSize: 12,
-            letterSpacing: 0,
-            fontWeight: s.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w500,
-            color: s.contains(WidgetState.selected)
-                ? scheme.primary
-                : scheme.onSurfaceVariant,
-          )),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-            color: s.contains(WidgetState.selected)
-                ? scheme.primary
-                : scheme.onSurfaceVariant,
-          )),
-    ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith((s) =>

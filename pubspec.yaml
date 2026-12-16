@@ -28,6 +28,8 @@ flutter:
     - assets/adhkar/adhkar.json
     - assets/adhkar/daily.json
     - assets/adhkar/hisn.json
+    # Places for the prayer times (GeoNames, CC BY 4.0)
+    - assets/prayer/cities.txt
   fonts:
     # KFGQPC SOOSI Uthmanic Script v0.09 — King Fahd Glorious Quran Printing Complex
     - family: Soosi
