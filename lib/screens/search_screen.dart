@@ -9,6 +9,7 @@ import '../widgets/quran_ink.dart';
 import '../models/surah.dart';
 import 'reader_common.dart';
 import '../l10n.dart';
+import '../main.dart';
 
 /// Searches the local As-Susi text (works offline).
 class SearchScreen extends StatefulWidget {
@@ -59,6 +60,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final scheme = Theme.of(context).colorScheme;
     final hits = _hits;
     return Scaffold(
+      backgroundColor: readingPage(context),
       appBar: AppBar(
         title: TextField(
           controller: _input,

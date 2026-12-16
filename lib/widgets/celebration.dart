@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n.dart';
-import '../main.dart' show brandFlame;
+import '../main.dart' show gold;
 
 /// What the user wants after finishing the wird.
 enum AfterWird { stop, carryOn, undo }
@@ -199,7 +199,7 @@ class _Piece {
 }
 
 const _colors = [
-  brandFlame,
+  gold,
   Color(0xFFE4572E),
   Color(0xFF2FA58A),
   Color(0xFF4C8DD6),

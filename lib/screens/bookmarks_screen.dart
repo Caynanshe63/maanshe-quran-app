@@ -7,6 +7,7 @@ import '../dhikr_bookmarks.dart';
 import '../l10n.dart';
 import '../models/surah.dart';
 import '../widgets/quran_ink.dart';
+import '../widgets/tile.dart';
 import 'adhkar_screen.dart';
 import 'reader_common.dart';
 
@@ -81,11 +82,13 @@ Widget _line(
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        color: Colors.red.shade400,
+        decoration: BoxDecoration(
+            color: Colors.red.shade400,
+            borderRadius: BorderRadius.circular(12)),
         child: const Icon(Icons.delete, color: Colors.white),
       ),
       onDismissed: (_) => onDelete(),
-      child: child,
+      child: Tile(child: child),
     );
 
 class _QuranList extends StatefulWidget {
@@ -117,13 +120,9 @@ class _QuranListState extends State<_QuranList> {
               'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: long-press an ayah.'));
         }
         return ListView.separated(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
           itemCount: items.length,
-          separatorBuilder: (context, __) => Divider(
-              height: 1,
-              indent: 20,
-              endIndent: 20,
-              color: Theme.of(context).colorScheme.outlineVariant),
+          separatorBuilder: (context, __) => const SizedBox(height: 8),
           itemBuilder: (context, i) {
             final b = items[i];
             final s = c.surah(b.sura);
@@ -134,7 +133,7 @@ class _QuranListState extends State<_QuranList> {
                 _reload();
               },
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 title: Text('${s.nameEn} ${b.sura}:${b.aya}'),
                 subtitle: Text(context.t('Page {0}', [b.page])),
                 trailing: Text(s.nameAr,
@@ -193,20 +192,15 @@ class _DhikrListState extends State<_DhikrList> {
               'No bookmarks yet.\nOpen a dhikr and tap the bookmark icon at the top.'));
         }
         return ListView.separated(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
           itemCount: items.length,
-          separatorBuilder: (context, __) => Divider(
-              height: 1,
-              indent: 20,
-              endIndent: 20,
-              color: Theme.of(context).colorScheme.outlineVariant),
+          separatorBuilder: (context, __) => const SizedBox(height: 8),
           itemBuilder: (context, i) {
             final (g, d) = items[i];
             // The dhikr itself, not the note before it.
-            final (kind, text) = d.parts
-                    .where((p) => p.$1 != DhikrPart.note)
-                    .firstOrNull ??
-                d.parts.first;
+            final (kind, text) =
+                d.parts.where((p) => p.$1 != DhikrPart.note).firstOrNull ??
+                    d.parts.first;
             final style = quranStyle(context,
                 size: 22, height: 1.8, color: scheme.onSurface);
             return _line(
@@ -215,7 +209,7 @@ class _DhikrListState extends State<_DhikrList> {
               child: InkWell(
                 onTap: () => openAdhkar(context, g, at: d),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -225,8 +219,7 @@ class _DhikrListState extends State<_DhikrList> {
                               ? TextAlign.right
                               : TextAlign.left,
                           style: TextStyle(
-                              fontSize: 15,
-                              color: scheme.onSurfaceVariant)),
+                              fontSize: 15, color: scheme.onSurfaceVariant)),
                       const SizedBox(height: 6),
                       Text.rich(
                         kind == DhikrPart.quran

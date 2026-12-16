@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import '../cities.dart';
 import '../l10n.dart';
+import '../main.dart';
 import '../platform/my_place.dart';
 import '../prayer_place.dart';
 import '../prayer_times.dart';
@@ -22,7 +23,7 @@ String _name(BuildContext context, Prayer p) => context.t(switch (p) {
 String _clock(DateTime t) =>
     '${(t.hour + 11) % 12 + 1}:${'${t.minute}'.padLeft(2, '0')}';
 
-/// The next prayer and the times of today.
+/// The next prayer and the times of today, on the colour of the top bar.
 class PrayerCard extends StatefulWidget {
   const PrayerCard({super.key, this.now = DateTime.now});
   final DateTime Function() now;
@@ -59,8 +60,7 @@ class _PrayerCardState extends State<PrayerCard> {
       );
 
   Widget _content(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
+    const muted = TextStyle(fontSize: 14, color: onBarSoft);
     final now = widget.now();
     final times = _place.city == null ? null : _place.times(now);
     final next = _place.city == null ? null : _place.next(now);
@@ -73,7 +73,7 @@ class _PrayerCardState extends State<PrayerCard> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (_place.city != null) ...[
-                Icon(Icons.place_outlined, size: 17, color: scheme.primary),
+                Icon(Icons.place_outlined, size: 17, color: gold),
                 const SizedBox(width: 3),
                 Flexible(
                   child: Text(_place.city!,
@@ -82,7 +82,7 @@ class _PrayerCardState extends State<PrayerCard> {
                       style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: scheme.primary)),
+                          color: gold)),
                 ),
               ],
             ],
@@ -104,11 +104,13 @@ class _PrayerCardState extends State<PrayerCard> {
                         ? 'Choose your city'
                         : 'No times for this place today'),
                     style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w500)),
+                        fontSize: 18,
+                        color: onBar,
+                        fontWeight: FontWeight.w700)),
               ],
             ),
           ),
-          Icon(Icons.chevron_right, color: scheme.primary),
+          Icon(Icons.chevron_right, color: gold),
         ],
       );
     }
@@ -126,8 +128,8 @@ class _PrayerCardState extends State<PrayerCard> {
           children: [
             Text('${_name(context, prayer)} ${_clock(at)}',
                 key: const Key('next prayer'),
-                style:
-                    const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                style: const TextStyle(
+                    fontSize: 32, color: onBar, fontWeight: FontWeight.w700)),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -151,16 +153,15 @@ class _PrayerCardState extends State<PrayerCard> {
   }
 
   Widget _time(BuildContext context, Prayer p, DateTime at, bool next) {
-    final scheme = Theme.of(context).colorScheme;
     final color = next
-        ? scheme.onPrimary
+        ? onGold
         : p == Prayer.sunrise // not a prayer
-            ? scheme.onSurfaceVariant
-            : scheme.onSurface;
+            ? onBarSoft
+            : onBar;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 7),
       decoration: BoxDecoration(
-        color: next ? scheme.primary : null,
+        color: next ? gold : null,
         borderRadius: BorderRadius.circular(9),
       ),
       child: Column(

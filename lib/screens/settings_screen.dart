@@ -4,6 +4,7 @@ import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/prayer_card.dart';
+import '../widgets/tile.dart';
 import 'reader_common.dart';
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
@@ -17,13 +18,17 @@ class SettingsScreen extends StatelessWidget {
     final c = controller;
     final scheme = Theme.of(context).colorScheme;
     Widget heading(String t) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
+          padding: const EdgeInsets.fromLTRB(20, 22, 16, 8),
           child: Text(t,
               style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: scheme.primary)),
         );
+    Widget group(List<Widget> rows) => Tile(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: rows));
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Settings'))),
       body: ListenableBuilder(
@@ -31,85 +36,99 @@ class SettingsScreen extends StatelessWidget {
         builder: (context, _) {
           final w = c.wird;
           return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.only(top: 16, bottom: 24),
             children: [
-              // On: Somali. Off: English.
-              SwitchListTile(
-                title: Text(context.t('Language')),
-                subtitle: Text(context.lang.label),
-                value: context.lang == AppLang.so,
-                onChanged: (on) => c.setLang(on ? AppLang.so : AppLang.en),
-              ),
-              SwitchListTile(
-                title: Text(context.t('Dark mode')),
-                value: c.dark.value,
-                onChanged: (_) => c.toggleDark(),
-              ),
-              ReadingModeSwitch(controller: c),
+              group([
+                // On: Somali. Off: English.
+                SwitchListTile(
+                  title: Text(context.t('Language')),
+                  subtitle: Text(context.lang.label),
+                  value: context.lang == AppLang.so,
+                  onChanged: (on) => c.setLang(on ? AppLang.so : AppLang.en),
+                ),
+                SwitchListTile(
+                  title: Text(context.t('Dark mode')),
+                  value: c.dark.value,
+                  onChanged: (_) => c.toggleDark(),
+                ),
+                ReadingModeSwitch(controller: c),
+              ]),
               heading(context.t('Daily plan')),
-              ListTile(
-                title: Text(context.t('Daily goal and starting place')),
-                subtitle: Text(w.isSet
-                    ? context.t('{0} every day',
-                        [context.lang.amount(w.unit!, w.count)])
-                    : context.t('Not set yet')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showWirdGoal(context, c),
-              ),
-              ListTile(
-                title: Text(context.t('Best streak: {0}', [w.bestStreak])),
-                subtitle: Text(context.t('Days completed: {0} · Khatmas: {1}',
-                    [w.daysTotal, w.khatmas])),
-              ),
+              group([
+                ListTile(
+                  title: Text(context.t('Daily goal and starting place')),
+                  subtitle: Text(w.isSet
+                      ? context.t('{0} every day',
+                          [context.lang.amount(w.unit!, w.count)])
+                      : context.t('Not set yet')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showWirdGoal(context, c),
+                ),
+                ListTile(
+                  title: Text(context.t('Best streak: {0}', [w.bestStreak])),
+                  subtitle: Text(context.t('Days completed: {0} · Khatmas: {1}',
+                      [w.daysTotal, w.khatmas])),
+                ),
+              ]),
               heading(context.t('Reading')),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Text(context.t('Text size (Mushaf)'),
-                    style: TextStyle(color: scheme.onSurfaceVariant)),
-              ),
-              PageZoomRow(controller: c),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Text(context.t('Text size (Ayah by Ayah)'),
-                    style: TextStyle(color: scheme.onSurfaceVariant)),
-              ),
-              Slider(
-                value: c.ayahFontSize,
-                min: 18,
-                max: AppController.maxAyahFontSize,
-                divisions: 23,
-                label: '${c.ayahFontSize.round()}',
-                onChanged: c.setAyahFontSize,
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(showWasl(c.basmala),
-                    textAlign: TextAlign.center,
-                    textDirection: TextDirection.rtl,
-                    style: quranStyle(context,
-                        size: c.ayahFontSize, color: scheme.onSurface)),
-              ),
-              const SizedBox(height: 16),
-              InkRow(controller: c),
-              ListTile(
-                title: Text(context.t('Prayer times')),
-                subtitle: Text(context.t('City and way of calculation')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showPrayerPlace(context),
-              ),
+              group([
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: Text(context.t('Text size (Mushaf)'),
+                      style: TextStyle(color: scheme.onSurfaceVariant)),
+                ),
+                PageZoomRow(controller: c),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: Text(context.t('Text size (Ayah by Ayah)'),
+                      style: TextStyle(color: scheme.onSurfaceVariant)),
+                ),
+                Slider(
+                  value: c.ayahFontSize,
+                  min: 18,
+                  max: AppController.maxAyahFontSize,
+                  divisions: 23,
+                  label: '${c.ayahFontSize.round()}',
+                  onChanged: c.setAyahFontSize,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(showWasl(c.basmala),
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: quranStyle(context,
+                          size: c.ayahFontSize, color: scheme.onSurface)),
+                ),
+                const SizedBox(height: 16),
+                InkRow(controller: c),
+                const SizedBox(height: 8),
+              ]),
+              heading(context.t('Prayer times')),
+              group([
+                ListTile(
+                  title: Text(context.t('City and way of calculation')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showPrayerPlace(context),
+                ),
+              ]),
               heading(context.t('About')),
-              ListTile(
-                title: Text(context.t('Quran text')),
-                subtitle: Text(context.t('As-Susi from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex')),
-              ),
-              ListTile(
-                title: Text(context.t('Adhkar')),
-                subtitle: Text(context.t('Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua')),
-              ),
-              ListTile(
-                title: Text(context.t('Prayer times')),
-                subtitle: Text(context.t('Places from GeoNames (geonames.org), CC BY 4.0')),
-              ),
+              group([
+                ListTile(
+                  title: Text(context.t('Quran text')),
+                  subtitle: Text(context.t(
+                      'As-Susi from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex')),
+                ),
+                ListTile(
+                  title: Text(context.t('Adhkar')),
+                  subtitle: Text(context.t(
+                      'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua')),
+                ),
+                ListTile(
+                  title: Text(context.t('Prayer times')),
+                  subtitle: Text(context
+                      .t('Places from GeoNames (geonames.org), CC BY 4.0')),
+                ),
+              ]),
             ],
           );
         },
@@ -132,8 +151,8 @@ class ReadingModeSwitch extends StatelessWidget {
             title: Text(context.t('Reading mode')),
             subtitle: Text(context.t(ayah ? 'Ayah by Ayah' : 'Mushaf')),
             value: ayah,
-            onChanged: (on) => controller
-                .setMode(on ? ReadingMode.ayah : ReadingMode.mushaf),
+            onChanged: (on) =>
+                controller.setMode(on ? ReadingMode.ayah : ReadingMode.mushaf),
           );
         },
       );

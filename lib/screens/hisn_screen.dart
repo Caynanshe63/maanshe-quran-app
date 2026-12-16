@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../adhkar_progress.dart';
 import '../data/arabic.dart';
 import '../l10n.dart';
+import '../widgets/tile.dart';
 import 'adhkar_screen.dart';
 
 /// All 132 chapters of Hisn al-Muslim, with a search in names and texts.
@@ -39,7 +40,6 @@ class _HisnScreenState extends State<HisnScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final words = normalizeArabic(_query).trim();
     final found = [
       for (var i = 0; i < _book.length; i++)
@@ -53,7 +53,7 @@ class _HisnScreenState extends State<HisnScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: TextField(
               textDirection: _query.isEmpty ? null : TextDirection.rtl,
               onChanged: (q) => setState(() => _query = q),
@@ -67,42 +67,34 @@ class _HisnScreenState extends State<HisnScreen> {
             child: _book.isEmpty
                 ? const SizedBox.shrink()
                 : found.isEmpty
-                ? Center(child: Text(context.t('No matches')))
-                : ListenableBuilder(
-                    listenable: AdhkarProgress.instance,
-                    builder: (context, _) => ListView.separated(
-                      padding: EdgeInsets.fromLTRB(16, 0, 16,
-                          24 + MediaQuery.viewPaddingOf(context).bottom),
-                      itemCount: found.length,
-                      separatorBuilder: (_, __) =>
-                          Divider(height: 1, color: scheme.outlineVariant),
-                      itemBuilder: (context, k) {
-                        final i = found[k], g = _book[i];
-                        return Directionality(
-                          textDirection: TextDirection.rtl,
-                          child: ListTile(
-                            contentPadding:
-                                const EdgeInsets.symmetric(horizontal: 4),
-                            leading: SizedBox(
-                              width: 34,
-                              child: g.isDone
-                                  ? Icon(Icons.check,
-                                      color: scheme.primary)
-                                  : Text(arabicDigits(i + 1),
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                          fontSize: 18,
-                                          color: scheme.primary)),
-                            ),
-                            title: Text(g.ar,
-                                style: const TextStyle(
-                                    fontSize: 20, height: 1.5)),
-                            onTap: () => openAdhkar(context, g),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                    ? Center(child: Text(context.t('No matches')))
+                    : ListenableBuilder(
+                        listenable: AdhkarProgress.instance,
+                        builder: (context, _) => ListView.separated(
+                          padding: EdgeInsets.fromLTRB(16, 0, 16,
+                              24 + MediaQuery.viewPaddingOf(context).bottom),
+                          itemCount: found.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (context, k) {
+                            final i = found[k], g = _book[i];
+                            return Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: Tile(
+                                  child: ListTile(
+                                contentPadding:
+                                    const EdgeInsets.fromLTRB(14, 2, 10, 2),
+                                leading: NumberBox(arabicDigits(i + 1),
+                                    done: g.isDone),
+                                title: Text(g.ar,
+                                    style: const TextStyle(
+                                        fontSize: 20, height: 1.5)),
+                                onTap: () => openAdhkar(context, g),
+                              )),
+                            );
+                          },
+                        ),
+                      ),
           ),
         ],
       ),

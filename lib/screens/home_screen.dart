@@ -10,6 +10,7 @@ import '../models/surah.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/quran_ink.dart';
+import '../widgets/tile.dart';
 import 'adhkar_screen.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
@@ -17,12 +18,8 @@ import 'wird_goal_sheet.dart';
 
 const _side = 16.0; // margin of the page, and inside a card
 
-/// The page behind the cards of Home; null is the usual page colour.
-Color? homePage(Brightness b) =>
-    b == Brightness.dark ? null : const Color(0xFFF6EADB);
-
-/// Home in cards: the days in a row, the plan, the last place read, what is
-/// done today, the prayer times and the dua of the day.
+/// Home: the prayer times on the green of the top bar, the plan over its edge,
+/// then the week, what is done today, the last place read and a dua.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
   final AppController controller;
@@ -45,8 +42,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return AnnotatedRegion(
       value: barStyle(bright),
       child: Scaffold(
-        // A little darker than the cards.
-        backgroundColor: homePage(bright),
         body: Column(
           children: [
             _Header(controller: c),
@@ -56,13 +51,27 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (context, _) => _last = !onTop && _last != null
                     ? _last!
                     : ListView(
-                        padding: const EdgeInsets.only(top: 14, bottom: 12),
+                        // The green goes on from the bar above: no gap when pulled.
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 12),
                         children: [
+                          Material(
+                              color: barColor(bright),
+                              child: const PrayerCard()),
+                          Stack(
+                            children: [
+                              Positioned(
+                                  top: 0,
+                                  left: 0,
+                                  right: 0,
+                                  height: 44,
+                                  child: ColoredBox(color: barColor(bright))),
+                              _Plan(controller: c),
+                            ],
+                          ),
                           _Card(child: _Week(controller: c)),
-                          _Plan(controller: c),
-                          _Card(child: _LastRead(controller: c)),
                           _Card(child: _Today(controller: c)),
-                          const _Card(child: PrayerCard()),
+                          _Card(child: _LastRead(controller: c)),
                           if (c.wird.dayAgo(0).weekday == DateTime.friday)
                             _Card(
                               child: _Line(
@@ -85,31 +94,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Flat, with a thin border.
 class _Card extends StatelessWidget {
   const _Card({required this.child, this.color});
   final Widget child;
   final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_side, 0, _side, 12),
-      child: Material(
-        color:
-            color ?? (dark ? const Color(0xFF2A1F19) : const Color(0xFFFFFDFA)),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-              color: dark ? scheme.outlineVariant : const Color(0xFFE5D0B9)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: child,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Tile(
+      margin: const EdgeInsets.fromLTRB(_side, 0, _side, 12),
+      color: color,
+      child: child);
 }
 
 class _Header extends StatelessWidget {
@@ -121,7 +115,6 @@ class _Header extends StatelessWidget {
     final c = controller;
     return Material(
       color: barColor(Theme.of(context).brightness),
-      borderRadius: const BorderRadius.vertical(bottom: barCorners),
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -142,8 +135,7 @@ class _Header extends StatelessWidget {
                     Text(context.lang.date(c.wird.dayAgo(0)),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 14, color: onBar.withValues(alpha: .8))),
+                        style: const TextStyle(fontSize: 14, color: onBarSoft)),
                   ],
                 ),
               ),
@@ -201,7 +193,6 @@ class _Plan extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     if (!w.isSet) {
       return _Card(
-        color: scheme.primaryContainer,
         child: _Line(
           small: context.t('Daily plan'),
           title: context.t('Set my daily plan'),
@@ -212,67 +203,105 @@ class _Plan extends StatelessWidget {
     final open = w.isOpen;
     final amount = context.lang.amount(w.unit!, w.count);
     final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
+    final part = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                  context.t(open ? 'Today’s plan · {0}' : 'Next plan · {0}',
+                      [amount]),
+                  style: muted),
+            ),
+            const SizedBox(width: 10),
+            Text(
+                w.from!.page == w.endPage
+                    ? context.t('page {0}', [w.endPage])
+                    : context.t('pages {0}–{1}', [w.from!.page, w.endPage]),
+                style: muted),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(_range(c, w.from!, w.to!),
+            style: TextStyle(
+                fontSize: open ? 23 : 18,
+                height: 1.25,
+                fontWeight: FontWeight.w700)),
+      ],
+    );
+    // The plan itself is changed in the settings.
     return _Card(
-      color: scheme.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.all(_side),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                          open
-                              ? context.t('Today’s plan · {0}', [amount])
-                              : context.t('Next plan · {0}', [amount]),
-                          style: muted),
-                      const SizedBox(height: 3),
-                      Text(_range(c, w.from!, w.to!),
-                          style: const TextStyle(
-                              fontSize: 20,
-                              height: 1.25,
-                              fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 3),
-                      Text(
-                          w.from!.page == w.endPage
-                              ? context.t('page {0}', [w.endPage])
-                              : context.t(
-                                  'pages {0}–{1}', [w.from!.page, w.endPage]),
-                          style: muted),
-                    ],
-                  ),
+            if (open) ...[
+              part,
+              if (w.started) ...[
+                const SizedBox(height: 14),
+                LinearProgressIndicator(
+                  value: w.progress,
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(3),
+                  backgroundColor: scheme.surfaceContainerHighest,
                 ),
-                const SizedBox(width: 12),
-                _Tick(
-                    done: !open,
-                    onTap: open ? () => completeWird(context, c) : null),
               ],
-            ),
-            if (open && w.started) ...[
-              const SizedBox(height: 14),
-              LinearProgressIndicator(
-                value: w.progress,
-                minHeight: 5,
-                borderRadius: BorderRadius.circular(3),
-                backgroundColor: scheme.primary.withValues(alpha: .18),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                        style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 54)),
+                        onPressed: () => _readPlan(context, c),
+                        child: Text(context.t('Read'))),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const Key('tick'),
+                      style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 54),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          backgroundColor: gold,
+                          foregroundColor: onGold),
+                      onPressed: () => completeWird(context, c),
+                      icon: const Icon(Icons.check_rounded, size: 30),
+                      label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(context.t('Done'))),
+                    ),
+                  ),
+                ],
               ),
+            ] else ...[
+              Row(
+                children: [
+                  Container(
+                    key: const Key('tick'),
+                    width: 54,
+                    height: 54,
+                    decoration: const BoxDecoration(
+                        color: gold, shape: BoxShape.circle),
+                    child: const Icon(Icons.check_rounded,
+                        size: 36, color: onGold),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(context.t('Today is done'),
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Divider(height: 1, color: scheme.outlineVariant),
+              ),
+              part,
             ],
-            const SizedBox(height: 12),
-            // The plan itself is changed in the settings.
-            if (open)
-              FilledButton(
-                  onPressed: () => _readPlan(context, c),
-                  child: Text(context.t('Read')))
-            else
-              Text(context.t('Today is done'),
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary)),
           ],
         ),
       ),
@@ -284,52 +313,6 @@ Future<void> _readPlan(BuildContext context, AppController c) async {
   final a = await c.wird.resumeAt();
   if (!context.mounted) return;
   await openReader(context, c, sura: a.sura, aya: a.aya, wird: true);
-}
-
-/// A ring to tap when the part is read; full once it is done.
-class _Tick extends StatelessWidget {
-  const _Tick({required this.done, required this.onTap});
-  final bool done;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      children: [
-        Semantics(
-          button: !done,
-          checked: done,
-          label: context.t('Done'),
-          child: Material(
-            key: const Key('tick'),
-            color: done ? scheme.primary : Colors.transparent,
-            shape: CircleBorder(
-                side: BorderSide(color: scheme.primary, width: 2.5)),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: SizedBox.square(
-                dimension: 62,
-                child: Icon(Icons.check_rounded,
-                    size: 40,
-                    color: done
-                        ? scheme.onPrimary
-                        : scheme.primary.withValues(alpha: .45)),
-              ),
-            ),
-          ),
-        ),
-        if (!done) ...[
-          const SizedBox(height: 4),
-          ExcludeSemantics(
-            child: Text(context.t('Done'),
-                style: TextStyle(fontSize: 13, color: scheme.primary)),
-          ),
-        ],
-      ],
-    );
-  }
 }
 
 /// The last place read, in one line.
@@ -348,6 +331,8 @@ class _LastRead extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(_side, 10, 12, 10),
         child: Row(
           children: [
+            Icon(Icons.auto_stories_outlined, color: scheme.primary),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -451,8 +436,15 @@ class _TodayState extends State<_Today> {
               ],
             ),
           ),
-          for (final (name, part, open) in parts)
-            InkWell(onTap: open, child: _part(context, name, part)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (name, part, open) in parts)
+                Expanded(
+                    child: InkWell(
+                        onTap: open, child: _part(context, name, part))),
+            ],
+          ),
         ],
       ),
     );
@@ -462,30 +454,35 @@ class _TodayState extends State<_Today> {
     final scheme = Theme.of(context).colorScheme;
     final full = part >= 1;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _side, vertical: 10),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: Column(
         children: [
-          SizedBox(
-            width: 120,
-            child: Text(name, style: const TextStyle(fontSize: 14)),
-          ),
-          Expanded(
-            child: LinearProgressIndicator(
-              value: part,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(4),
-              backgroundColor: scheme.surfaceContainerHighest,
+          SizedBox.square(
+            dimension: 70,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CircularProgressIndicator(
+                  value: part,
+                  strokeWidth: 7,
+                  color: full ? gold : scheme.primary,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                ),
+                Center(
+                  child: full
+                      ? Icon(Icons.check_rounded,
+                          size: 34, color: scheme.primary)
+                      : Text('${(part * 100).floor()}%',
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ],
             ),
           ),
-          SizedBox(
-            width: 48,
-            child: Text('${(part * 100).floor()}%',
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: full ? FontWeight.w700 : FontWeight.w400,
-                    color: full ? scheme.primary : scheme.onSurfaceVariant)),
-          ),
+          const SizedBox(height: 9),
+          Text(name,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, height: 1.2)),
         ],
       ),
     );
@@ -539,8 +536,8 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// Days in a row, and this week from Saturday to Friday: a day that was read
-/// is a full circle, today has a ring.
+/// Days in a row, and this week from Saturday to Friday as in a calendar: a
+/// day that was read has a check mark, today has a gold ring.
 class _Week extends StatelessWidget {
   const _Week({required this.controller});
   final AppController controller;
@@ -563,8 +560,8 @@ class _Week extends StatelessWidget {
               Text('${w.streak}',
                   key: const Key('streak'),
                   style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w700)),
-              const SizedBox(width: 7),
+                      fontSize: 30, height: 1.1, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(context.t('Day streak'),
                     style: const TextStyle(
@@ -579,37 +576,41 @@ class _Week extends StatelessWidget {
             children: [
               for (var i = saturday; i > saturday - 7; i--)
                 Expanded(
-                  child: Center(
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: w.doneDaysAgo(i)
-                            ? scheme.primary
-                            : i == 0
-                                ? null
-                                : scheme.surfaceContainerHighest,
-                        border: i == 0
-                            ? Border.all(color: scheme.primary, width: 2)
-                            : null,
-                      ),
-                      child: Text(
-                        context.lang.weekdays[w.dayAgo(i).weekday - 1],
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: w.doneDaysAgo(i) || i == 0
-                              ? FontWeight.w700
-                              : FontWeight.w400,
-                          color: w.doneDaysAgo(i)
-                              ? scheme.onPrimary
-                              : i == 0
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
+                  child: Column(
+                    children: [
+                      Text(context.lang.weekdays[w.dayAgo(i).weekday - 1],
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight:
+                                  i == 0 ? FontWeight.w700 : FontWeight.w400,
+                              color: i == 0
+                                  ? scheme.onSurface
+                                  : scheme.onSurfaceVariant)),
+                      const SizedBox(height: 5),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: w.doneDaysAgo(i) ? scheme.primary : null,
+                          border:
+                              i == 0 ? Border.all(color: gold, width: 3) : null,
                         ),
+                        child: w.doneDaysAgo(i)
+                            ? Icon(Icons.check_rounded,
+                                size: 23, color: scheme.onPrimary)
+                            : Text('${w.dayAgo(i).day}',
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: i == 0
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                                    color: i < 0
+                                        ? scheme.onSurfaceVariant
+                                        : scheme.onSurface)),
                       ),
-                    ),
+                    ],
                   ),
                 ),
             ],
@@ -620,7 +621,7 @@ class _Week extends StatelessWidget {
   }
 }
 
-/// One dua, another one each day, in a frame like the opening of a surah.
+/// One dua, another one each day.
 class _DailyDua extends StatelessWidget {
   const _DailyDua({required this.controller});
   final AppController controller;
@@ -638,32 +639,18 @@ class _DailyDua extends StatelessWidget {
         final dua = duaFor(controller.wird.dayAgo(0), all);
         final style =
             quranStyle(context, size: 29, height: 2, color: scheme.onSurface);
-        const edge = brandTan;
-        const rule = Expanded(child: Divider(height: 1, color: edge));
         return _Card(
-          child: Container(
-            margin: const EdgeInsets.all(6),
-            padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
-            decoration: BoxDecoration(
-              border: Border.all(color: edge),
-              borderRadius: BorderRadius.circular(9),
-            ),
+          color: scheme.primaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(_side, 14, _side, 16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    rule,
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(context.t('Dua of the day'),
-                          style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.primary)),
-                    ),
-                    rule,
-                  ],
-                ),
+                Text(context.t('Dua of the day'),
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onPrimaryContainer)),
                 const SizedBox(height: 12),
                 Text.rich(
                     dua.sura == null

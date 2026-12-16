@@ -7,7 +7,7 @@ import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/quran_repository.dart';
 import '../db/app_database.dart';
-import '../main.dart' show quranFont;
+import '../main.dart';
 import '../models/surah.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/quran_ink.dart';
@@ -141,6 +141,7 @@ class _AyahScreenState extends State<AyahScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: readingPage(context),
       floatingActionButton: _full
           ? ExitFullScreenButton(onPressed: () => _setFull(false))
           : null,

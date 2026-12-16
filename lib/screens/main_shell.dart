@@ -108,9 +108,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         if (!popped) _open(0);
       },
       child: Scaffold(
-        // Seen behind the round corners of the bottom bar.
-        backgroundColor:
-            _tab == 0 ? homePage(Theme.of(context).brightness) : null,
         body: NotificationListener<ScrollEndNotification>(
           onNotification: (n) {
             if (n.metrics.axis == Axis.vertical) {

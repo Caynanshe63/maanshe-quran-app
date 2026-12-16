@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../models/surah.dart';
 import '../l10n.dart';
+import '../widgets/tile.dart';
 
 /// Bottom sheet listing all 114 surahs; returns the chosen number.
 Future<int?> pickSurah(BuildContext context, AppController c) {
@@ -73,7 +74,7 @@ class _SurahListState extends State<SurahList> {
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: TextField(
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
@@ -94,31 +95,28 @@ class _SurahListState extends State<SurahList> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           sliver: SliverList.separated(
             itemCount: list.length,
-            separatorBuilder: (_, __) =>
-                Divider(height: 1, color: scheme.outlineVariant),
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, i) {
               final s = list[i];
-              return ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              return Tile(
+                  child: ListTile(
+                contentPadding: const EdgeInsets.fromLTRB(10, 2, 14, 2),
                 onTap: () => widget.onPick(s),
-                horizontalTitleGap: 8,
-                leading: SizedBox(
-                  width: 34,
-                  child: Text('${s.number}',
-                      style: TextStyle(
-                          fontSize: 16, color: scheme.onSurfaceVariant)),
-                ),
+                horizontalTitleGap: 12,
+                leading: NumberBox('${s.number}'),
                 title: Text(s.nameEn,
-                    style: const TextStyle(fontWeight: FontWeight.w500)),
-                subtitle: Text('${context.t('{0} ayat', [s.ayahCount])}'
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w700)),
+                subtitle: Text(
+                    '${context.t('{0} ayat', [s.ayahCount])}'
                     ' · ${context.t('page {0}', [s.page])}',
                     style: TextStyle(color: scheme.onSurfaceVariant)),
                 trailing: Text(
                   s.nameAr,
                   textDirection: TextDirection.rtl,
-                  style: TextStyle(fontSize: 22, color: scheme.primary),
+                  style: TextStyle(fontSize: 24, color: scheme.primary),
                 ),
-              );
+              ));
             },
           ),
         ),

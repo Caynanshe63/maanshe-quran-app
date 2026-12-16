@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../db/app_database.dart';
 import '../l10n.dart';
+import '../main.dart';
 import '../widgets/quran_ink.dart';
 import 'adhkar_screen.dart';
 
@@ -119,6 +120,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
             ? _target
             : count % _target;
     return Scaffold(
+      backgroundColor: readingPage(context),
       appBar: AppBar(title: Text(context.t('Tasbih'))),
       body: SafeArea(
         child: Padding(

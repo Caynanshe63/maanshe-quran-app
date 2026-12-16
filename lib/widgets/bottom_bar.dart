@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../main.dart';
 
-/// The bar with the main sections: brown, the open one on a light field.
+/// The bar with the main sections: the open one is gold, with a line above.
 class BottomBar extends StatelessWidget {
   const BottomBar(
       {super.key,
@@ -17,12 +17,10 @@ class BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: barColor(Theme.of(context).brightness),
-      borderRadius: const BorderRadius.vertical(top: barCorners),
-      clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             children: [
               for (final (i, (icon, open, name)) in items.indexed)
@@ -36,18 +34,21 @@ class BottomBar extends StatelessWidget {
 
   Widget _item(int i, IconData icon, String name) {
     final on = i == selected;
-    final color = on ? const Color(0xFF4A3026) : const Color(0xFFEBD6C2);
+    final color = on ? gold : onBarSoft;
     return Semantics(
       button: true,
       selected: on,
       child: Material(
-        color: on ? brandPeach : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
+        color: Colors.transparent,
         child: InkWell(
           onTap: () => onSelected(i),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(0, 9, 0, 9),
+            decoration: BoxDecoration(
+              border: Border(
+                  top: BorderSide(
+                      color: on ? gold : Colors.transparent, width: 3)),
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

@@ -10,24 +10,33 @@ import 'place.dart';
 import 'screens/main_shell.dart';
 import 'widgets/quran_ink.dart';
 
-// Brand palette: coffee brown, tan, peach and cream.
-const brandBrown = Color(0xFF7A5243);
-const brandTan = Color(0xFFCC9B76);
-const brandPeach = Color(0xFFFCE9D4);
-const brandCream = Color(0xFFFFFAF4);
-const brandNight = Color(0xFF1D1512);
-const brandFlame = Color(0xFFF2A24B);
+// Palette: the deep green and the gold of a printed mushaf, on a light page.
+const brandGreen = Color(0xFF14695C);
+const gold = Color(0xFFE2AE45);
+const onGold = Color(0xFF2E2206);
 
 /// The bars at the top and the bottom, and what is written on them.
 Color barColor(Brightness b) =>
-    b == Brightness.dark ? const Color(0xFF3B2A22) : const Color(0xFF5E3B2E);
-const onBar = Color(0xFFFFF1E2);
+    b == Brightness.dark ? const Color(0xFF12332E) : const Color(0xFF0E4D45);
+const onBar = Color(0xFFF3FAF7);
+const onBarSoft = Color(0xFFB5D2CA);
+
+/// What lies on the page: white, without a border.
+Color tileColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF182A26)
+        : Colors.white;
+
+/// The page where long text is read: lighter than the other pages.
+Color? readingPage(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? null
+        : const Color(0xFFFCFEFC);
 
 /// Light clock and battery on the top bar. On the web the colour is given to
 /// the phone for the strip above the app.
 SystemUiOverlayStyle barStyle(Brightness b) =>
     SystemUiOverlayStyle.light.copyWith(statusBarColor: barColor(b));
-const barCorners = Radius.circular(18);
 
 /// Font family of the KFGQPC As-Susi Uthmanic font (assets/fonts/soosi.9.ttf).
 const quranFont = 'Soosi';
@@ -74,30 +83,31 @@ const _fallback = [arabicUiFont, quranFont];
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
   final scheme = ColorScheme.fromSeed(
-    seedColor: brandBrown,
+    seedColor: brandGreen,
     brightness: b,
-    primary: dark ? const Color(0xFFE3B88F) : brandBrown,
-    onPrimary: dark ? const Color(0xFF3A241B) : Colors.white,
-    primaryContainer: dark ? const Color(0xFF3B2A22) : brandPeach,
+    primary: dark ? const Color(0xFF84D1BF) : brandGreen,
+    onPrimary: dark ? const Color(0xFF06302A) : Colors.white,
+    primaryContainer: dark ? const Color(0xFF1F3D37) : const Color(0xFFDCEDE7),
     onPrimaryContainer:
-        dark ? const Color(0xFFF6E3CF) : const Color(0xFF4A3026),
-    surface: dark ? brandNight : brandCream,
-    onSurface: dark ? const Color(0xFFF0E4D8) : const Color(0xFF33251E),
-    onSurfaceVariant: dark ? const Color(0xFFC9B2A0) : const Color(0xFF7A6150),
-    outlineVariant: dark ? const Color(0xFF45332A) : const Color(0xFFEBDCCB),
-    secondaryContainer: dark ? const Color(0xFF45332A) : brandPeach,
+        dark ? const Color(0xFFD5EDE6) : const Color(0xFF0E4D45),
+    surface: dark ? const Color(0xFF0D1917) : const Color(0xFFEEF4F1),
+    onSurface: dark ? const Color(0xFFE4EEEA) : const Color(0xFF16241F),
+    onSurfaceVariant: dark ? const Color(0xFFA3BBB4) : const Color(0xFF546A63),
+    outlineVariant: dark ? const Color(0xFF2B423C) : const Color(0xFFD3E0DB),
+    secondaryContainer:
+        dark ? const Color(0xFF24453E) : const Color(0xFFDCEDE7),
     onSecondaryContainer:
-        dark ? const Color(0xFFF6E3CF) : const Color(0xFF4A3026),
-    surfaceContainerLow: dark ? const Color(0xFF261C17) : brandCream,
-    surfaceContainer: dark ? const Color(0xFF261C17) : brandCream,
-    surfaceContainerHigh: dark ? const Color(0xFF2C201A) : brandCream,
+        dark ? const Color(0xFFD5EDE6) : const Color(0xFF0E4D45),
+    surfaceContainerLow:
+        dark ? const Color(0xFF12211E) : const Color(0xFFEEF4F1),
+    surfaceContainer: dark ? const Color(0xFF12211E) : const Color(0xFFEEF4F1),
+    surfaceContainerHigh: dark ? const Color(0xFF182A26) : Colors.white,
     surfaceContainerHighest:
-        dark ? const Color(0xFF4A382F) : const Color(0xFFF3E2CF),
+        dark ? const Color(0xFF2B423C) : const Color(0xFFDFEAE6),
   );
   // Plain shapes with thin lines: nothing floats, nothing is a pill.
   final line = scheme.outlineVariant;
-  final corner =
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+  final corner = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
   OutlineInputBorder box(Color c) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: c));
   return ThemeData(
@@ -112,8 +122,6 @@ ThemeData buildTheme(Brightness b) {
       foregroundColor: onBar,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(bottom: barCorners)),
       systemOverlayStyle: barStyle(b),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
@@ -129,6 +137,8 @@ ThemeData buildTheme(Brightness b) {
         side: WidgetStatePropertyAll(BorderSide(color: line)),
         shape: WidgetStatePropertyAll(corner),
         minimumSize: const WidgetStatePropertyAll(Size.fromHeight(44)),
+        padding:
+            const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -143,6 +153,8 @@ ThemeData buildTheme(Brightness b) {
         TextButtonThemeData(style: TextButton.styleFrom(shape: corner)),
     chipTheme: ChipThemeData(shape: corner, side: BorderSide(color: line)),
     inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: dark ? const Color(0xFF182A26) : Colors.white,
       enabledBorder: box(line),
       focusedBorder: box(scheme.primary),
       border: box(line),

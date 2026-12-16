@@ -8,9 +8,11 @@ import '../adhkar_progress.dart';
 import '../data/arabic.dart';
 import '../dhikr_bookmarks.dart';
 import '../l10n.dart';
+import '../main.dart';
 import '../place.dart';
 import '../widgets/celebration.dart';
 import '../widgets/quran_ink.dart';
+import '../widgets/tile.dart';
 import 'tasbih_screen.dart';
 
 /// Adhkar from Hisn al-Muslim (assets/adhkar/adhkar.json, built by
@@ -90,56 +92,68 @@ void openTasbih(BuildContext context) =>
         settings: Place.route(Place.tasbih),
         builder: (_) => const TasbihScreen()));
 
-/// One line of an index, as at the end of a book: the name on the left, the
-/// Arabic name on the right and a thin line below.
-class IndexLine extends StatelessWidget {
-  const IndexLine(
-      {super.key,
-      required this.name,
+/// A group as a field in two columns: the Arabic name above, the name and how
+/// far it has been said today below.
+class _GroupTile extends StatelessWidget {
+  const _GroupTile(
+      {required this.name,
       required this.arabic,
       required this.onTap,
-      this.group});
+      this.group,
+      this.strong = false});
   final String name, arabic;
   final VoidCallback onTap;
-
-  /// Shows how far it has been said today.
   final AdhkarGroup? group;
+  final bool strong;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final g = group;
-    return InkWell(
+    return Tile(
+      color: strong ? barColor(Theme.of(context).brightness) : null,
       onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
-        child: Row(
-          children: [
-            Expanded(
-              child: Row(children: [
-                Flexible(
-                  child: Text(name,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w500)),
-                ),
-                if (g != null && g.finished > 0) ...[
-                  const SizedBox(width: 10),
-                  if (g.isDone)
-                    Icon(Icons.check, size: 20, color: scheme.primary)
-                  else
-                    Text('${g.finished} / ${g.items.length}',
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: strong ? 126 : 104),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(arabic,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                      fontSize: strong ? 25 : 21,
+                      color: strong ? gold : scheme.primary)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Text(name,
                         style: TextStyle(
-                            fontSize: 14, color: scheme.onSurfaceVariant)),
+                            fontSize: strong ? 18 : 16,
+                            height: 1.2,
+                            color: strong ? onBar : null,
+                            fontWeight: FontWeight.w700)),
+                  ),
+                  if (g != null && g.finished > 0)
+                    if (g.isDone)
+                      Icon(Icons.check_circle,
+                          size: 22, color: strong ? gold : scheme.primary)
+                    else
+                      Text('${g.finished} / ${g.items.length}',
+                          style: TextStyle(
+                              fontSize: 14,
+                              color: strong
+                                  ? onBarSoft
+                                  : scheme.onSurfaceVariant)),
                 ],
-              ]),
-            ),
-            const SizedBox(width: 12),
-            Text(arabic,
-                textDirection: TextDirection.rtl,
-                style: TextStyle(fontSize: 21, color: scheme.primary)),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -175,20 +189,41 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
         builder: (context, snap) {
           final groups = snap.data;
           if (groups == null) return const SizedBox.shrink();
-          Widget line(AdhkarGroup g) => IndexLine(
+          Widget tile(AdhkarGroup g, {bool strong = false}) => _GroupTile(
               name: context.lang.adhkarGroup(g.id, g.en),
               arabic: g.ar,
               group: g,
+              strong: strong,
               onTap: () => openAdhkar(context, g));
+          final tiles = [
+            // morning and evening
+            for (final g in groups.take(2)) tile(g, strong: true),
+            _GroupTile(
+                name: context.t('Tasbih'),
+                arabic: 'تسبيح',
+                onTap: () => openTasbih(context)),
+            for (final g in groups.skip(2)) tile(g),
+          ];
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              for (final g in groups.take(2)) line(g), // morning and evening
-              IndexLine(
-                  name: context.t('Tasbih'),
-                  arabic: 'تسبيح',
-                  onTap: () => openTasbih(context)),
-              for (final g in groups.skip(2)) line(g),
+              for (var i = 0; i < tiles.length; i += 2)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: tiles[i]),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: i + 1 < tiles.length
+                                ? tiles[i + 1]
+                                : const SizedBox.shrink()),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           );
         },
@@ -292,6 +327,7 @@ class _DhikrReaderState extends State<DhikrReader> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
+      backgroundColor: readingPage(context),
       appBar: AppBar(
         title: Text(context.lang.adhkarGroup(_group.id, _group.en)),
         actions: [

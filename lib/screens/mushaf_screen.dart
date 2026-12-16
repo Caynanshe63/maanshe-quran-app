@@ -12,6 +12,7 @@ import '../widgets/finish_wird.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import '../l10n.dart';
+import '../main.dart';
 import '../place.dart';
 
 /// Mushaf style: 604 pages of digital Uthmani text, swiped right-to-left
@@ -215,6 +216,7 @@ class _MushafScreenState extends State<MushafScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      backgroundColor: readingPage(context),
       appBar: _full ? null : AppBar(
         titleSpacing: 0,
         title: Text('${surah.nameEn} · ${surah.nameAr}',
