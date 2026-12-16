@@ -245,12 +245,16 @@ void main() {
     await tester.tap(find.text('Home').first);
     await settle();
 
-    await tester.tap(find.text('Change'));
+    await tester.tap(find.text('Settings').last);
+    await settle();
+    await tester.tap(find.text('Daily goal and starting place'));
     await settle();
     await tester.tap(find.text('Pages'));
     await settle();
     expect(find.text('2 pages'), findsOneWidget);
     await tester.tap(find.text('Save'));
+    await settle();
+    await tester.tap(find.text('Home').last);
     await settle();
     expect(find.text('Today’s plan · 2 pages'), findsOneWidget);
 
@@ -344,11 +348,15 @@ void main() {
     await settle();
 
     // Reset: no plan, the streak stays, a new plan starts at once
-    await tester.tap(find.text('Change'));
+    await tester.tap(find.text('Settings').last);
+    await settle();
+    await tester.tap(find.text('Daily goal and starting place'));
     await settle();
     await tester.tap(find.text('Reset plan'));
     await settle();
     await tester.tap(find.text('Reset'));
+    await settle();
+    await tester.tap(find.text('Home').last);
     await settle();
     expect(c.wird.isSet, isFalse);
     expect(c.wird.streak, 3);

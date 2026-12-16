@@ -94,7 +94,10 @@ void main() {
     await settle();
     expect(find.byKey(const Key('next prayer')), findsOneWidget);
     await shot('home_prayer');
-    await tester.tap(find.text('Change'));
+    expect(find.text('Change'), findsNothing);
+    await tester.tap(find.text('Settings').last);
+    await settle();
+    await tester.tap(find.text('Daily goal and starting place'));
     await settle();
     await shot('goal');
     await tester.runAsync(() => c.setLang(AppLang.so));

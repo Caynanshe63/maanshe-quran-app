@@ -18,6 +18,17 @@ const brandCream = Color(0xFFFFFAF4);
 const brandNight = Color(0xFF1D1512);
 const brandFlame = Color(0xFFF2A24B);
 
+/// The bars at the top and the bottom, and what is written on them.
+Color barColor(Brightness b) =>
+    b == Brightness.dark ? const Color(0xFF3B2A22) : const Color(0xFF5E3B2E);
+const onBar = Color(0xFFFFF1E2);
+
+/// Light clock and battery on the top bar. On the web the colour is given to
+/// the phone for the strip above the app.
+SystemUiOverlayStyle barStyle(Brightness b) =>
+    SystemUiOverlayStyle.light.copyWith(statusBarColor: barColor(b));
+const barCorners = Radius.circular(18);
+
 /// Font family of the KFGQPC As-Susi Uthmanic font (assets/fonts/soosi.9.ttf).
 const quranFont = 'Soosi';
 
@@ -81,7 +92,7 @@ ThemeData buildTheme(Brightness b) {
     surfaceContainer: dark ? const Color(0xFF261C17) : brandCream,
     surfaceContainerHigh: dark ? const Color(0xFF2C201A) : brandCream,
     surfaceContainerHighest:
-        dark ? const Color(0xFF32251F) : const Color(0xFFF8ECDD),
+        dark ? const Color(0xFF4A382F) : const Color(0xFFF3E2CF),
   );
   // Plain shapes with thin lines: nothing floats, nothing is a pill.
   final line = scheme.outlineVariant;
@@ -97,13 +108,13 @@ ThemeData buildTheme(Brightness b) {
     fontFamilyFallback: _fallback,
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surface,
-      foregroundColor: dark ? scheme.primary : const Color(0xFF4A3026),
+      backgroundColor: barColor(b),
+      foregroundColor: onBar,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
-      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-      systemOverlayStyle:
-          dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: barCorners)),
+      systemOverlayStyle: barStyle(b),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(

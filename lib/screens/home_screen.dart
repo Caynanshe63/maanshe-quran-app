@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../adhkar_progress.dart';
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/daily_dua.dart';
 import '../l10n.dart';
+import '../main.dart';
 import '../models/surah.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/prayer_card.dart';
@@ -16,6 +16,10 @@ import 'search_screen.dart';
 import 'wird_goal_sheet.dart';
 
 const _side = 16.0; // margin of the page, and inside a card
+
+/// The page behind the cards of Home; null is the usual page colour.
+Color? homePage(Brightness b) =>
+    b == Brightness.dark ? null : const Color(0xFFF6EADB);
 
 /// Home in cards: the days in a row, the plan, the last place read, what is
 /// done today, the prayer times and the dua of the day.
@@ -36,40 +40,45 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bright = Theme.of(context).brightness;
     final onTop = ModalRoute.isCurrentOf(context) ?? true;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+    return AnnotatedRegion(
+      value: barStyle(bright),
       child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: ListenableBuilder(
-            listenable: Listenable.merge([c, c.wird]),
-            builder: (context, _) => _last = !onTop && _last != null
-                ? _last!
-                : ListView(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    children: [
-                      _Header(controller: c),
-                      _Card(child: _Week(controller: c)),
-                      _Plan(controller: c),
-                      _Card(child: _LastRead(controller: c)),
-                      _Card(child: _Today(controller: c)),
-                      const _Card(child: PrayerCard()),
-                      if (c.wird.dayAgo(0).weekday == DateTime.friday)
-                        _Card(
-                          child: _Line(
-                            small: context.t('Today is Friday'),
-                            title: context.t('Read Surah Al-Kahf'),
-                            arabic: c.surah(18).nameAr,
-                            onTap: () => openReader(context, c, sura: 18),
-                          ),
-                        ),
-                      if (c.wird.dayAgo(0).weekday != DateTime.friday)
-                        _DailyDua(controller: c),
-                    ],
-                  ),
-          ),
+        // A little darker than the cards.
+        backgroundColor: homePage(bright),
+        body: Column(
+          children: [
+            _Header(controller: c),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([c, c.wird]),
+                builder: (context, _) => _last = !onTop && _last != null
+                    ? _last!
+                    : ListView(
+                        padding: const EdgeInsets.only(top: 14, bottom: 12),
+                        children: [
+                          _Card(child: _Week(controller: c)),
+                          _Plan(controller: c),
+                          _Card(child: _LastRead(controller: c)),
+                          _Card(child: _Today(controller: c)),
+                          const _Card(child: PrayerCard()),
+                          if (c.wird.dayAgo(0).weekday == DateTime.friday)
+                            _Card(
+                              child: _Line(
+                                small: context.t('Today is Friday'),
+                                title: context.t('Read Surah Al-Kahf'),
+                                arabic: c.surah(18).nameAr,
+                                onTap: () => openReader(context, c, sura: 18),
+                              ),
+                            ),
+                          if (c.wird.dayAgo(0).weekday != DateTime.friday)
+                            _DailyDua(controller: c),
+                        ],
+                      ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -89,10 +98,12 @@ class _Card extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(_side, 0, _side, 12),
       child: Material(
-        color: color ?? (dark ? scheme.surfaceContainer : Colors.white),
+        color:
+            color ?? (dark ? const Color(0xFF2A1F19) : const Color(0xFFFFFDFA)),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: scheme.outlineVariant),
+          side: BorderSide(
+              color: dark ? scheme.outlineVariant : const Color(0xFFE5D0B9)),
         ),
         clipBehavior: Clip.antiAlias,
         child: child,
@@ -108,49 +119,61 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_side, 6, 8, 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Maanshe Quran',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                Text(context.lang.date(c.wird.dayAgo(0)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, color: muted)),
-              ],
-            ),
+    return Material(
+      color: barColor(Theme.of(context).brightness),
+      borderRadius: const BorderRadius.vertical(bottom: barCorners),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_side, 8, 6, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Maanshe Quran',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 22,
+                            color: onBar,
+                            fontWeight: FontWeight.w700)),
+                    Text(context.lang.date(c.wird.dayAgo(0)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 14, color: onBar.withValues(alpha: .8))),
+                  ],
+                ),
+              ),
+              IconButton(
+                color: onBar,
+                tooltip: context.t('Language'),
+                icon: const Icon(Icons.language),
+                onPressed: () => c.setLang(
+                    context.lang == AppLang.so ? AppLang.en : AppLang.so),
+              ),
+              IconButton(
+                color: onBar,
+                tooltip: context.t('Dark mode'),
+                icon: ValueListenableBuilder<bool>(
+                  valueListenable: c.dark,
+                  builder: (_, d, __) => Icon(
+                      d ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+                ),
+                onPressed: c.toggleDark,
+              ),
+              IconButton(
+                color: onBar,
+                tooltip: context.t('Search the Quran'),
+                icon: const Icon(Icons.search),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => SearchScreen(controller: c))),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: context.t('Language'),
-            icon: const Icon(Icons.language),
-            onPressed: () =>
-                c.setLang(context.lang == AppLang.so ? AppLang.en : AppLang.so),
-          ),
-          IconButton(
-            tooltip: context.t('Dark mode'),
-            icon: ValueListenableBuilder<bool>(
-              valueListenable: c.dark,
-              builder: (_, d, __) => Icon(
-                  d ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-            ),
-            onPressed: c.toggleDark,
-          ),
-          IconButton(
-            tooltip: context.t('Search the Quran'),
-            icon: const Icon(Icons.search),
-            onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -239,26 +262,17 @@ class _Plan extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: open
-                      ? FilledButton(
-                          onPressed: () => _readPlan(context, c),
-                          child: Text(context.t('Read')))
-                      : Text(context.t('Today is done'),
-                          style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.primary)),
-                ),
-                const SizedBox(width: 6),
-                TextButton(
-                  onPressed: () => showWirdGoal(context, c),
-                  child: Text(context.t('Change')),
-                ),
-              ],
-            ),
+            // The plan itself is changed in the settings.
+            if (open)
+              FilledButton(
+                  onPressed: () => _readPlan(context, c),
+                  child: Text(context.t('Read')))
+            else
+              Text(context.t('Today is done'),
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary)),
           ],
         ),
       ),
@@ -624,8 +638,8 @@ class _DailyDua extends StatelessWidget {
         final dua = duaFor(controller.wird.dayAgo(0), all);
         final style =
             quranStyle(context, size: 29, height: 2, color: scheme.onSurface);
-        final edge = scheme.primary.withValues(alpha: .45);
-        final rule = Expanded(child: Divider(height: 1, color: edge));
+        const edge = brandTan;
+        const rule = Expanded(child: Divider(height: 1, color: edge));
         return _Card(
           child: Container(
             margin: const EdgeInsets.all(6),

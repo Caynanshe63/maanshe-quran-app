@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../main.dart' show brandPeach;
+import '../main.dart';
 
 /// The bar with the main sections: brown, the open one on a light field.
 class BottomBar extends StatelessWidget {
@@ -15,10 +15,9 @@ class BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: dark ? const Color(0xFF3B2A22) : const Color(0xFF5E3B2E),
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+      color: barColor(Theme.of(context).brightness),
+      borderRadius: const BorderRadius.vertical(top: barCorners),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
