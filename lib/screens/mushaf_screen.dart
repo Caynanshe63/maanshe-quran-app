@@ -399,16 +399,33 @@ Future<void> _showDisplay(BuildContext context, AppController c,
       ),
     );
 
-class _PageItem extends StatelessWidget {
+class _PageItem extends StatefulWidget {
   const _PageItem({required this.controller, required this.page});
   final AppController controller;
   final int page;
 
   @override
+  State<_PageItem> createState() => _PageItemState();
+}
+
+class _PageItemState extends State<_PageItem> {
+  AppController get controller => widget.controller;
+  int get page => widget.page;
+  late final _lines = QuranRepository.instance.page(page);
+
+  // The same widget while nothing on it changes: the page is then not laid
+  // out again each time another page becomes the current one.
+  MushafPage? _shown;
+  MushafPage _page(List<MushafLine> lines) => _shown?.zoom == controller.pageZoom
+      ? _shown!
+      : _shown = MushafPage(
+          pageNumber: page, lines: lines, zoom: controller.pageZoom);
+
+  @override
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return FutureBuilder<List<MushafLine>>(
-      future: QuranRepository.instance.page(page),
+      future: _lines,
       builder: (context, snap) {
         final lines = snap.data;
         if (lines == null) {
@@ -421,10 +438,7 @@ class _PageItem extends StatelessWidget {
               Expanded(
                 child: ListenableBuilder(
                   listenable: controller,
-                  builder: (_, __) => MushafPage(
-                      pageNumber: page,
-                      lines: lines,
-                      zoom: controller.pageZoom),
+                  builder: (_, __) => _page(lines),
                 ),
               ),
               const SizedBox(height: 2),

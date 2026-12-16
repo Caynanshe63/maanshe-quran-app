@@ -23,7 +23,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _tab = 0;
   int _bookmarkVisits = 0;
-  bool _hisn = false; // the book is read when first opened
+  final _opened = {0}; // a tab is built when it is first opened
   final _scrolls = [for (var i = 0; i < 6; i++) ScrollController()];
 
   @override
@@ -46,7 +46,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _scrolls[tab] = ScrollController(initialScrollOffset: was.scroll);
     }
     _tab = tab;
-    _hisn = tab == 3;
+    _opened.add(tab);
     Place.instance.update(tab: tab, scroll: was.scroll);
 
     final c = widget.controller, screen = was.screen;
@@ -90,7 +90,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void _open(int tab) {
     setState(() {
       _tab = tab;
-      if (tab == 3) _hisn = true;
+      _opened.add(tab);
       if (tab == 4) _bookmarkVisits++; // reload the list
     });
     final s = _scrolls[tab];
@@ -117,21 +117,24 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           child: IndexedStack(
             index: _tab,
             children: [
-              for (final (i, screen) in [
-                HomeScreen(controller: c),
-                QuranTab(controller: c),
-                const AdhkarScreen(),
-                if (_hisn) const HisnScreen() else const SizedBox.shrink(),
-                BookmarksScreen(
-                    key: ValueKey(_bookmarkVisits), controller: c),
-                SettingsScreen(controller: c),
-              ].indexed)
-                PrimaryScrollController(
-                  controller: _scrolls[i],
-                  automaticallyInheritForPlatforms:
-                      TargetPlatform.values.toSet(),
-                  child: screen,
-                ),
+              for (var i = 0; i < 6; i++)
+                if (!_opened.contains(i))
+                  const SizedBox.shrink()
+                else
+                  PrimaryScrollController(
+                    controller: _scrolls[i],
+                    automaticallyInheritForPlatforms:
+                        TargetPlatform.values.toSet(),
+                    child: switch (i) {
+                      0 => HomeScreen(controller: c),
+                      1 => QuranTab(controller: c),
+                      2 => const AdhkarScreen(),
+                      3 => const HisnScreen(),
+                      4 => BookmarksScreen(
+                          key: ValueKey(_bookmarkVisits), controller: c),
+                      _ => SettingsScreen(controller: c),
+                    },
+                  ),
             ],
           ),
         ),

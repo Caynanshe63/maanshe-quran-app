@@ -32,6 +32,20 @@ class MushafPage extends StatelessWidget {
   static const _base = 20.0;
   static const _rows = 15;
 
+  /// Width and height of each line at the size [_base], by page. Measuring is
+  /// the slow part, and a page is laid out again whenever it is opened.
+  static final _sizes = <int, List<Size>>{};
+
+  List<Size> get _lineSizes => _sizes[pageNumber] ??= [
+        for (final l in lines)
+          l.kind == LineKind.ayah ? _measure(_words(l)) : Size.zero,
+      ];
+
+  static String _words(MushafLine l) => showWasl(l.text)
+      .split(' ')
+      .where((w) => w.isNotEmpty)
+      .join(' ');
+
   /// Word space of the font, and the smallest one used (shares of the size).
   static const _space = .22, _minSpace = .12;
 
@@ -49,16 +63,15 @@ class MushafPage extends StatelessWidget {
 
       // Measure at a base size, then scale.
       double widest = 1, tallest = 1;
-      for (final l in lines) {
+      final sizes = _lineSizes;
+      for (final (i, l) in lines.indexed) {
         if (l.kind != LineKind.ayah) continue;
-        final text = showWasl(l.text).trim();
-        final tp = _measure(text, _base);
         // The fullest line sets the size of the page. Its words may stand
         // closer together, so that all lines become larger.
-        final gaps = opening ? 0 : ' '.allMatches(text).length;
+        final gaps = opening ? 0 : ' '.allMatches(_words(l)).length;
         widest = math.max(
-            widest, tp.width - gaps * (_space - _minSpace) * _base);
-        tallest = math.max(tallest, tp.height);
+            widest, sizes[i].width - gaps * (_space - _minSpace) * _base);
+        tallest = math.max(tallest, sizes[i].height);
       }
       var fs = _base * (width / widest);
       final highest = _base * (lineH / tallest) * 1.12;
@@ -77,11 +90,13 @@ class MushafPage extends StatelessWidget {
         final pad = (rows - lines.length) / 2;
         if (pad > 0) children.add(SizedBox(height: lineH * pad));
       }
-      for (final l in lines) {
+      for (final (i, l) in lines.indexed) {
         children.add(SizedBox(
           height: lineH,
           width: width,
-          child: Center(child: _line(l, style, width, accent, opening)),
+          child: Center(
+              child: _line(l, style, width, accent, opening,
+                  natural: sizes[i].width * fs / _base)),
         ));
       }
 
@@ -136,16 +151,23 @@ class MushafPage extends StatelessWidget {
     );
   }
 
-  TextPainter _measure(String text, double size) => TextPainter(
-        text: TextSpan(
-            text: text,
-            style: TextStyle(fontFamily: quranFont, fontSize: size, height: 1)),
-        textDirection: TextDirection.rtl,
-        maxLines: 1,
-      )..layout();
+  static Size _measure(String text) {
+    final tp = TextPainter(
+      text: TextSpan(
+          text: text,
+          style:
+              const TextStyle(fontFamily: quranFont, fontSize: _base, height: 1)),
+      textDirection: TextDirection.rtl,
+      maxLines: 1,
+    )..layout();
+    final size = tp.size;
+    tp.dispose();
+    return size;
+  }
 
   Widget _line(MushafLine l, TextStyle style, double width, Color accent,
-      bool opening) {
+      bool opening,
+      {double natural = 0}) {
     switch (l.kind) {
       case LineKind.title:
         return Container(
@@ -171,7 +193,6 @@ class MushafPage extends StatelessWidget {
         return Text(showWasl(l.text),
             style: style, overflow: TextOverflow.visible, softWrap: false);
       case LineKind.ayah:
-        final natural = _measure(showWasl(l.text), style.fontSize!).width;
         // Mushaf lines are full width; only a genuinely short line (rare)
         // is centred instead of being stretched.
         if (opening || natural < width * .55) {
@@ -181,17 +202,13 @@ class MushafPage extends StatelessWidget {
               softWrap: false,
               textAlign: TextAlign.center);
         }
-        final words = showWasl(l.text).split(' ').where((w) => w.isNotEmpty).toList();
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (final w in words)
-              Text(w,
-                  style: style,
-                  overflow: TextOverflow.visible,
-                  softWrap: false),
-          ],
-        );
+        final words = _words(l);
+        final gaps = ' '.allMatches(words).length;
+        return Text(words,
+            style: style.copyWith(
+                wordSpacing: gaps == 0 ? 0 : (width - natural) / gaps),
+            overflow: TextOverflow.visible,
+            softWrap: false);
     }
   }
 }

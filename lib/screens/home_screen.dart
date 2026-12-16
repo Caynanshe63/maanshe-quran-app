@@ -14,19 +14,29 @@ import 'reader_common.dart';
 import 'search_screen.dart';
 import 'wird_goal_sheet.dart';
 
-const _side = 20.0; // margin of the page
+const _side = 16.0; // margin of the page, and inside a card
 
-/// Home, laid out like a page of a book: the ayah where reading goes on, then
-/// plain lines for the plan, the week, the adhkar and the dua of the day.
-class HomeScreen extends StatelessWidget {
+/// Home in cards: the ayah where reading goes on, the plan, the week, the
+/// adhkar and the dua of the day.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
   final AppController controller;
 
-  AppController get c => controller;
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  AppController get c => widget.controller;
+
+  /// Kept while another screen is open over Home: the position changes with
+  /// every ayah read there, and nobody sees Home.
+  Widget? _last;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -34,29 +44,29 @@ class HomeScreen extends StatelessWidget {
           bottom: false,
           child: ListenableBuilder(
             listenable: Listenable.merge([c, c.wird]),
-            builder: (context, _) => ListView(
-              padding: const EdgeInsets.only(bottom: 32),
-              children: [
-                _Header(controller: c),
-                _Now(controller: c),
-                _Second(controller: c),
-                const _Rule(),
-                _Week(controller: c),
-                const _Rule(),
-                if (c.wird.dayAgo(0).weekday == DateTime.friday) ...[
-                  _Line(
-                    small: context.t('Today is Friday'),
-                    title: context.t('Read Surah Al-Kahf'),
-                    arabic: c.surah(18).nameAr,
-                    onTap: () => openReader(context, c, sura: 18),
+            builder: (context, _) => _last = !onTop && _last != null
+                ? _last!
+                : ListView(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    children: [
+                      _Header(controller: c),
+                      _Now(controller: c),
+                      _Card(child: _Second(controller: c)),
+                      _Card(child: _Week(controller: c)),
+                      if (c.wird.dayAgo(0).weekday == DateTime.friday)
+                        _Card(
+                          child: _Line(
+                            small: context.t('Today is Friday'),
+                            title: context.t('Read Surah Al-Kahf'),
+                            arabic: c.surah(18).nameAr,
+                            onTap: () => openReader(context, c, sura: 18),
+                          ),
+                        ),
+                      const _Card(child: _Adhkar()),
+                      if (c.wird.dayAgo(0).weekday != DateTime.friday)
+                        _DailyDua(controller: c),
+                    ],
                   ),
-                  const _Rule(),
-                ],
-                const _Adhkar(),
-                if (c.wird.dayAgo(0).weekday != DateTime.friday)
-                  _DailyDua(controller: c),
-              ],
-            ),
           ),
         ),
       ),
@@ -64,15 +74,29 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _Rule extends StatelessWidget {
-  const _Rule();
+/// Flat, with a thin border.
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.color});
+  final Widget child;
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) => Divider(
-      height: 1,
-      indent: _side,
-      endIndent: _side,
-      color: Theme.of(context).colorScheme.outlineVariant);
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_side, 0, _side, 12),
+      child: Material(
+        color: color ?? (dark ? scheme.surfaceContainer : Colors.white),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
 }
 
 class _Header extends StatelessWidget {
@@ -154,8 +178,8 @@ class _Now extends StatelessWidget {
 
     final String label, title, pages;
     if (plan) {
-      label = context.t('Today’s plan · {0}',
-          [context.lang.amount(w.unit!, w.count)]);
+      label = context
+          .t('Today’s plan · {0}', [context.lang.amount(w.unit!, w.count)]);
       title = _range(c, w.from!, w.to!);
       pages = w.from!.page == w.endPage
           ? context.t('page {0}', [w.endPage])
@@ -174,13 +198,12 @@ class _Now extends StatelessWidget {
     }
 
     final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
-    final ayah = quranStyle(context,
-        size: 27, height: 1.95, color: scheme.onSurface);
-    // A band across the page, not a card.
-    return Material(
+    final ayah =
+        quranStyle(context, size: 27, height: 1.95, color: scheme.onSurface);
+    return _Card(
       color: scheme.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(_side, 12, _side, 20),
+        padding: const EdgeInsets.fromLTRB(_side, 10, _side, _side),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -290,8 +313,8 @@ class _Second extends StatelessWidget {
       );
     }
     return _Line(
-      small: context
-          .t('Next plan · {0}', [context.lang.amount(w.unit!, w.count)]),
+      small:
+          context.t('Next plan · {0}', [context.lang.amount(w.unit!, w.count)]),
       title: _range(c, w.from!, w.to!),
       action: context.t('Change'),
       onTap: () => showWirdGoal(context, c),
@@ -351,8 +374,8 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// Days in a row, and this week from Saturday to Friday with a tick under
-/// each day that was read.
+/// Days in a row, and this week from Saturday to Friday: a day that was read
+/// is a full circle, today has a ring.
 class _Week extends StatelessWidget {
   const _Week({required this.controller});
   final AppController controller;
@@ -364,7 +387,7 @@ class _Week extends StatelessWidget {
     final saturday = (w.dayAgo(0).weekday + 1) % 7; // days since then
     final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_side, 14, _side, 12),
+      padding: const EdgeInsets.fromLTRB(_side, 12, _side, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -391,35 +414,37 @@ class _Week extends StatelessWidget {
             children: [
               for (var i = saturday; i > saturday - 7; i--)
                 Expanded(
-                  child: Column(
-                    children: [
-                      Text(
+                  child: Center(
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: w.doneDaysAgo(i)
+                            ? scheme.primary
+                            : i == 0
+                                ? null
+                                : scheme.surfaceContainerHighest,
+                        border: i == 0
+                            ? Border.all(color: scheme.primary, width: 2)
+                            : null,
+                      ),
+                      child: Text(
                         context.lang.weekdays[w.dayAgo(i).weekday - 1],
-                        style: i == 0
-                            ? TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onSurface)
-                            : muted,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: w.doneDaysAgo(i) || i == 0
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: w.doneDaysAgo(i)
+                              ? scheme.onPrimary
+                              : i == 0
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                        ),
                       ),
-                      SizedBox(
-                        height: 26,
-                        child: w.doneDaysAgo(i)
-                            ? Icon(Icons.check, size: 22, color: scheme.primary)
-                            : Center(
-                                child: Container(
-                                  width: i == 0 ? 14 : 5,
-                                  height: i == 0 ? 2 : 5,
-                                  decoration: BoxDecoration(
-                                    color: i == 0
-                                        ? scheme.primary
-                                        : scheme.outlineVariant,
-                                    borderRadius: BorderRadius.circular(3),
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
             ],
@@ -459,6 +484,7 @@ class _Adhkar extends StatelessWidget {
           IndexLine(
             name: context.t('Tasbih'),
             arabic: 'تسبيح',
+            last: true,
             onTap: () => openTasbih(context),
           ),
         ],
@@ -485,27 +511,29 @@ class _DailyDua extends StatelessWidget {
         final dua = duaFor(controller.wird.dayAgo(0), all);
         final style = quranStyle(context,
             size: 26, height: 1.95, color: scheme.onSurface);
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(_side, 20, _side, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(context.t('Dua of the day'), style: muted),
-              const SizedBox(height: 6),
-              Text.rich(
-                  dua.sura == null
-                      ? dhikrSpan(dua.text, style)
-                      : TextSpan(text: showWasl(dua.text), style: style),
-                  key: const Key('dua'),
-                  textDirection: TextDirection.rtl),
-              const SizedBox(height: 6),
-              Text(
-                  dua.sura == null
-                      ? context.t('From Hisn al-Muslim')
-                      : '${controller.surah(dua.sura!).nameEn} '
-                          '${dua.sura}:${dua.aya}',
-                  style: muted),
-            ],
+        return _Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(_side, 14, _side, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(context.t('Dua of the day'), style: muted),
+                const SizedBox(height: 6),
+                Text.rich(
+                    dua.sura == null
+                        ? dhikrSpan(dua.text, style)
+                        : TextSpan(text: showWasl(dua.text), style: style),
+                    key: const Key('dua'),
+                    textDirection: TextDirection.rtl),
+                const SizedBox(height: 6),
+                Text(
+                    dua.sura == null
+                        ? context.t('From Hisn al-Muslim')
+                        : '${controller.surah(dua.sura!).nameEn} '
+                            '${dua.sura}:${dua.aya}',
+                    style: muted),
+              ],
+            ),
           ),
         );
       },
