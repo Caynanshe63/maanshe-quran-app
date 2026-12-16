@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/adhkar_progress.dart';
 import 'package:maanshe_quran/app_controller.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
+import 'package:maanshe_quran/dhikr_bookmarks.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/screens/adhkar_screen.dart';
@@ -67,6 +68,19 @@ void main() {
     expect(again.left('morning', 76, 3), 2);
     await again.restart('morning');
     expect(again.left('morning', 76, 3), 3);
+  });
+
+  test('adhkar bookmarks are kept, newest first', () async {
+    final b = DhikrBookmarks();
+    expect(await b.toggle('morning', 76), isTrue);
+    expect(await b.toggle('hisn_27', 76), isTrue);
+    final again = DhikrBookmarks(); // the app was closed
+    expect(again.all, isEmpty);
+    expect(await again.toggle('sleep', 99), isTrue); // before it was loaded
+    expect(again.all, [('sleep', 99), ('hisn_27', 76), ('morning', 76)]);
+    expect(await again.toggle('hisn_27', 76), isFalse);
+    expect(again.has('morning', 76), isTrue);
+    expect(again.has('hisn_27', 76), isFalse);
   });
 
   test('pages a day for finishing the Quran in 30, 60 and 90 days', () async {

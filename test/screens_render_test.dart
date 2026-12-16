@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/dhikr_bookmarks.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/wird.dart';
@@ -116,7 +117,7 @@ void main() {
     await shot('tasbih');
     await tester.pageBack();
     await settle();
-    await tester.tap(find.text('The whole book, 132 chapters'));
+    await tester.tap(find.text('Hisn').last);
     await settle();
     await shot('hisn');
     await tester.enterText(find.byType(TextField), 'المطر');
@@ -125,9 +126,25 @@ void main() {
     await tester.tap(find.text('الدعاء إذا نزل المطر'));
     await settle();
     await shot('hisn_rain');
-    await tester.pageBack();
+    // the user database of an earlier run may still have it
+    if (!DhikrBookmarks.instance.has('hisn_64', 172)) {
+      await tester.tap(find.byTooltip('Bookmark').hitTestable());
+    }
     await settle();
     await tester.pageBack();
+    await settle();
+    await tester.tap(find.text('Bookmarks').last);
+    await settle();
+    await tester.tap(find.text('Hisn').first);
+    await settle();
+    expect(find.text('الدعاء إذا نزل المطر').hitTestable(), findsOneWidget);
+    await shot('bookmarks');
+    await tester.tap(find.text('الدعاء إذا نزل المطر').hitTestable());
+    await settle();
+    expect(find.byIcon(Icons.bookmark), findsWidgets);
+    await tester.pageBack();
+    await settle();
+    await tester.tap(find.text('Adhkar').last);
     await settle();
     await tester.tap(find.text('Waking up').hitTestable());
     await settle();

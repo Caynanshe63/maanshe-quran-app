@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import 'adhkar_screen.dart';
 import 'bookmarks_screen.dart';
+import 'hisn_screen.dart';
 import 'home_screen.dart';
 import 'quran_tab.dart';
 import 'settings_screen.dart';
 import '../l10n.dart';
 
-/// The five main sections with the navigation bar at the bottom.
+/// The six main sections with the navigation bar at the bottom.
 class MainShell extends StatefulWidget {
   const MainShell({super.key, required this.controller});
   final AppController controller;
@@ -20,6 +21,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _tab = 0;
   int _bookmarkVisits = 0;
+  bool _hisn = false; // the book is read when first opened
 
   @override
   void initState() {
@@ -43,7 +45,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   void _open(int tab) => setState(() {
         _tab = tab;
-        if (tab == 3) _bookmarkVisits++; // reload the list
+        if (tab == 3) _hisn = true;
+        if (tab == 4) _bookmarkVisits++; // reload the list
       });
 
   @override
@@ -61,6 +64,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             HomeScreen(controller: c, onOpenTab: _open),
             QuranTab(controller: c),
             const AdhkarScreen(),
+            if (_hisn) const HisnScreen() else const SizedBox.shrink(),
             BookmarksScreen(key: ValueKey(_bookmarkVisits), controller: c),
             SettingsScreen(controller: c),
           ],
@@ -81,6 +85,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 icon: const Icon(Icons.wb_twilight_outlined),
                 selectedIcon: const Icon(Icons.wb_twilight),
                 label: context.t('Adhkar')),
+            NavigationDestination(
+                icon: const Icon(Icons.shield_outlined),
+                selectedIcon: const Icon(Icons.shield),
+                label: context.t('Hisn')),
             NavigationDestination(
                 icon: const Icon(Icons.bookmark_border),
                 selectedIcon: const Icon(Icons.bookmark),

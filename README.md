@@ -79,7 +79,7 @@ test/                         data, search, flow and rendering tests
 Requirements: Flutter 3.22+ (built with 3.50.3), Android SDK, JDK 17+.
 ```
 flutter pub get
-flutter test                      # 40 tests: data, search, flow, rendering (writes build/render/*.png)
+flutter test                      # 41 tests: data, search, flow, rendering (writes build/render/*.png)
 flutter run                       # phone/emulator
 flutter build apk --release       # build/app/outputs/flutter-apk/app-release.apk
 ```
@@ -121,6 +121,7 @@ Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Andro
 
 - `assets/adhkar/hisn.json`: the whole of Hisn al-Muslim (132 chapters, 267 texts), same script and rules.
   Adhkar are shown one at a time (`DhikrReader`), with a celebration after the last.
+- `lib/dhikr_bookmarks.dart`: bookmarked adhkar, one JSON value in `settings` (`dhikr_bookmarks`).
 - `lib/widgets/quran_ink.dart`: the Quran font has one weight, so thicker letters are drawn by repeating
   the letter slightly shifted (setting `ink`). Adhkar are drawn with the sukun and lam-alif of the Quran text.
 

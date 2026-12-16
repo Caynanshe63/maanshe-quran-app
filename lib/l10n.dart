@@ -47,11 +47,24 @@ enum AppLang {
   String adhkarGroup(String id, String english) =>
       this == AppLang.en ? english : somaliAdhkar[id] ?? english;
 
+  /// "Arbaco, 16 Diseembar".
+  String date(DateTime d) =>
+      '${_days[this]![d.weekday - 1]}, ${d.day} ${_months[this]![d.month - 1]}';
+
   /// First letters of Monday…Sunday.
   List<String> get weekdays => this == AppLang.en
       ? const ['M', 'T', 'W', 'T', 'F', 'S', 'S']
       : const ['I', 'T', 'A', 'Kh', 'J', 'S', 'Ax'];
 }
+
+const _days = {
+  AppLang.so: ['Isniin', 'Talaado', 'Arbaco', 'Khamiis', 'Jimce', 'Sabti', 'Axad'],
+  AppLang.en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+};
+const _months = {
+  AppLang.so: ['Janaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Luulyo', 'Agoosto', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Diseembar'],
+  AppLang.en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
 
 /// Makes the chosen language available to every screen.
 class L10n extends InheritedWidget {
@@ -191,6 +204,9 @@ const somali = {
   'Bookmark': 'Calaamadee',
   'Ayah {0} bookmarked': 'Aayadda {0} waa la calaamadeeyay',
   'Page {0} bookmarked': 'Bogga {0} waa la calaamadeeyay',
+  'Bookmark added': 'Waa la calaamadeeyay',
+  'No bookmarks yet.\nOpen a dhikr and tap the bookmark icon at the top.':
+      'Weli calaamado ma jiraan.\nDikri fur, kadibna taabo astaanta calaamadda ee kore.',
   'Bookmark removed': 'Calaamaddii waa laga saaray',
   'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: long-press an ayah.':
       'Weli calaamado ma jiraan.\nMushaf: taabo astaanta calaamadda. Aayad aayad: aayadda riix oo hay.',
@@ -204,7 +220,7 @@ const somali = {
   'Start again': 'Ka bilow',
   'Tasbih': 'Tasbiix',
   'Hisn al-Muslim': 'Xisnul Muslim',
-  'The whole book, 132 chapters': 'Kitaabka oo dhan, 132 cutub',
+  'Hisn': 'Xisnul',
   'Search in Arabic': 'Ku raadi Carabi',
   'Previous dhikr': 'Dikrigii hore',
   'Next dhikr': 'Dikriga xiga',

@@ -6,10 +6,10 @@ import 'package:flutter/services.dart';
 
 import '../adhkar_progress.dart';
 import '../data/arabic.dart';
+import '../dhikr_bookmarks.dart';
 import '../l10n.dart';
 import '../widgets/celebration.dart';
 import '../widgets/quran_ink.dart';
-import 'hisn_screen.dart';
 import 'tasbih_screen.dart';
 
 /// Adhkar from Hisn al-Muslim (assets/adhkar/adhkar.json, built by
@@ -69,14 +69,16 @@ Future<List<AdhkarGroup>> loadAdhkar([String file = 'adhkar']) async {
   ];
 }
 
-Future<void> openAdhkar(BuildContext context, AdhkarGroup g) async {
+/// Opens a group at the first dhikr still to be said, or at [at].
+Future<void> openAdhkar(BuildContext context, AdhkarGroup g,
+    {Dhikr? at}) async {
   // Morning and evening are said once a day and stay finished; the others
   // (after the prayer, …) begin again when opened again.
   if (g.isDone && g.id != 'morning' && g.id != 'evening') {
     AdhkarProgress.instance.restart(g.id);
   }
   await Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => DhikrReader(group: g)));
+      .push(MaterialPageRoute(builder: (_) => DhikrReader(group: g, at: at)));
 }
 
 const _icons = {
@@ -173,28 +175,6 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 const SizedBox(width: 12),
                 big(groups[1]),
               ]),
-              const SizedBox(height: 12),
-              Material(
-                color: scheme.primary,
-                borderRadius: BorderRadius.circular(16),
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  iconColor: scheme.onPrimary,
-                  textColor: scheme.onPrimary,
-                  leading: const Icon(Icons.shield_outlined, size: 30),
-                  title: Text(context.t('Hisn al-Muslim'),
-                      style: const TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w700)),
-                  subtitle: Text(context.t('The whole book, 132 chapters')),
-                  trailing: const Text('حصن المسلم',
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(fontSize: 20)),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const HisnScreen())),
-                ),
-              ),
               const SizedBox(height: 4),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -230,8 +210,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 /// One group, one dhikr at a time: when it has been said as often as it
 /// should, the next one comes, and after the last one a celebration.
 class DhikrReader extends StatefulWidget {
-  const DhikrReader({super.key, required this.group});
+  const DhikrReader({super.key, required this.group, this.at});
   final AdhkarGroup group;
+  final Dhikr? at;
 
   @override
   State<DhikrReader> createState() => _DhikrReaderState();
@@ -242,15 +223,18 @@ class _DhikrReaderState extends State<DhikrReader> {
   AdhkarGroup get _group => widget.group;
   List<Dhikr> get _items => _group.items;
 
-  late int _at = _unfinished(0) ?? 0;
+  late int _at = widget.at == null
+      ? _unfinished(0) ?? 0
+      : _items.indexOf(widget.at!);
   late final _pager = PageController(initialPage: _at);
   bool _moving = false; // between the last count and the next dhikr
 
   @override
   void initState() {
     super.initState();
+    DhikrBookmarks.instance.load();
     _progress.load().then((_) {
-      if (!mounted || _at != 0) return;
+      if (!mounted || _at != 0 || widget.at != null) return;
       final first = _unfinished(0) ?? 0;
       if (first != 0) _pager.jumpToPage(first);
     });
@@ -298,6 +282,19 @@ class _DhikrReaderState extends State<DhikrReader> {
     await _restart();
   }
 
+  Future<void> _bookmark() async {
+    final now =
+        await DhikrBookmarks.instance.toggle(_group.id, _items[_at].id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content:
+            Text(context.t(now ? 'Bookmark added' : 'Bookmark removed')),
+        duration: const Duration(seconds: 1),
+      ));
+  }
+
   Future<void> _restart() async {
     await _progress.restart(_group.id);
     if (mounted) _pager.jumpToPage(0);
@@ -310,6 +307,17 @@ class _DhikrReaderState extends State<DhikrReader> {
       appBar: AppBar(
         title: Text(context.lang.adhkarGroup(_group.id, _group.en)),
         actions: [
+          ListenableBuilder(
+            listenable: DhikrBookmarks.instance,
+            builder: (context, _) => IconButton(
+              tooltip: context.t('Bookmark'),
+              icon: Icon(
+                  DhikrBookmarks.instance.has(_group.id, _items[_at].id)
+                      ? Icons.bookmark
+                      : Icons.bookmark_border),
+              onPressed: _bookmark,
+            ),
+          ),
           IconButton(
             tooltip: context.t('Start again'),
             icon: const Icon(Icons.refresh),
