@@ -40,6 +40,7 @@ class AppController extends ChangeNotifier {
   ReadingMode mode = ReadingMode.mushaf;
   ReadingPosition position = const ReadingPosition(1, 1, 1);
   double ayahFontSize = 26;
+  static const maxAyahFontSize = 64.0;
 
   /// Text size of the mushaf pages: 1 is the printed page (15 lines on the
   /// screen), more wraps the same page into larger, scrolling text.
@@ -108,7 +109,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> setAyahFontSize(double size) async {
-    ayahFontSize = size.clamp(18, 44);
+    ayahFontSize = size.clamp(18, maxAyahFontSize);
     notifyListeners();
     await _db.setSettings({'ayah_font_size': '$ayahFontSize'});
   }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -58,6 +59,33 @@ class ModeToggleButton extends StatelessWidget {
       tooltip: context.t(mushaf ? 'Ayah by Ayah' : 'Mushaf'),
       icon: Icon(mushaf ? Icons.view_agenda_outlined : Icons.auto_stories_outlined),
       onPressed: () => switchMode(context, controller, wird: wird),
+    );
+  }
+}
+
+/// Full screen hides the app's bars. On Android the phone's bars go too; an
+/// iPhone keeps its clock line.
+void hidePhoneBars(bool hide) {
+  if (kIsWeb) return;
+  SystemChrome.setEnabledSystemUIMode(
+      hide ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+}
+
+class ExitFullScreenButton extends StatelessWidget {
+  const ExitFullScreenButton({super.key, required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: context.t('Leave full screen'),
+      style: IconButton.styleFrom(
+        backgroundColor: scheme.primaryContainer.withValues(alpha: .85),
+        foregroundColor: scheme.primary,
+      ),
+      onPressed: onPressed,
+      icon: const Icon(Icons.fullscreen_exit),
     );
   }
 }

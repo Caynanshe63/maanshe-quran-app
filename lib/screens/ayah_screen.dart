@@ -1,3 +1,5 @@
+import 'dart:math' show max, min;
+
 import 'package:flutter/material.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -40,6 +42,7 @@ class _AyahScreenState extends State<AyahScreen> {
   late Future<List<Ayah>> _ayat;
   Set<int> _marked = {};
   List<Ayah> _loaded = const [];
+  bool _full = false; // without the bars
   // First and last surah and ayah offered. Kept here: finishing moves the
   // wird on.
   int _minSura = 1, _maxSura = 114;
@@ -67,6 +70,7 @@ class _AyahScreenState extends State<AyahScreen> {
   @override
   void dispose() {
     _positions.itemPositions.removeListener(_onScroll);
+    if (_full) hidePhoneBars(false);
     super.dispose();
   }
 
@@ -118,6 +122,11 @@ class _AyahScreenState extends State<AyahScreen> {
       ));
   }
 
+  void _setFull(bool on) {
+    setState(() => _full = on);
+    hidePhoneBars(on);
+  }
+
   void _openSurah(int number) {
     if (number < _minSura || number > _maxSura) return;
     openReader(context, c, sura: number, replace: true, wird: widget.wird);
@@ -126,7 +135,10 @@ class _AyahScreenState extends State<AyahScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      floatingActionButton: _full
+          ? ExitFullScreenButton(onPressed: () => _setFull(false))
+          : null,
+      appBar: _full ? null : AppBar(
         titleSpacing: 0,
         title: InkWell(
           onTap: widget.wird
@@ -162,6 +174,8 @@ class _AyahScreenState extends State<AyahScreen> {
                   c.setAyahFontSize(c.ayahFontSize + 2);
                 case 'smaller':
                   c.setAyahFontSize(c.ayahFontSize - 2);
+                case 'full':
+                  _setFull(true);
                 case 'dark':
                   c.toggleDark();
                 case 'aya':
@@ -183,12 +197,16 @@ class _AyahScreenState extends State<AyahScreen> {
               PopupMenuItem(value: 'aya', child: Text(context.t('Go to ayah'))),
               PopupMenuItem(value: 'bigger', child: Text(context.t('Larger text  A+'))),
               PopupMenuItem(value: 'smaller', child: Text(context.t('Smaller text  A−'))),
+              PopupMenuItem(value: 'full', child: Text(context.t('Full screen'))),
               PopupMenuItem(value: 'dark', child: Text(context.t('Light / dark'))),
             ],
           ),
         ],
       ),
-      body: FutureBuilder<List<Ayah>>(
+      body: SafeArea(
+        top: _full,
+        bottom: false,
+        child: FutureBuilder<List<Ayah>>(
         future: _ayat,
         builder: (context, snap) {
           final ayat = snap.data;
@@ -234,6 +252,7 @@ class _AyahScreenState extends State<AyahScreen> {
             ),
           );
         },
+        ),
       ),
     );
   }
@@ -340,12 +359,19 @@ class _AyahTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text(
-              showWasl(ayah.text),
-              textDirection: TextDirection.rtl,
-              textAlign: TextAlign.justify,
-              style: TextStyle(
-                  fontFamily: quranFont, fontSize: fontSize, height: 1.9),
+            LayoutBuilder(
+              builder: (context, box) => Text(
+                showWasl(ayah.text),
+                textDirection: TextDirection.rtl,
+                // Few words fit a line of very large text: stretching them
+                // would leave wide gaps.
+                textAlign: fontSize > 44 ? TextAlign.start : TextAlign.justify,
+                style: TextStyle(
+                    fontFamily: quranFont,
+                    // The widest word is 5 times the size and must not break.
+                    fontSize: min(fontSize, max(18, box.maxWidth / 5.05)),
+                    height: 1.9),
+              ),
             ),
           ],
         ),

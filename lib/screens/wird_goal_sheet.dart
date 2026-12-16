@@ -31,6 +31,7 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
   late int _count = c.wird.isSet ? c.wird.count : 2;
   late Ayah _from = c.wird.from!;
   Ayah? _to;
+  int? _days; // until the whole Quran is read
 
   static const _first = {
     WirdUnit.ayah: 5,
@@ -51,9 +52,19 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
     final (u, n, s) = (_unit, _count, _startId);
     final to =
         await QuranRepository.instance.ayahById(await c.wird.endFor(u, n, s));
+    final days = await c.wird.daysToEnd(u, n, s);
     if (mounted && u == _unit && n == _count && s == _startId) {
-      setState(() => _to = to);
+      setState(() {
+        _to = to;
+        _days = days;
+      });
     }
+  }
+
+  /// The pages a day that finish the Quran within [days] days.
+  Future<void> _finishIn(int days) async {
+    final pages = await c.wird.daysToEnd(WirdUnit.page, 1, _startId);
+    if (mounted) _change(unit: WirdUnit.page, count: (pages / days).ceil());
   }
 
   void _change({WirdUnit? unit, int? count, Ayah? from}) {
@@ -156,6 +167,20 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
             ],
           ),
           const SizedBox(height: 16),
+          Text(context.t('Finish the whole Quran in'),
+              style: TextStyle(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final d in const [30, 60, 90])
+                ActionChip(
+                  label: Text(context.lang.days(d)),
+                  onPressed: () => _finishIn(d),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -168,6 +193,11 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
                 Text(context.t('From: {0}', [_place(_from)])),
                 const SizedBox(height: 4),
                 Text(context.t('To: {0}', [_to == null ? '' : _place(_to!)])),
+                const SizedBox(height: 4),
+                Text(
+                    context.t('Whole Quran: {0}',
+                        [_days == null ? '' : context.lang.days(_days!)]),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
               ],
             ),
           ),

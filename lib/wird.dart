@@ -229,6 +229,21 @@ class WirdController extends ChangeNotifier {
     return end.clamp(start, totalAyat);
   }
 
+  /// Days the whole Quran takes from ayah [start] with [n] units a day.
+  Future<int> daysToEnd(WirdUnit u, int n, int start) async {
+    int parts(Iterable<int> starts) =>
+        starts.where((id) => id > start).length + 1;
+    final units = switch (u) {
+      WirdUnit.ayah => totalAyat - start + 1,
+      WirdUnit.page => totalPages - await _quran.readingPage(start) + 1,
+      WirdUnit.hizb => parts(_hizbIds),
+      WirdUnit.juz => parts([
+          for (var i = 0; i < _hizbIds.length; i += 2) _hizbIds[i],
+        ]),
+    };
+    return (units / n).ceil();
+  }
+
   /// Marks the current part as read; the next one starts after it.
   /// Returns a function that takes it back.
   Future<Future<void> Function()> complete() async {

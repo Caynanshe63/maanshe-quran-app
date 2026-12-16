@@ -19,6 +19,8 @@ Successor of the PWA https://maanshe-quran.netlify.app/ (repo `Caynanshe63/maans
 - Reading position (surah, ayah, page) is shared by both modes and restored on start.
 - Bookmarks (Mushaf: bookmark icon, Ayah mode: long-press).
 - Light / dark theme, saved.
+- Mushaf pages can be enlarged with two fingers; both modes have a full screen.
+- Daily plan with a streak, adhkar whose counts are kept for the day, and a tasbih counter.
 - 100% offline: the Quran text, font and search index ship inside the app.
 
 ## Quran text: source and verification
@@ -77,7 +79,7 @@ test/                         data, search, flow and rendering tests
 Requirements: Flutter 3.22+ (built with 3.50.3), Android SDK, JDK 17+.
 ```
 flutter pub get
-flutter test                      # 19 tests: data, search, flow, rendering (writes build/render/*.png)
+flutter test                      # 36 tests: data, search, flow, rendering (writes build/render/*.png)
 flutter run                       # phone/emulator
 flutter build apk --release       # build/app/outputs/flutter-apk/app-release.apk
 ```
@@ -113,6 +115,9 @@ Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Andro
 - `assets/adhkar/adhkar.json` is built by `tool/build_adhkar.py` from `data_source/hisn_almuslim/`
   (Hisn al-Muslim, hisnmuslim.com API). Its Hafs quotations are replaced by the As-Susi text of
   `quran.db`. Three vowel misprints of the source are corrected (`MISPRINTS`).
+
+- `lib/adhkar_progress.dart`: today's adhkar counts, one JSON value in `settings` (`adhkar_today`).
+  The tasbih counter uses `tasbih_count` and `tasbih_target`.
 
 ## Languages
 Somali (default) and English, interface only: `lib/l10n.dart`; download messages in `web/offline.js`.

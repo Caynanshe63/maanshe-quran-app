@@ -119,6 +119,12 @@ void main() {
     await tester.tap(find.text('Al-Fatihah'));
     await settle();
     await shot('ayah_fatiha');
+    final size = c.ayahFontSize;
+    await tester.runAsync(() => c.setAyahFontSize(64));
+    await settle();
+    await shot('ayah_largest');
+    await tester.runAsync(() => c.setAyahFontSize(size));
+    await settle();
 
     await tester.tap(find.byTooltip('Search'));
     await settle();

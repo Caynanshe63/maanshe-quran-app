@@ -1,0 +1,176 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maanshe_quran/adhkar_progress.dart';
+import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/l10n.dart';
+import 'package:maanshe_quran/main.dart';
+import 'package:maanshe_quran/screens/mushaf_screen.dart';
+import 'package:maanshe_quran/screens/tasbih_screen.dart';
+import 'package:maanshe_quran/wird.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Kept adhkar counts, the tasbih counter, finishing in a number of days,
+/// enlarging a page and full screen.
+void main() {
+  late AppController c;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final dir = await Directory.systemTemp.createTemp('maanshe_features');
+    await databaseFactory.setDatabasesPath(dir.path);
+    c = AppController();
+    await c.load();
+    await c.setLang(AppLang.en);
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  test('adhkar counts are kept for the day and start again the next', () async {
+    var now = DateTime(2026, 3, 28, 6);
+    final a = AdhkarProgress(now: () => now);
+    await a.load();
+    expect(a.left('morning', 76, 3), 3);
+    await a.count('morning', 76, 3);
+    expect(a.left('evening', 76, 3), 3); // the same dhikr, another group
+
+    final again = AdhkarProgress(now: () => now); // the app was closed
+    await again.load();
+    expect(again.left('morning', 76, 3), 2);
+    await again.count('morning', 76, 3);
+    await again.count('morning', 76, 3);
+    await again.count('morning', 76, 3); // already finished
+    expect(again.left('morning', 76, 3), 0);
+
+    now = DateTime(2026, 3, 29, 6);
+    expect(again.left('morning', 76, 3), 3);
+    await again.count('morning', 76, 3);
+    expect(again.left('morning', 76, 3), 2);
+    await again.restart('morning');
+    expect(again.left('morning', 76, 3), 3);
+  });
+
+  test('pages a day for finishing the Quran in 30, 60 and 90 days', () async {
+    for (final (days, pages) in [(30, 21), (60, 11), (90, 7)]) {
+      final all = await c.wird.daysToEnd(WirdUnit.page, 1, 1);
+      expect(all, 604);
+      expect((all / days).ceil(), pages);
+      expect(
+          await c.wird.daysToEnd(WirdUnit.page, pages, 1), lessThanOrEqualTo(days));
+    }
+    expect(await c.wird.daysToEnd(WirdUnit.juz, 1, 1), 30);
+    expect(await c.wird.daysToEnd(WirdUnit.hizb, 1, 1), 60);
+    expect(await c.wird.daysToEnd(WirdUnit.ayah, 10, 1), 622);
+    // counting the days agrees with the parts themselves
+    for (final (u, n) in [
+      (WirdUnit.page, 21),
+      (WirdUnit.hizb, 3),
+      (WirdUnit.juz, 2)
+    ]) {
+      var start = 1, parts = 0;
+      while (start <= 6217) {
+        start = await c.wird.endFor(u, n, start) + 1;
+        parts++;
+      }
+      expect(await c.wird.daysToEnd(u, n, 1), parts, reason: '$u');
+    }
+  });
+
+  testWidgets('tasbih counts, takes back and keeps the count', (tester) async {
+    Widget app() => L10n(
+        lang: AppLang.en, child: const MaterialApp(home: TasbihScreen()));
+    await tester.pumpWidget(app());
+    await settle(tester);
+    for (var i = 0; i < 34; i++) {
+      await tester.tap(find.bySemanticsLabel(RegExp('^Count')));
+      await tester.pump();
+      if (i == 32) expect(find.text('33'), findsNWidgets(2));
+    }
+    expect(find.text('Rounds: 1 · Total: 34'), findsOneWidget);
+    await tester.tap(find.text('One less'));
+    await settle(tester);
+    expect(find.text('Rounds: 1 · Total: 33'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text('Rounds: 1 · Total: 33'), findsOneWidget);
+
+    await tester.tap(find.text('Start again'));
+    await settle(tester);
+    expect(find.text('Rounds: 0 · Total: 0'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(find.text('Rounds: 1 · Total: 33'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('two fingers enlarge the page; swiping still turns it',
+      (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(L10n(
+        lang: AppLang.en,
+        child: MaterialApp(
+            theme: buildTheme(Brightness.light),
+            home: MushafScreen(controller: c, initialPage: 50))));
+    await settle(tester);
+
+    await tester.dragFrom(const Offset(100, 400), const Offset(250, 0));
+    await settle(tester);
+    expect(c.position.page, 51);
+    expect(find.text('Whole page'), findsNothing);
+
+    final one = await tester.startGesture(const Offset(170, 400), pointer: 7);
+    final two = await tester.startGesture(const Offset(220, 400), pointer: 8);
+    await tester.pump();
+    for (var i = 0; i < 6; i++) {
+      await one.moveBy(const Offset(-20, 0));
+      await two.moveBy(const Offset(20, 0));
+      await tester.pump();
+    }
+    await one.up();
+    await two.up();
+    await settle(tester);
+    expect(c.position.page, 51);
+    expect(find.text('Whole page'), findsOneWidget);
+
+    // one finger now moves over the page
+    await tester.dragFrom(const Offset(100, 400), const Offset(250, 0));
+    await settle(tester);
+    expect(c.position.page, 51);
+
+    await tester.tap(find.text('Whole page'));
+    await settle(tester);
+    expect(find.text('Whole page'), findsNothing);
+    await tester.dragFrom(const Offset(100, 400), const Offset(250, 0));
+    await settle(tester);
+    expect(c.position.page, 52);
+
+    // full screen and back
+    await tester.tap(find.byTooltip('Text size'));
+    await settle(tester);
+    await tester.tap(find.text('Full screen'));
+    await settle(tester);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byTooltip('Next page'), findsNothing);
+    await tester.tap(find.byTooltip('Leave full screen'));
+    await settle(tester);
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+    await settle(tester);
+  });
+}

@@ -80,8 +80,8 @@ class SettingsScreen extends StatelessWidget {
               Slider(
                 value: c.ayahFontSize,
                 min: 18,
-                max: 44,
-                divisions: 13,
+                max: AppController.maxAyahFontSize,
+                divisions: 23,
                 label: '${c.ayahFontSize.round()}',
                 onChanged: c.setAyahFontSize,
               ),

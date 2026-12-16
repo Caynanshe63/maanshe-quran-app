@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
@@ -37,6 +39,13 @@ class _MushafScreenState extends State<MushafScreen> {
   late int _page;
   Ayah? _first; // first ayah on the current page
   bool _bookmarked = false;
+  bool _full = false; // without the bars
+
+  // Enlarging the printed page with two fingers or the buttons.
+  final _view = TransformationController();
+  final _viewKey = GlobalKey();
+  double _scale = 1;
+  int _fingers = 0;
 
   AppController get c => widget.controller;
 
@@ -52,16 +61,54 @@ class _MushafScreenState extends State<MushafScreen> {
     _page = widget.initialPage.clamp(_min, _max);
     _pager = PageController(initialPage: _page - _min);
     _onPage(_page, initial: true);
+    _view.addListener(() {
+      final s = _view.value.getMaxScaleOnAxis();
+      if ((s - _scale).abs() > .005) setState(() => _scale = s);
+    });
+  }
+
+  bool get _enlarged => _scale > 1.01;
+
+  /// Enlarges around the middle of the screen; 1 shows the whole page.
+  void _zoomTo(double scale) {
+    final to = scale.clamp(1.0, _maxScale);
+    final size = _viewKey.currentContext?.size;
+    if (to <= 1.01 || size == null) {
+      _view.value = Matrix4.identity();
+      return;
+    }
+    final mid = size.center(Offset.zero);
+    final at = _view.toScene(mid);
+    double keep(double v, double length) => v.clamp(length * (1 - to), 0.0);
+    _view.value = Matrix4.identity()
+      ..translateByDouble(keep(mid.dx - at.dx * to, size.width),
+          keep(mid.dy - at.dy * to, size.height), 0, 1)
+      ..scaleByDouble(to, to, 1, 1);
+  }
+
+  void _setFull(bool on) {
+    setState(() => _full = on);
+    hidePhoneBars(on);
+  }
+
+  void _touch(int change) {
+    final before = _fingers;
+    _fingers = (_fingers + change).clamp(0, 10);
+    // Two fingers zoom: the pages must not be swiped meanwhile.
+    if ((before > 1) != (_fingers > 1)) setState(() {});
   }
 
   @override
   void dispose() {
     _pager.dispose();
+    _view.dispose();
+    if (_full) hidePhoneBars(false);
     super.dispose();
   }
 
   Future<void> _onPage(int page, {bool initial = false}) async {
     setState(() => _page = page);
+    if (!initial) _zoomTo(1);
     final first = await _quran.firstAyahOnPage(page);
     final marked =
         await AppDatabase.instance.isBookmarked(first.sura, first.aya);
@@ -82,6 +129,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
   void _goTo(int page) {
     final p = page.clamp(_min, _max);
+    _zoomTo(1);
     if ((p - _page).abs() <= 2) {
       _pager.animateToPage(p - _min,
           duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
@@ -119,13 +167,50 @@ class _MushafScreenState extends State<MushafScreen> {
     ].join('  ·  ');
   }
 
+  Widget _pages() => Listener(
+        onPointerDown: (_) => _touch(1),
+        onPointerUp: (_) => _touch(-1),
+        onPointerCancel: (_) => _touch(-1),
+        child: ListenableBuilder(
+          listenable: c,
+          builder: (context, _) {
+            // Larger text flows and scrolls instead.
+            final printed = c.pageZoom == 1;
+            if (!printed && _enlarged) {
+              scheduleMicrotask(() {
+                if (mounted) _zoomTo(1);
+              });
+            }
+            return InteractiveViewer(
+              key: _viewKey,
+              transformationController: _view,
+              maxScale: _maxScale,
+              minScale: 1,
+              panEnabled: _enlarged,
+              scaleEnabled: printed,
+              child: PageView.builder(
+                controller: _pager,
+                reverse: true, // right-to-left, like a printed mushaf
+                physics: _enlarged || (printed && _fingers > 1)
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
+                itemCount: _max - _min + 1,
+                onPageChanged: (i) => _onPage(_min + i),
+                itemBuilder: (context, i) =>
+                    _PageItem(controller: c, page: _min + i),
+              ),
+            );
+          },
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final surah = c.surah(_first?.sura ?? c.surahForPage(_page).number);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: _full ? null : AppBar(
         titleSpacing: 0,
         title: Text('${surah.nameEn} · ${surah.nameAr}',
             overflow: TextOverflow.ellipsis),
@@ -145,20 +230,33 @@ class _MushafScreenState extends State<MushafScreen> {
           IconButton(
             tooltip: context.t('Text size'),
             icon: const Icon(Icons.format_size),
-            onPressed: () => _showDisplay(context, c),
+            onPressed: () => _showDisplay(context, c,
+                zoomIn: () => _zoomTo(1.5), fullScreen: () => _setFull(true)),
           ),
         ],
       ),
       body: SafeArea(
-        child: PageView.builder(
-          controller: _pager,
-          reverse: true, // right-to-left, like a printed mushaf
-          itemCount: _max - _min + 1,
-          onPageChanged: (i) => _onPage(_min + i),
-          itemBuilder: (context, i) => _PageItem(controller: c, page: _min + i),
+        child: Stack(
+          children: [
+            Positioned.fill(child: _pages()),
+            if (_enlarged)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: _ZoomBar(scale: _scale, onZoom: _zoomTo),
+              ),
+            if (_full)
+              Positioned(
+                right: 4,
+                bottom: 4,
+                child: ExitFullScreenButton(onPressed: () => _setFull(false)),
+              ),
+          ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
+      // Finish stays within reach in full screen.
+      bottomNavigationBar: _full && !(widget.wird && _page == _max)
+          ? null
+          : SafeArea(
         top: false,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -203,8 +301,50 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 }
 
+const _maxScale = 4.0;
+
+/// Shown while the page is enlarged: smaller, whole page, larger.
+class _ZoomBar extends StatelessWidget {
+  const _ZoomBar({required this.scale, required this.onZoom});
+  final double scale;
+  final ValueChanged<double> onZoom;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: scheme.primaryContainer.withValues(alpha: .92),
+        shape: const StadiumBorder(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: context.t('Zoom out'),
+              onPressed: () => onZoom(scale - .5),
+              icon: const Icon(Icons.zoom_out),
+            ),
+            TextButton(
+              onPressed: () => onZoom(1),
+              child: Text(context.t('Whole page')),
+            ),
+            IconButton(
+              tooltip: context.t('Zoom in'),
+              onPressed:
+                  scale < _maxScale - .01 ? () => onZoom(scale + .5) : null,
+              icon: const Icon(Icons.zoom_in),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Text size and dark mode; the page behind stays visible and follows.
-Future<void> _showDisplay(BuildContext context, AppController c) =>
+Future<void> _showDisplay(BuildContext context, AppController c,
+        {required VoidCallback zoomIn, required VoidCallback fullScreen}) =>
     showModalBottomSheet<void>(
       context: context,
       barrierColor: Colors.transparent,
@@ -215,6 +355,27 @@ Future<void> _showDisplay(BuildContext context, AppController c) =>
           mainAxisSize: MainAxisSize.min,
           children: [
             PageZoomRow(controller: c),
+            ListenableBuilder(
+              listenable: c,
+              builder: (context, _) => c.pageZoom > 1
+                  ? const SizedBox.shrink()
+                  : ListTile(
+                      leading: const Icon(Icons.zoom_in),
+                      title: Text(context.t('Zoom in')),
+                      onTap: () {
+                        Navigator.pop(context);
+                        zoomIn();
+                      },
+                    ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.fullscreen),
+              title: Text(context.t('Full screen')),
+              onTap: () {
+                Navigator.pop(context);
+                fullScreen();
+              },
+            ),
             ValueListenableBuilder<bool>(
               valueListenable: c.dark,
               builder: (context, dark, _) => SwitchListTile(

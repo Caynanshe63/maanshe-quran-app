@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../adhkar_progress.dart';
 import '../data/arabic.dart';
 import '../main.dart' show quranFont;
 import '../l10n.dart';
+import 'tasbih_screen.dart';
 
 /// Adhkar from Hisn al-Muslim (assets/adhkar/adhkar.json, built by
 /// tool/build_adhkar.py; its Quran passages are the As-Susi text).
@@ -22,13 +24,18 @@ class AdhkarGroup {
   final String en;
   final String ar;
   final List<Dhikr> items;
+
+  int left(Dhikr d) => AdhkarProgress.instance.left(id, d.id, d.repeat);
+  int get finished => items.where((d) => left(d) == 0).length;
+  bool get isDone => finished == items.length;
 }
 
 enum DhikrPart { text, note, quran }
 
 class Dhikr {
   Dhikr.fromJson(Map<String, dynamic> j)
-      : repeat = j['repeat'] as int,
+      : id = j['id'] as int,
+        repeat = j['repeat'] as int,
         title = j['title'] as String,
         parts = [
           for (final p in j['parts'] as List)
@@ -42,6 +49,7 @@ class Dhikr {
                 e.value as String
               ),
         ];
+  final int id;
   final int repeat;
 
   /// Chapter name, only where a group joins several chapters.
@@ -85,7 +93,16 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   final _groups = loadAdhkar();
 
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
+    AdhkarProgress.instance.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: AdhkarProgress.instance, builder: (context, _) => _page(context));
+
+  Widget _page(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Adhkar'))),
@@ -94,8 +111,16 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
         builder: (context, snap) {
           final groups = snap.data;
           if (groups == null) return const SizedBox.shrink();
-          void open(AdhkarGroup g) => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => DhikrListScreen(group: g)));
+          void open(AdhkarGroup g) {
+            // Morning and evening are said once a day and stay finished; the
+            // others (after the prayer, …) begin again when opened again.
+            if (g.isDone && g.id != 'morning' && g.id != 'evening') {
+              AdhkarProgress.instance.restart(g.id);
+            }
+            Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => DhikrListScreen(group: g)));
+          }
+
           Widget big(AdhkarGroup g) => Expanded(
                 child: Material(
                   color: scheme.primaryContainer,
@@ -108,7 +133,18 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(_icons[g.id], color: scheme.primary, size: 32),
+                          Row(children: [
+                            Icon(_icons[g.id],
+                                color: scheme.primary, size: 32),
+                            const Spacer(),
+                            if (g.isDone)
+                              Icon(Icons.check_circle, color: scheme.primary)
+                            else if (g.finished > 0)
+                              Text('${g.finished} / ${g.items.length}',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.primary)),
+                          ]),
                           const SizedBox(height: 12),
                           Text(context.lang.adhkarGroup(g.id, g.en),
                               style: const TextStyle(
@@ -133,6 +169,16 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 big(groups[1]),
               ]),
               const SizedBox(height: 8),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: Icon(Icons.touch_app_outlined, color: scheme.primary),
+                title: Text(context.t('Tasbih'),
+                    style: const TextStyle(fontWeight: FontWeight.w500)),
+                trailing: Icon(Icons.chevron_right, color: scheme.primary),
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TasbihScreen())),
+              ),
+              Divider(height: 1, color: scheme.outlineVariant),
               for (final g in groups.skip(2)) ...[
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -155,31 +201,22 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 }
 
 /// One group; tapping a card counts its repetitions.
-class DhikrListScreen extends StatefulWidget {
+class DhikrListScreen extends StatelessWidget {
   const DhikrListScreen({super.key, required this.group});
   final AdhkarGroup group;
 
   @override
-  State<DhikrListScreen> createState() => _DhikrListScreenState();
-}
-
-class _DhikrListScreenState extends State<DhikrListScreen> {
-  late List<int> _left = _full();
-
-  List<int> _full() => [for (final d in widget.group.items) d.repeat];
-
-  @override
   Widget build(BuildContext context) {
-    final items = widget.group.items;
+    final items = group.items;
+    final progress = AdhkarProgress.instance;
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.lang
-            .adhkarGroup(widget.group.id, widget.group.en)),
+        title: Text(context.lang.adhkarGroup(group.id, group.en)),
         actions: [
           IconButton(
             tooltip: context.t('Start again'),
             icon: const Icon(Icons.refresh),
-            onPressed: () => setState(() => _left = _full()),
+            onPressed: () => progress.restart(group.id),
           ),
         ],
       ),
@@ -188,13 +225,19 @@ class _DhikrListScreenState extends State<DhikrListScreen> {
             16, 16, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (context, i) => _DhikrCard(
-          dhikr: items[i],
-          left: _left[i],
-          onTap: () {
-            if (_left[i] == 0) return;
-            HapticFeedback.selectionClick();
-            setState(() => _left[i]--);
+        itemBuilder: (context, i) => ListenableBuilder(
+          listenable: progress,
+          builder: (context, _) {
+            final d = items[i], left = group.left(d);
+            return _DhikrCard(
+              dhikr: d,
+              left: left,
+              onTap: () {
+                if (left == 0) return;
+                HapticFeedback.selectionClick();
+                progress.count(group.id, d.id, d.repeat);
+              },
+            );
           },
         ),
       ),
