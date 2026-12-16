@@ -37,17 +37,12 @@ final _waslDotted = RegExp('ا[َُِ][۪۬۟]');
 final _waslInner = RegExp(
     'َاَ|ِا(?:ِ|(?=[ء-ي]))');
 
-// The font draws a word of prostration with its line above as one glyph,
-// which exists only for the original spelling.
-final _sajdaWord = RegExp('[^ ]*ۤ[^ ]*');
-
 /// Quran text as shown on the screen: the alif of wasl is drawn as in the
 /// printed As-Susi PDF (alif with a small sad) instead of with strokes and
-/// dots. Nothing else is touched, and quran.db keeps the original text.
+/// dots, and the line over the words of prostration is left out (the sign of
+/// prostration stays). Nothing else is touched, and quran.db keeps the original text.
 /// Checked page by page against data_source/as-susi.pdf.
-String showWasl(String quran) => quran.splitMapJoin(
-      _sajdaWord,
-      onNonMatch: (s) => s
-          .replaceAll(_waslDotted, 'ٱ')
-          .replaceAllMapped(_waslInner, (m) => '${m[0]![0]}ٱ'),
-    );
+String showWasl(String quran) => quran
+    .replaceAll('ۤ', '')
+    .replaceAll(_waslDotted, 'ٱ')
+    .replaceAllMapped(_waslInner, (m) => '${m[0]![0]}ٱ');

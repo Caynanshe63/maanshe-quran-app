@@ -67,11 +67,10 @@ void main() {
       // every other letter and mark is still there, in its place
       String rest(String s) =>
           s.replaceAll(RegExp('[اٱ][َ-ِ۪۬۟]*'), '|');
-      expect(rest(shown), rest(text));
+      expect(rest(shown), rest(text.replaceAll('\u06E4', '')));
     }
-    // 13484 places were checked against the PDF; 5 sajda words keep the
-    // original form
-    expect(n, 13479);
+    // the places checked against the PDF
+    expect(n, 13484);
     expect(showWasl('بِّالۡ'),
         'بِّٱلۡ');
     // an eased hamza (dot before the vowel) is no wasl

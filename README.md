@@ -119,4 +119,5 @@ Somali (default) and English, interface only: `lib/l10n.dart`; download messages
 The Quran and the adhkar text are never translated.
 
 The alif of wasl is shown as ٱ, like in the As-Susi PDF (`showWasl` in `lib/data/arabic.dart`); `quran.db`
-keeps the original KFGQPC spelling. Five words with the prostration line keep the KFGQPC form on screen too.
+keeps the original KFGQPC spelling. The line over the words of prostration is
+not shown either (the PDF has only ۩). The dot of an eased hamza stays: it is part of the reading and is in the PDF.
