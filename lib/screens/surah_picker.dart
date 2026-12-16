@@ -32,12 +32,10 @@ class SurahList extends StatefulWidget {
     required this.surahs,
     required this.onPick,
     this.scrollController,
-    this.header,
   });
   final List<Surah> surahs;
   final ValueChanged<Surah> onPick;
   final ScrollController? scrollController;
-  final Widget? header;
 
   @override
   State<SurahList> createState() => _SurahListState();
@@ -75,7 +73,6 @@ class _SurahListState extends State<SurahList> {
     return CustomScrollView(
       controller: widget.scrollController,
       slivers: [
-        if (widget.header != null) SliverToBoxAdapter(child: widget.header),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

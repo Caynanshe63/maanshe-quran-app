@@ -12,6 +12,7 @@ Parts of an item: {"t": dhikr text} {"n": instruction / note} {"q": Quran text}
 import json
 import re
 import sqlite3
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,9 +37,14 @@ GROUPS = [
     ("sick", "Visiting the sick", "عيادة المريض", [49], set()),
 ]
 # The text itself says "seven times" while the REPEAT field says 1.
-REPEAT = {83: 7, 148: 7}
+# 254, 255 and 258 are narrations about saying something many times.
+REPEAT = {83: 7, 148: 7, 119: 3, 130: 3, 254: 1, 255: 1, 258: 1}
 # Vowel misprints in the source file (wrong mark on one letter).
 MISPRINTS = {"بِفَضْلِكِ": "بِفَضْلِكَ", "لاِ يَمُوتُ": "لاَ يَمُوتُ", "نَبَيِّنَا": "نَبِيِّنَا"}
+
+
+def bare(word):
+    return re.sub(r"[^ء-ي]", "", word)
 
 
 def ayat(sura, first, last=None):
@@ -60,6 +66,17 @@ count = {s: n for s, n in db.execute("SELECT number, ayah_count FROM surahs")}
 BASMALA = db.execute("SELECT value FROM meta WHERE key='basmala'").fetchone()[0]
 KURSI = ayat(2, find(2, "الحي القيوم"))
 QULS = [ayat(s, 1, count[s]) for s in (112, 113, 114)]
+
+
+def piece(sura, words, start, stop=None):
+    """Part of an ayah: from a word on, up to a stop sign."""
+    text = ayat(sura, find(sura, words))
+    ws = text.split(" ")
+    first = next(i for i, w in enumerate(ws) if bare(w) == bare(start))
+    text = " ".join(ws[first:]).lstrip("۞\xa0")
+    return text[:text.index(stop)] if stop else text
+
+
 zukhruf = find(43, "سخر لنا")
 ride = ayat(43, zukhruf)
 ride = ride[ride.index("سُبۡحَٰنَ"):] + " " + ayat(43, zukhruf + 1)
@@ -73,6 +90,10 @@ QURAN = {
     101: [ayat(2, count[2] - 1, count[2])],
     4: [ayat(3, find(3, "ان في خلق السموات"), count[3])],
     206: [ride], 207: [ride],
+    50: [piece(23, "احسن الخلقين", "فَتَبَارَكَ")],
+    135: [ayat(57, find(57, "هو الاول"))],
+    235: [piece(2, "وفي الاخره حسنه", "رَبَّنَا")],
+    236: [piece(2, "ان الصفا", "إِنَّ", "\u06d6")],
     110: [ayat(32, 1).split(" ")[0].split(" ")[0]],
 }
 
@@ -81,6 +102,12 @@ def parts(item):
     text = " ".join(item["ARABIC_TEXT"].replace("ـ", "").split())
     for wrong, right in MISPRINTS.items():
         text = text.replace(wrong, right)
+    # Loose brackets around these two in the source.
+    if item["ID"] == 5:
+        text = text.replace("((الْحَمْدُ", "الْحَمْدُ").replace("قُوَّة...))", "قُوَّة...")
+        text = f"(({text.strip(' .()') if text.startswith('(') else text}))"
+    if item["ID"] == 114:
+        text = "((" + re.sub(r"\(\(|\)\)(?= - )|\)\)(?= ?\])|[\[\]]", "", re.sub(r"(ثلاثاً|اتٍ)\)\)", r"\1)", text)).replace(" (يَ", " يَ").strip() + "))"
     quran = []
 
     def keep(s):
@@ -107,6 +134,8 @@ def parts(item):
                 out.append({"q": quran[int(sub)]})
                 continue
             sub = sub.strip(" .,،")
+            if kind == "n" and len(split) > 1:
+                sub = sub.replace("))", "").strip(" -؟")
             if re.search(r"\w", sub):
                 # the takbir before the travel dua is recited, not a note
                 out.append({"t" if sub.startswith("اللَّهُ أَكْبَرُ") else kind: sub})
@@ -147,10 +176,6 @@ DAILY_QURAN = [
 DAILY_HISN = [79, 88, 121, 94, 136, 84, 123, 98, 139, 120, 95, 125, 82, 122, 14]
 
 
-def bare(word):
-    return re.sub(r"[^ء-ي]", "", word)
-
-
 def daily_quran(sura, words, start, n):
     aya = find(sura, words)
     text = ayat(sura, aya, aya + n - 1)
@@ -172,3 +197,21 @@ while quran or hisn:
 assert len(daily) % 7
 (out.parent / "daily.json").write_text(json.dumps(daily, ensure_ascii=False, indent=1), "utf-8", newline="\n")
 print(len(daily), "daily duas")
+
+# --- The whole book, chapter by chapter (assets/adhkar/hisn.json) ---
+# Misprints in the chapter names of the source.
+TITLES = {"الآذان": "الأذان", "ُلبْس": "لبس", "أو ُ غلب": "أو غلب", "مترلا": "منزلا"}
+index, = json.loads((SRC / "index.json").read_text("utf-8-sig")).values()
+book = []
+for n in sorted(c["ID"] for c in index):
+    (title, rows), = json.loads((SRC / f"{n}.json").read_text("utf-8-sig")).items()
+    title = " ".join(unicodedata.normalize("NFKC", title).split())
+    for wrong, right in TITLES.items():
+        title = title.replace(wrong, right)
+    book.append({"id": f"hisn_{n}", "en": title, "ar": title, "items": [
+        {"id": r["ID"], "repeat": REPEAT.get(r["ID"], r["REPEAT"]), "title": "", "parts": parts(r)}
+        for r in rows]})
+assert [b["id"] for b in book] == [f"hisn_{n}" for n in range(1, 133)]
+assert all(i["parts"] for b in book for i in b["items"])
+(out.parent / "hisn.json").write_text(json.dumps(book, ensure_ascii=False, indent=1), "utf-8", newline="\n")
+print(len(book), "chapters,", sum(len(b["items"]) for b in book), "items")

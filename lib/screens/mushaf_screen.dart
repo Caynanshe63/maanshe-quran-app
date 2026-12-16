@@ -226,7 +226,6 @@ class _MushafScreenState extends State<MushafScreen> {
             icon: Icon(_bookmarked ? Icons.bookmark : Icons.bookmark_border),
             onPressed: _toggleBookmark,
           ),
-          ModeToggleButton(controller: c, wird: widget.wird),
           IconButton(
             tooltip: context.t('Text size'),
             icon: const Icon(Icons.format_size),
@@ -348,6 +347,7 @@ Future<void> _showDisplay(BuildContext context, AppController c,
     showModalBottomSheet<void>(
       context: context,
       barrierColor: Colors.transparent,
+      isScrollControlled: true,
       showDragHandle: true,
       elevation: 12,
       builder: (context) => SafeArea(
@@ -355,6 +355,9 @@ Future<void> _showDisplay(BuildContext context, AppController c,
           mainAxisSize: MainAxisSize.min,
           children: [
             PageZoomRow(controller: c),
+            const SizedBox(height: 4),
+            InkRow(controller: c),
+            const SizedBox(height: 4),
             ListenableBuilder(
               listenable: c,
               builder: (context, _) => c.pageZoom > 1
@@ -407,7 +410,7 @@ class _PageItem extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         return Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
           child: Column(
             children: [
               Expanded(

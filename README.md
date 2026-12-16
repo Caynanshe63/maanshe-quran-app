@@ -5,7 +5,7 @@ rendered as real Arabic text (no PDF or page images).
 Successor of the PWA https://maanshe-quran.netlify.app/ (repo `Caynanshe63/maanshe-quran`).
 
 ## Features
-- **Two reading modes**, switchable at any time (the choice is saved):
+- **Two reading modes**, chosen in the settings:
   - **Mushaf**: 604 pages × 15 lines (8 on the two opening pages), justified like a
     printed mushaf, surah title frames and basmala. Right-to-left page swipe, next/previous
     buttons, go to page, surah + juz + page shown.
@@ -79,7 +79,7 @@ test/                         data, search, flow and rendering tests
 Requirements: Flutter 3.22+ (built with 3.50.3), Android SDK, JDK 17+.
 ```
 flutter pub get
-flutter test                      # 36 tests: data, search, flow, rendering (writes build/render/*.png)
+flutter test                      # 40 tests: data, search, flow, rendering (writes build/render/*.png)
 flutter run                       # phone/emulator
 flutter build apk --release       # build/app/outputs/flutter-apk/app-release.apk
 ```
@@ -118,6 +118,11 @@ Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Andro
 
 - `lib/adhkar_progress.dart`: today's adhkar counts, one JSON value in `settings` (`adhkar_today`).
   The tasbih counter uses `tasbih_count` and `tasbih_target`.
+
+- `assets/adhkar/hisn.json`: the whole of Hisn al-Muslim (132 chapters, 267 texts), same script and rules.
+  Adhkar are shown one at a time (`DhikrReader`), with a celebration after the last.
+- `lib/widgets/quran_ink.dart`: the Quran font has one weight, so thicker letters are drawn by repeating
+  the letter slightly shifted (setting `ink`). Adhkar are drawn with the sukun and lam-alif of the Quran text.
 
 ## Languages
 Somali (default) and English, interface only: `lib/l10n.dart`; download messages in `web/offline.js`.

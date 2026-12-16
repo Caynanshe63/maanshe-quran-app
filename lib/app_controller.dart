@@ -7,6 +7,7 @@ import 'db/app_database.dart';
 import 'l10n.dart';
 import 'models/surah.dart';
 import 'platform/startup_language.dart';
+import 'widgets/quran_ink.dart';
 import 'wird.dart';
 
 enum ReadingMode { mushaf, ayah }
@@ -35,6 +36,9 @@ class AppController extends ChangeNotifier {
   /// Interface language; Somali until the user chooses.
   final ValueNotifier<AppLang> lang = ValueNotifier(AppLang.so);
 
+  /// Thickness of the Quran letters.
+  final ValueNotifier<InkWeight> ink = ValueNotifier(InkWeight.bold);
+
   List<Surah> surahs = const [];
   String basmala = '';
   ReadingMode mode = ReadingMode.mushaf;
@@ -55,6 +59,7 @@ class AppController extends ChangeNotifier {
     final s = await _db.allSettings();
     dark.value = s['dark_mode'] == '1';
     lang.value = AppLang.parse(s['lang']);
+    ink.value = InkWeight.parse(s['ink']);
     mode = s['reading_mode'] == 'ayah' ? ReadingMode.ayah : ReadingMode.mushaf;
     ayahFontSize = double.tryParse(s['ayah_font_size'] ?? '') ?? 26;
     pageZoom = (double.tryParse(s['page_zoom'] ?? '') ?? 1)
@@ -102,6 +107,11 @@ class AppController extends ChangeNotifier {
     await _db.setSettings({'lang': l.name});
   }
 
+  Future<void> setInk(InkWeight w) async {
+    ink.value = w;
+    await _db.setSettings({'ink': w.name});
+  }
+
   Future<void> toggleDark() async {
     dark.value = !dark.value;
     notifyListeners();
@@ -126,6 +136,7 @@ class AppController extends ChangeNotifier {
     _saveTimer?.cancel();
     dark.dispose();
     lang.dispose();
+    ink.dispose();
     wird.dispose();
     super.dispose();
   }

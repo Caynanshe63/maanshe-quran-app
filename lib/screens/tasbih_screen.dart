@@ -3,8 +3,35 @@ import 'package:flutter/services.dart';
 
 import '../db/app_database.dart';
 import '../l10n.dart';
+import '../widgets/quran_ink.dart';
+import 'adhkar_screen.dart';
 
-/// A counter for any dhikr. The count stays when the app is closed.
+/// The short adhkar of the counter, cut from Hisn al-Muslim (adhkar.json) by
+/// the number of the dhikr there.
+List<String> tasbihWords(List<AdhkarGroup> adhkar) {
+  final all = {
+    for (final g in adhkar)
+      for (final d in g.items) d.id: d.parts.first.$2,
+  };
+  String cut(int id, int comma, {bool and = false}) {
+    final s = all[id]!.split('،')[comma].split('(').first.trim();
+    return and ? s.substring(2) : s; // the letter and its vowel
+  }
+
+  return [
+    cut(69, 0), // subhanallah
+    cut(69, 1, and: true), // alhamdulillah, without the "and" before it
+    cut(69, 2, and: true), // Allahu akbar
+    cut(93, 0), // la ilaha illallah
+    all[91]!, // subhanallahi wa bihamdih
+    all[96]!, // astaghfirullah
+    all[98]!, // blessings on the Prophet
+    all[92]!, // la ilaha illallah wahdah …
+  ];
+}
+
+/// A counter that shows the dhikr being said. The count stays when the app is
+/// closed.
 class TasbihScreen extends StatefulWidget {
   const TasbihScreen({super.key});
 
@@ -16,25 +43,36 @@ class _TasbihScreenState extends State<TasbihScreen> {
   final _db = AppDatabase.instance;
   int? _count; // null while loading
   int _target = 33; // 0: no target
+  int _which = 0;
+  List<String> _adhkar = const [];
 
   @override
   void initState() {
     super.initState();
-    _db.allSettings().then((s) {
+    Future.wait([_db.allSettings(), loadAdhkar().then(tasbihWords)]).then((r) {
       if (!mounted) return;
+      final s = r[0] as Map<String, String>;
       setState(() {
+        _adhkar = r[1] as List<String>;
+        _which = (int.tryParse(s['tasbih_dhikr'] ?? '') ?? 0)
+            .clamp(0, _adhkar.length - 1);
         _count = int.tryParse(s['tasbih_count'] ?? '') ?? 0;
         _target = int.tryParse(s['tasbih_target'] ?? '') ?? 33;
       });
     });
   }
 
-  void _set(int count, {int? target}) {
+  void _set(int count, {int? target, int? which}) {
     setState(() {
+      _which = which ?? _which;
       _count = count;
       _target = target ?? _target;
     });
-    _db.setSettings({'tasbih_count': '$_count', 'tasbih_target': '$_target'});
+    _db.setSettings({
+      'tasbih_count': '$_count',
+      'tasbih_target': '$_target',
+      'tasbih_dhikr': '$_which',
+    });
   }
 
   void _tap() {
@@ -47,9 +85,9 @@ class _TasbihScreenState extends State<TasbihScreen> {
     _set(n);
   }
 
-  void _restart({int? target}) {
-    final before = (_count!, _target);
-    _set(0, target: target);
+  void _restart({int? target, int? which}) {
+    final before = (_count!, _target, _which);
+    _set(0, target: target, which: which);
     if (before.$1 == 0) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -60,7 +98,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
         action: SnackBarAction(
           label: context.t('Undo'),
           onPressed: () {
-            if (mounted) _set(before.$1, target: before.$2);
+            if (mounted) _set(before.$1, target: before.$2, which: before.$3);
           },
         ),
       ));
@@ -96,6 +134,45 @@ class _TasbihScreenState extends State<TasbihScreen> {
                 ],
                 selected: {_target},
                 onSelectionChanged: (v) => _restart(target: v.first),
+              ),
+              const SizedBox(height: 10),
+              // What is being said, with the one before and after it.
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: context.t('Previous dhikr'),
+                    onPressed:
+                        _which > 0 ? () => _restart(which: _which - 1) : null,
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: SizedBox(
+                      height: 150,
+                      child: Center(
+                        child: SingleChildScrollView(
+                          child: Text.rich(
+                            dhikrSpan(
+                                _adhkar[_which],
+                                quranStyle(context,
+                                    size: _adhkar[_which].length < 60 ? 36 : 25,
+                                    height: 1.7,
+                                    color: scheme.onSurface)),
+                            key: const Key('tasbih'),
+                            textAlign: TextAlign.center,
+                            textDirection: TextDirection.rtl,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: context.t('Next dhikr'),
+                    onPressed: _which < _adhkar.length - 1
+                        ? () => _restart(which: _which + 1)
+                        : null,
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
               ),
               Expanded(
                 child: Center(

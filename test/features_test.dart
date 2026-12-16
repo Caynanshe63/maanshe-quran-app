@@ -1,15 +1,25 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/adhkar_progress.dart';
 import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/data/quran_repository.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
+import 'package:maanshe_quran/screens/adhkar_screen.dart';
 import 'package:maanshe_quran/screens/mushaf_screen.dart';
 import 'package:maanshe_quran/screens/tasbih_screen.dart';
+import 'package:maanshe_quran/widgets/quran_ink.dart';
 import 'package:maanshe_quran/wird.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+List<AdhkarGroup> _read(String file) => [
+      for (final g in jsonDecode(
+          File('assets/adhkar/$file.json').readAsStringSync()) as List)
+        AdhkarGroup.fromJson(g as Map<String, dynamic>),
+    ];
 
 /// Kept adhkar counts, the tasbih counter, finishing in a number of days,
 /// enlarging a page and full screen.
@@ -112,6 +122,73 @@ void main() {
     await settle(tester);
     expect(find.text('Rounds: 1 · Total: 33'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('adhkar come one by one, with a celebration after the last',
+      (tester) async {
+    final group = _read('adhkar').firstWhere((g) => g.id == 'sleep');
+    await tester.pumpWidget(L10n(
+        lang: AppLang.en, child: MaterialApp(home: DhikrReader(group: group))));
+    await settle(tester);
+    final count = find.byKey(const Key('count'));
+    for (var i = 0; i < group.items.length; i++) {
+      expect(find.text('${i + 1} / ${group.items.length}'), findsOneWidget);
+      for (var k = 0; k < group.items[i].repeat; k++) {
+        expect(find.text('Congratulations!'), findsNothing);
+        await tester.tap(count);
+        await tester.pump();
+      }
+      await settle(tester);
+    }
+    expect(find.text('Congratulations!'), findsOneWidget);
+    expect(find.textContaining('Streak'), findsNothing);
+    await tester.tap(find.text('Start again'));
+    await settle(tester);
+    expect(find.text('1 / ${group.items.length}'), findsOneWidget);
+    expect(group.finished, 0);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('the words of the tasbih are cut from Hisn al-Muslim', () {
+    final words = tasbihWords(_read('adhkar'));
+    final source = File('assets/adhkar/adhkar.json').readAsStringSync();
+    expect(words.length, 8);
+    for (final w in words) {
+      expect(source, contains(w));
+    }
+    expect(words[1].startsWith('ال'), isTrue);
+    expect(words[2].startsWith('الل'), isTrue);
+  });
+
+  test('Hisn al-Muslim is complete and quotes the As-Susi text', () async {
+    final book = _read('hisn');
+    expect(book.length, 132);
+    expect([for (final g in book) for (final d in g.items) d.id]..sort(),
+        List.generate(267, (i) => i + 1));
+    final db = await QuranRepository.instance.db;
+    final quran = (await db.query('ayahs', orderBy: 'id'))
+        .map((r) => r['text'])
+        .join(' ');
+    final basmala = await QuranRepository.instance.meta('basmala');
+    for (final g in book) {
+      for (final d in g.items) {
+        for (final (kind, text) in d.parts) {
+          expect(text.contains(RegExp('[﴿﴾]')), isFalse);
+          if (kind != DhikrPart.quran || text == basmala) continue;
+          expect(quran, contains(text), reason: '${d.id}');
+        }
+      }
+    }
+  });
+
+  test('adhkar are only drawn differently', () {
+    String bare(String s) => s.replaceAll(RegExp('[\u064B-\u0652\u06E1]'), '');
+    const s = 'لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ، أَنْتَ (ثلاثاً)';
+    expect(bare(likeQuran(s)), bare(s));
+    expect(likeQuran(s), startsWith('لَا '));
+    expect(dhikrSpan(s, const TextStyle(fontSize: 20)).toPlainText(),
+        likeQuran(s));
   });
 
   testWidgets('two fingers enlarge the page; swiping still turns it',

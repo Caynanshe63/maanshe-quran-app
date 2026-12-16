@@ -106,15 +106,42 @@ void main() {
     await settle();
     await tester.tap(find.text('Morning'));
     await settle();
-    await tester.tap(find.text('Once').first);
+    await tester.tap(find.byKey(const Key('count')));
     await settle();
     await shot('morning');
     await tester.pageBack();
     await settle();
+    await tester.tap(find.text('Tasbih').hitTestable());
+    await settle();
+    await shot('tasbih');
+    await tester.pageBack();
+    await settle();
+    await tester.tap(find.text('The whole book, 132 chapters'));
+    await settle();
+    await shot('hisn');
+    await tester.enterText(find.byType(TextField), 'المطر');
+    await settle();
+    expect(find.text('الدعاء إذا نزل المطر'), findsOneWidget);
+    await tester.tap(find.text('الدعاء إذا نزل المطر'));
+    await settle();
+    await shot('hisn_rain');
+    await tester.pageBack();
+    await settle();
+    await tester.pageBack();
+    await settle();
+    await tester.tap(find.text('Waking up').hitTestable());
+    await settle();
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byKey(const Key('count')));
+      await settle();
+    }
+    await shot('adhkar_done');
+    await tester.tap(find.text('Finish'));
+    await settle();
     await tester.tap(find.text('Quran').last);
     await settle();
 
-    await tester.tap(find.text('Reading mode').hitTestable());
+    await tester.runAsync(() => c.setMode(ReadingMode.ayah));
     await settle();
     await tester.tap(find.text('Al-Fatihah'));
     await settle();
@@ -135,7 +162,10 @@ void main() {
 
     await tester.pageBack();
     await settle();
-    await tester.tap(find.byTooltip('Mushaf'));
+    await tester.pageBack();
+    await settle();
+    await tester.runAsync(() => c.setMode(ReadingMode.mushaf));
+    await tester.tap(find.text('Al-Fatihah'));
     await settle();
     await shot('mushaf_p1');
 

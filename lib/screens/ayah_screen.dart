@@ -10,6 +10,7 @@ import '../db/app_database.dart';
 import '../main.dart' show quranFont;
 import '../models/surah.dart';
 import '../widgets/finish_wird.dart';
+import '../widgets/quran_ink.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import 'surah_picker.dart';
@@ -166,7 +167,6 @@ class _AyahScreenState extends State<AyahScreen> {
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
           ),
-          ModeToggleButton(controller: c, wird: widget.wird),
           PopupMenuButton<String>(
             onSelected: (v) {
               switch (v) {
@@ -174,6 +174,17 @@ class _AyahScreenState extends State<AyahScreen> {
                   c.setAyahFontSize(c.ayahFontSize + 2);
                 case 'smaller':
                   c.setAyahFontSize(c.ayahFontSize - 2);
+                case 'ink':
+                  showModalBottomSheet<void>(
+                    context: context,
+                    barrierColor: Colors.transparent,
+                    showDragHandle: true,
+                    elevation: 12,
+                    builder: (_) => SafeArea(
+                        child: Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: InkRow(controller: c))),
+                  );
                 case 'full':
                   _setFull(true);
                 case 'dark':
@@ -197,6 +208,7 @@ class _AyahScreenState extends State<AyahScreen> {
               PopupMenuItem(value: 'aya', child: Text(context.t('Go to ayah'))),
               PopupMenuItem(value: 'bigger', child: Text(context.t('Larger text  A+'))),
               PopupMenuItem(value: 'smaller', child: Text(context.t('Smaller text  A−'))),
+              PopupMenuItem(value: 'ink', child: Text(context.t('Letter thickness'))),
               PopupMenuItem(value: 'full', child: Text(context.t('Full screen'))),
               PopupMenuItem(value: 'dark', child: Text(context.t('Light / dark'))),
             ],
@@ -297,7 +309,8 @@ class _SurahHeader extends StatelessWidget {
               padding: const EdgeInsets.only(top: 14),
               child: Text(showWasl(basmala),
                   textDirection: TextDirection.rtl,
-                  style: const TextStyle(fontFamily: quranFont, fontSize: 28)),
+                  style: quranStyle(context,
+                      size: 28, color: scheme.onSurface)),
             ),
         ],
       ),
@@ -366,10 +379,10 @@ class _AyahTile extends StatelessWidget {
                 // Few words fit a line of very large text: stretching them
                 // would leave wide gaps.
                 textAlign: fontSize > 44 ? TextAlign.start : TextAlign.justify,
-                style: TextStyle(
-                    fontFamily: quranFont,
+                style: quranStyle(context,
                     // The widest word is 5 times the size and must not break.
-                    fontSize: min(fontSize, max(18, box.maxWidth / 5.05)),
+                    size: min(fontSize, max(18, box.maxWidth / 5.05)),
+                    color: scheme.onSurface,
                     height: 1.9),
               ),
             ),

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../app_controller.dart';
 import '../data/quran_repository.dart';
+import '../widgets/quran_ink.dart';
 import 'ayah_screen.dart';
 import 'mushaf_screen.dart';
 import '../l10n.dart';
@@ -33,33 +34,6 @@ Future<void> openReader(
     await Navigator.of(context).pushReplacement(route);
   } else {
     await Navigator.of(context).push(route);
-  }
-}
-
-/// Switches mode and reopens the reader at the current position.
-Future<void> switchMode(BuildContext context, AppController c,
-    {bool wird = false}) async {
-  await c.setMode(
-      c.mode == ReadingMode.mushaf ? ReadingMode.ayah : ReadingMode.mushaf);
-  if (!context.mounted) return;
-  await openReader(context, c,
-      sura: c.position.sura, aya: c.position.aya, replace: true, wird: wird);
-}
-
-class ModeToggleButton extends StatelessWidget {
-  const ModeToggleButton(
-      {super.key, required this.controller, this.wird = false});
-  final AppController controller;
-  final bool wird;
-
-  @override
-  Widget build(BuildContext context) {
-    final mushaf = controller.mode == ReadingMode.mushaf;
-    return IconButton(
-      tooltip: context.t(mushaf ? 'Ayah by Ayah' : 'Mushaf'),
-      icon: Icon(mushaf ? Icons.view_agenda_outlined : Icons.auto_stories_outlined),
-      onPressed: () => switchMode(context, controller, wird: wird),
-    );
   }
 }
 
@@ -132,6 +106,44 @@ class PageZoomRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Normal, thick or very thick Quran letters.
+class InkRow extends StatelessWidget {
+  const InkRow({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(context.t('Letter thickness'),
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 8),
+            ValueListenableBuilder<InkWeight>(
+              valueListenable: controller.ink,
+              builder: (context, ink, _) => SegmentedButton<InkWeight>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                      value: InkWeight.normal,
+                      label: Text(context.t('Normal'))),
+                  ButtonSegment(
+                      value: InkWeight.bold, label: Text(context.t('Thick'))),
+                  ButtonSegment(
+                      value: InkWeight.extra,
+                      label: Text(context.t('Very thick'))),
+                ],
+                selected: {ink},
+                onSelectionChanged: (v) => controller.setInk(v.first),
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 Future<int?> askNumber(BuildContext context,

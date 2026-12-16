@@ -127,7 +127,10 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // switch to Ayah by Ayah: same position
-      await tester.tap(find.byTooltip('Ayah by Ayah'));
+      await tester.pageBack();
+      await settle(tester);
+      await tester.runAsync(() => c.setMode(ReadingMode.ayah));
+      await tester.tap(find.text('Al-Kahf'));
       await settle(tester);
       expect(find.byType(AyahScreen), findsOneWidget);
       expect(c.mode, ReadingMode.ayah);

@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../data/arabic.dart';
-import '../main.dart' show quranFont;
-import 'quran_tab.dart';
+import '../widgets/quran_ink.dart';
 import 'reader_common.dart';
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
@@ -90,9 +89,11 @@ class SettingsScreen extends StatelessWidget {
                 child: Text(showWasl(c.basmala),
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                        fontFamily: quranFont, fontSize: c.ayahFontSize)),
+                    style: quranStyle(context,
+                        size: c.ayahFontSize, color: scheme.onSurface)),
               ),
+              const SizedBox(height: 16),
+              InkRow(controller: c),
               heading(context.t('About')),
               ListTile(
                 leading: const Icon(Icons.menu_book_outlined),
@@ -110,4 +111,28 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Off: Mushaf. On: Ayah by Ayah.
+class ReadingModeSwitch extends StatelessWidget {
+  const ReadingModeSwitch({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          final ayah = controller.mode == ReadingMode.ayah;
+          return SwitchListTile(
+            secondary: Icon(ayah
+                ? Icons.view_agenda_outlined
+                : Icons.auto_stories_outlined),
+            title: Text(context.t('Reading mode')),
+            subtitle: Text(context.t(ayah ? 'Ayah by Ayah' : 'Mushaf')),
+            value: ayah,
+            onChanged: (on) => controller
+                .setMode(on ? ReadingMode.ayah : ReadingMode.mushaf),
+          );
+        },
+      );
 }

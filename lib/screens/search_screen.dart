@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/quran_repository.dart';
-import '../main.dart' show quranFont;
+import '../widgets/quran_ink.dart';
 import '../models/surah.dart';
 import 'reader_common.dart';
 import '../l10n.dart';
@@ -126,8 +126,8 @@ class _SearchScreenState extends State<SearchScreen> {
                         textDirection: TextDirection.rtl,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontFamily: quranFont, fontSize: 21, height: 1.7),
+                        style: quranStyle(context,
+                            size: 22, height: 1.7, color: scheme.onSurface),
                       ),
                       subtitle: Text(
                         '${h.surahName} · ${h.ayah.sura}:${h.ayah.aya}'

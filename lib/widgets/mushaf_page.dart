@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/arabic.dart';
 import '../main.dart' show quranFont;
 import '../models/surah.dart';
+import 'quran_ink.dart';
 
 /// Renders one mushaf page from its digital lines (no images / PDF).
 ///
@@ -31,6 +32,9 @@ class MushafPage extends StatelessWidget {
   static const _base = 20.0;
   static const _rows = 15;
 
+  /// Word space of the font, and the smallest one used (shares of the size).
+  static const _space = .22, _minSpace = .12;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -47,8 +51,13 @@ class MushafPage extends StatelessWidget {
       double widest = 1, tallest = 1;
       for (final l in lines) {
         if (l.kind != LineKind.ayah) continue;
-        final tp = _measure(showWasl(l.text), _base);
-        widest = math.max(widest, tp.width);
+        final text = showWasl(l.text).trim();
+        final tp = _measure(text, _base);
+        // The fullest line sets the size of the page. Its words may stand
+        // closer together, so that all lines become larger.
+        final gaps = opening ? 0 : ' '.allMatches(text).length;
+        widest = math.max(
+            widest, tp.width - gaps * (_space - _minSpace) * _base);
         tallest = math.max(tallest, tp.height);
       }
       var fs = _base * (width / widest);
@@ -59,12 +68,7 @@ class MushafPage extends StatelessWidget {
       // to page. Enlarged text has one size on all pages.
       if (zoom > 1) fs = math.min(width / 16, highest) * zoom;
 
-      final style = TextStyle(
-        fontFamily: quranFont,
-        fontSize: fs,
-        color: color,
-        height: 1,
-      );
+      final style = quranStyle(context, size: fs, color: color, height: 1);
       if (zoom > 1) return _flowing(style, width, accent, opening);
 
       final children = <Widget>[];
@@ -155,7 +159,10 @@ class MushafPage extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             'سُورَةُ ${l.text}',
-            style: style.copyWith(color: accent, fontSize: style.fontSize! * .95),
+            style: style.copyWith(
+                color: accent,
+                fontSize: style.fontSize! * .95,
+                shadows: const []),
             overflow: TextOverflow.visible,
             softWrap: false,
           ),

@@ -325,7 +325,9 @@ void main() {
 
     // 3 April 2026 is a Friday: Al-Kahf; the next day a dua
     expect(find.byKey(const Key('dua')), findsNothing);
-    await tester.ensureVisible(find.text('Read Surah Al-Kahf'));
+    final home = find.byType(Scrollable).first;
+    await tester.drag(home, const Offset(0, -600));
+    await settle();
     await tester.tap(find.text('Read Surah Al-Kahf'));
     await settle();
     expect((c.position.sura, c.position.aya), (18, 1));
@@ -336,6 +338,7 @@ void main() {
     await settle();
     expect(find.byKey(const Key('dua')), findsOneWidget);
     expect(find.text('Read Surah Al-Kahf'), findsNothing);
+    await tester.drag(home, const Offset(0, 900));
     now = DateTime(2026, 4, 3, 9);
     c.wird.refreshDay();
     await settle();

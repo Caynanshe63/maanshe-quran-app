@@ -7,6 +7,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'app_controller.dart';
 import 'l10n.dart';
 import 'screens/main_shell.dart';
+import 'widgets/quran_ink.dart';
 
 // Brand palette: coffee brown, tan, peach and cream.
 const brandBrown = Color(0xFF7A5243);
@@ -149,7 +150,13 @@ class MaansheQuranApp extends StatelessWidget {
         // Above the navigator, so every screen and dialog follows it.
         builder: (context, child) => ValueListenableBuilder<AppLang>(
           valueListenable: controller.lang,
-          builder: (context, lang, _) => L10n(lang: lang, child: child!),
+          builder: (context, lang, _) => L10n(
+            lang: lang,
+            child: ValueListenableBuilder<InkWeight>(
+              valueListenable: controller.ink,
+              builder: (_, ink, __) => QuranInk(weight: ink, child: child!),
+            ),
+          ),
         ),
         home: MainShell(controller: controller),
       ),

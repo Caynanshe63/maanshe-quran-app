@@ -1,0 +1,85 @@
+import 'package:flutter/widgets.dart';
+
+import '../main.dart' show arabicUiFont, quranFont;
+
+/// How thick the Quran and adhkar letters are drawn.
+enum InkWeight {
+  normal(0),
+  bold(.011),
+  extra(.02);
+
+  const InkWeight(this.spread);
+
+  /// Widening on each side, as a share of the font size.
+  final double spread;
+
+  static InkWeight parse(String? name) =>
+      values.where((w) => w.name == name).firstOrNull ?? bold;
+}
+
+/// The thickness chosen by the user, for every Quran text below.
+class QuranInk extends InheritedWidget {
+  const QuranInk({super.key, required this.weight, required super.child});
+  final InkWeight weight;
+
+  static InkWeight of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<QuranInk>()?.weight ??
+      InkWeight.bold;
+
+  @override
+  bool updateShouldNotify(QuranInk old) => old.weight != weight;
+}
+
+/// Text style of the Quran font. The font exists in one weight only, so a
+/// thicker letter is the same letter drawn again a hair's breadth away on
+/// four sides: every letter and mark keeps its shape and its place.
+TextStyle quranStyle(BuildContext context,
+    {required double size, required Color color, double? height}) {
+  final d = size * QuranInk.of(context).spread;
+  return TextStyle(
+    fontFamily: quranFont,
+    fontSize: size,
+    color: color,
+    height: height,
+    shadows: d == 0
+        ? null
+        : [
+            for (final o in [
+              Offset(d, 0),
+              Offset(-d, 0),
+              Offset(0, d * .7),
+              Offset(0, -d * .7),
+            ])
+              Shadow(color: color, offset: o),
+          ],
+  );
+}
+
+final _punctuation = RegExp(r'[،؛؟!:.,()\[\]–-]+');
+final _lamAlif = RegExp('لا([ً-ّ]+)');
+
+/// Adhkar written like the Quran text: the same sukun, and the vowel of
+/// lam-alif on the lam. Only the drawing changes, not the words.
+String likeQuran(String text) => text
+    .replaceAll('ْ', 'ۡ')
+    .replaceAllMapped(_lamAlif, (m) => 'ل${m[1]}ا');
+
+/// The Quran font has recitation signs in the places of the comma and other
+/// punctuation, so those come from the interface font.
+TextSpan dhikrSpan(String text, TextStyle style) {
+  final s = likeQuran(text);
+  final mark = TextStyle(
+      fontFamily: arabicUiFont,
+      fontFamilyFallback: const ['AppSans', quranFont],
+      fontSize: style.fontSize! * .8,
+      shadows: const []);
+  final parts = <TextSpan>[];
+  var at = 0;
+  for (final m in _punctuation.allMatches(s)) {
+    if (m.start > at) parts.add(TextSpan(text: s.substring(at, m.start)));
+    parts.add(TextSpan(text: m[0], style: mark));
+    at = m.end;
+  }
+  if (at < s.length) parts.add(TextSpan(text: s.substring(at)));
+  return TextSpan(style: style, children: parts);
+}

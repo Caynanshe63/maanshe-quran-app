@@ -30,11 +30,30 @@ Future<AfterWird> celebrate(
   return next ?? AfterWird.stop;
 }
 
+/// The same after a whole group of adhkar, without the streak of the plan.
+/// True when the user wants to say it again.
+Future<bool> celebrateAdhkar(BuildContext context, String group) async {
+  HapticFeedback.mediumImpact();
+  return await showGeneralDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        barrierColor: Colors.black.withValues(alpha: .6),
+        transitionDuration: const Duration(milliseconds: 350),
+        transitionBuilder: (_, a, __, child) =>
+            FadeTransition(opacity: a, child: child),
+        pageBuilder: (_, __, ___) =>
+            _Celebration(goal: group, streak: null, khatma: false),
+      ) ??
+      false;
+}
+
 class _Celebration extends StatefulWidget {
   const _Celebration(
       {required this.goal, required this.streak, required this.khatma});
   final String goal;
-  final int streak;
+
+  /// Null after adhkar.
+  final int? streak;
   final bool khatma;
 
   @override
@@ -101,7 +120,11 @@ class _CelebrationState extends State<_Celebration>
                               color: scheme.primary)),
                       const SizedBox(height: 8),
                       Text(
-                        widget.khatma
+                        widget.streak == null
+                            ? context.t(
+                                'Masha Allah, you finished: {0}. May Allah accept it from you.',
+                                [widget.goal])
+                            : widget.khatma
                             ? context.t(
                                 'Masha Allah, you have completed the whole Quran. May Allah accept it from you.')
                             : context.t(
@@ -111,7 +134,7 @@ class _CelebrationState extends State<_Celebration>
                         style: const TextStyle(fontSize: 16, height: 1.45),
                       ),
                       const SizedBox(height: 16),
-                      Container(
+                      if (widget.streak != null) Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 9),
                         decoration: BoxDecoration(
@@ -127,7 +150,7 @@ class _CelebrationState extends State<_Celebration>
                             Flexible(
                               child: Text(
                                 context.t('Streak: {0}',
-                                    [context.lang.days(widget.streak)]),
+                                    [context.lang.days(widget.streak!)]),
                                 style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
@@ -138,6 +161,18 @@ class _CelebrationState extends State<_Celebration>
                         ),
                       ),
                       const SizedBox(height: 20),
+                      if (widget.streak == null) ...[
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(50)),
+                          onPressed: () => Navigator.pop(context, false),
+                          child: Text(context.t('Finish')),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: Text(context.t('Start again')),
+                        ),
+                      ] else ...[
                       FilledButton(
                         style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(50)),
@@ -157,6 +192,7 @@ class _CelebrationState extends State<_Celebration>
                         onPressed: () => Navigator.pop(context, AfterWird.undo),
                         child: Text(context.t('Not finished yet')),
                       ),
+                      ],
                     ],
                   ),
                 ),
