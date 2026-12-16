@@ -58,6 +58,7 @@ class AppController extends ChangeNotifier {
     basmala = await _quran.meta('basmala');
     final s = await _db.allSettings();
     dark.value = s['dark_mode'] == '1';
+    saveStartupDark(dark.value);
     lang.value = AppLang.parse(s['lang']);
     ink.value = InkWeight.parse(s['ink']);
     mode = s['reading_mode'] == 'ayah' ? ReadingMode.ayah : ReadingMode.mushaf;
@@ -114,6 +115,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> toggleDark() async {
     dark.value = !dark.value;
+    saveStartupDark(dark.value);
     notifyListeners();
     await _db.setSettings({'dark_mode': dark.value ? '1' : '0'});
   }

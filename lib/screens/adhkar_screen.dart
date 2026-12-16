@@ -8,6 +8,7 @@ import '../adhkar_progress.dart';
 import '../data/arabic.dart';
 import '../dhikr_bookmarks.dart';
 import '../l10n.dart';
+import '../place.dart';
 import '../widgets/celebration.dart';
 import '../widgets/quran_ink.dart';
 import 'tasbih_screen.dart';
@@ -77,26 +78,73 @@ Future<void> openAdhkar(BuildContext context, AdhkarGroup g,
   if (g.isDone && g.id != 'morning' && g.id != 'evening') {
     AdhkarProgress.instance.restart(g.id);
   }
-  await Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => DhikrReader(group: g, at: at)));
+  await Navigator.of(context).push(dhikrRoute(g, at));
 }
 
-const _icons = {
-  'morning': Icons.wb_sunny_outlined,
-  'evening': Icons.nights_stay_outlined,
-  'after_salah': Icons.mosque_outlined,
-  'sleep': Icons.bedtime_outlined,
-  'waking': Icons.alarm,
-  'wudu': Icons.water_drop_outlined,
-  'home': Icons.home_outlined,
-  'masjid': Icons.volume_up_outlined,
-  'istikhara': Icons.alt_route,
-  'food': Icons.restaurant,
-  'travel': Icons.directions_car_outlined,
-  'worry': Icons.favorite_border,
-  'money': Icons.account_balance_wallet_outlined,
-  'sick': Icons.healing_outlined,
-};
+Route<void> dhikrRoute(AdhkarGroup g, Dhikr? at) => MaterialPageRoute(
+    settings: Place.route('${Place.dhikr}${g.id}'),
+    builder: (_) => DhikrReader(group: g, at: at));
+
+void openTasbih(BuildContext context) =>
+    Navigator.of(context).push(MaterialPageRoute(
+        settings: Place.route(Place.tasbih),
+        builder: (_) => const TasbihScreen()));
+
+/// One line of an index, as at the end of a book: the name on the left, the
+/// Arabic name on the right and a thin line below.
+class IndexLine extends StatelessWidget {
+  const IndexLine(
+      {super.key,
+      required this.name,
+      required this.arabic,
+      required this.onTap,
+      this.group});
+  final String name, arabic;
+  final VoidCallback onTap;
+
+  /// Shows how far it has been said today.
+  final AdhkarGroup? group;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final g = group;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+        child: Row(
+          children: [
+            Expanded(
+              child: Row(children: [
+                Flexible(
+                  child: Text(name,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w500)),
+                ),
+                if (g != null && g.finished > 0) ...[
+                  const SizedBox(width: 10),
+                  if (g.isDone)
+                    Icon(Icons.check, size: 20, color: scheme.primary)
+                  else
+                    Text('${g.finished} / ${g.items.length}',
+                        style: TextStyle(
+                            fontSize: 14, color: scheme.onSurfaceVariant)),
+                ],
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Text(arabic,
+                textDirection: TextDirection.rtl,
+                style: TextStyle(fontSize: 21, color: scheme.primary)),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class AdhkarScreen extends StatefulWidget {
   const AdhkarScreen({super.key});
@@ -116,10 +164,10 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: AdhkarProgress.instance, builder: (context, _) => _page(context));
+      listenable: AdhkarProgress.instance,
+      builder: (context, _) => _page(context));
 
   Widget _page(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Adhkar'))),
       body: FutureBuilder<List<AdhkarGroup>>(
@@ -127,78 +175,20 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
         builder: (context, snap) {
           final groups = snap.data;
           if (groups == null) return const SizedBox.shrink();
-          void open(AdhkarGroup g) => openAdhkar(context, g);
-          Widget big(AdhkarGroup g) => Expanded(
-                child: Material(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => open(g),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Icon(_icons[g.id],
-                                color: scheme.primary, size: 32),
-                            const Spacer(),
-                            if (g.isDone)
-                              Icon(Icons.check_circle, color: scheme.primary)
-                            else if (g.finished > 0)
-                              Text('${g.finished} / ${g.items.length}',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: scheme.primary)),
-                          ]),
-                          const SizedBox(height: 12),
-                          Text(context.lang.adhkarGroup(g.id, g.en),
-                              style: const TextStyle(
-                                  fontSize: 17, fontWeight: FontWeight.w700)),
-                          Text(g.ar,
-                              textDirection: TextDirection.rtl,
-                              style: TextStyle(
-                                  fontSize: 18,
-                                  color: scheme.onSurfaceVariant)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
+          Widget line(AdhkarGroup g) => IndexLine(
+              name: context.lang.adhkarGroup(g.id, g.en),
+              arabic: g.ar,
+              group: g,
+              onTap: () => openAdhkar(context, g));
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             children: [
-              Row(children: [
-                big(groups[0]),
-                const SizedBox(width: 12),
-                big(groups[1]),
-              ]),
-              const SizedBox(height: 4),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                leading: Icon(Icons.touch_app_outlined, color: scheme.primary),
-                title: Text(context.t('Tasbih'),
-                    style: const TextStyle(fontWeight: FontWeight.w500)),
-                trailing: Icon(Icons.chevron_right, color: scheme.primary),
-                onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const TasbihScreen())),
-              ),
-              Divider(height: 1, color: scheme.outlineVariant),
-              for (final g in groups.skip(2)) ...[
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  leading: Icon(_icons[g.id], color: scheme.primary),
-                  title: Text(context.lang.adhkarGroup(g.id, g.en),
-                      style: const TextStyle(fontWeight: FontWeight.w500)),
-                  trailing: Text(g.ar,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(fontSize: 20, color: scheme.primary)),
-                  onTap: () => open(g),
-                ),
-                Divider(height: 1, color: scheme.outlineVariant),
-              ],
+              for (final g in groups.take(2)) line(g), // morning and evening
+              IndexLine(
+                  name: context.t('Tasbih'),
+                  arabic: 'تسبيح',
+                  onTap: () => openTasbih(context)),
+              for (final g in groups.skip(2)) line(g),
             ],
           );
         },
@@ -223,15 +213,15 @@ class _DhikrReaderState extends State<DhikrReader> {
   AdhkarGroup get _group => widget.group;
   List<Dhikr> get _items => _group.items;
 
-  late int _at = widget.at == null
-      ? _unfinished(0) ?? 0
-      : _items.indexOf(widget.at!);
+  late int _at =
+      widget.at == null ? _unfinished(0) ?? 0 : _items.indexOf(widget.at!);
   late final _pager = PageController(initialPage: _at);
   bool _moving = false; // between the last count and the next dhikr
 
   @override
   void initState() {
     super.initState();
+    Place.instance.update(item: _at);
     DhikrBookmarks.instance.load();
     _progress.load().then((_) {
       if (!mounted || _at != 0 || widget.at != null) return;
@@ -283,14 +273,12 @@ class _DhikrReaderState extends State<DhikrReader> {
   }
 
   Future<void> _bookmark() async {
-    final now =
-        await DhikrBookmarks.instance.toggle(_group.id, _items[_at].id);
+    final now = await DhikrBookmarks.instance.toggle(_group.id, _items[_at].id);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content:
-            Text(context.t(now ? 'Bookmark added' : 'Bookmark removed')),
+        content: Text(context.t(now ? 'Bookmark added' : 'Bookmark removed')),
         duration: const Duration(seconds: 1),
       ));
   }
@@ -311,10 +299,9 @@ class _DhikrReaderState extends State<DhikrReader> {
             listenable: DhikrBookmarks.instance,
             builder: (context, _) => IconButton(
               tooltip: context.t('Bookmark'),
-              icon: Icon(
-                  DhikrBookmarks.instance.has(_group.id, _items[_at].id)
-                      ? Icons.bookmark
-                      : Icons.bookmark_border),
+              icon: Icon(DhikrBookmarks.instance.has(_group.id, _items[_at].id)
+                  ? Icons.bookmark
+                  : Icons.bookmark_border),
               onPressed: _bookmark,
             ),
           ),
@@ -337,13 +324,10 @@ class _DhikrReaderState extends State<DhikrReader> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: LinearProgressIndicator(
-                            value: _group.finished / _items.length,
-                            minHeight: 6,
-                            backgroundColor: scheme.surfaceContainerHighest,
-                          ),
+                        child: LinearProgressIndicator(
+                          value: _group.finished / _items.length,
+                          minHeight: 3,
+                          backgroundColor: scheme.outlineVariant,
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -356,7 +340,10 @@ class _DhikrReaderState extends State<DhikrReader> {
                   child: PageView.builder(
                     controller: _pager,
                     itemCount: _items.length,
-                    onPageChanged: (i) => setState(() => _at = i),
+                    onPageChanged: (i) {
+                      setState(() => _at = i);
+                      Place.instance.update(item: i);
+                    },
                     itemBuilder: (context, i) => _DhikrPage(
                       dhikr: _items[i],
                       // A short one said many times is counted anywhere.

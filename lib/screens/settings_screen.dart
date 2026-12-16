@@ -34,14 +34,12 @@ class SettingsScreen extends StatelessWidget {
             children: [
               // On: Somali. Off: English.
               SwitchListTile(
-                secondary: const Icon(Icons.language),
                 title: Text(context.t('Language')),
                 subtitle: Text(context.lang.label),
                 value: context.lang == AppLang.so,
                 onChanged: (on) => c.setLang(on ? AppLang.so : AppLang.en),
               ),
               SwitchListTile(
-                secondary: const Icon(Icons.dark_mode_outlined),
                 title: Text(context.t('Dark mode')),
                 value: c.dark.value,
                 onChanged: (_) => c.toggleDark(),
@@ -49,7 +47,6 @@ class SettingsScreen extends StatelessWidget {
               ReadingModeSwitch(controller: c),
               heading(context.t('Daily plan')),
               ListTile(
-                leading: const Icon(Icons.flag_outlined),
                 title: Text(context.t('Daily goal and starting place')),
                 subtitle: Text(w.isSet
                     ? context.t('{0} every day',
@@ -59,7 +56,6 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => showWirdGoal(context, c),
               ),
               ListTile(
-                leading: const Icon(Icons.local_fire_department_outlined),
                 title: Text(context.t('Best streak: {0}', [w.bestStreak])),
                 subtitle: Text(context.t('Days completed: {0} · Khatmas: {1}',
                     [w.daysTotal, w.khatmas])),
@@ -96,12 +92,10 @@ class SettingsScreen extends StatelessWidget {
               InkRow(controller: c),
               heading(context.t('About')),
               ListTile(
-                leading: const Icon(Icons.menu_book_outlined),
                 title: Text(context.t('Quran text')),
                 subtitle: Text(context.t('As-Susi from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex')),
               ),
               ListTile(
-                leading: const Icon(Icons.wb_twilight_outlined),
                 title: Text(context.t('Adhkar')),
                 subtitle: Text(context.t('Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua')),
               ),
@@ -124,9 +118,6 @@ class ReadingModeSwitch extends StatelessWidget {
         builder: (context, _) {
           final ayah = controller.mode == ReadingMode.ayah;
           return SwitchListTile(
-            secondary: Icon(ayah
-                ? Icons.view_agenda_outlined
-                : Icons.auto_stories_outlined),
             title: Text(context.t('Reading mode')),
             subtitle: Text(context.t(ayah ? 'Ayah by Ayah' : 'Mushaf')),
             value: ayah,

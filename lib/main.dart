@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'app_controller.dart';
 import 'l10n.dart';
+import 'place.dart';
 import 'screens/main_shell.dart';
 import 'widgets/quran_ink.dart';
 
@@ -54,6 +55,11 @@ const _textTheme = TextTheme(
   labelSmall: _joined,
 );
 
+// On the web nothing may be fetched from the internet: use bundled fonts
+// (Latin: Roboto; Arabic: Amiri).
+const _uiFont = kIsWeb ? 'AppSans' : null;
+const _fallback = [arabicUiFont, quranFont];
+
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
   final scheme = ColorScheme.fromSeed(
@@ -77,14 +83,18 @@ ThemeData buildTheme(Brightness b) {
     surfaceContainerHighest:
         dark ? const Color(0xFF32251F) : const Color(0xFFF8ECDD),
   );
+  // Plain shapes with thin lines: nothing floats, nothing is a pill.
+  final line = scheme.outlineVariant;
+  final corner =
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+  OutlineInputBorder box(Color c) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: c));
   return ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
     textTheme: _textTheme,
-    // On the web nothing may be fetched from the internet: use bundled fonts
-    // (Latin: Roboto; Arabic: Amiri).
-    fontFamily: kIsWeb ? 'AppSans' : null,
-    fontFamilyFallback: const [arabicUiFont, quranFont],
+    fontFamily: _uiFont,
+    fontFamilyFallback: _fallback,
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
@@ -98,7 +108,7 @@ ThemeData buildTheme(Brightness b) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: scheme.primaryContainer,
+      indicatorColor: Colors.transparent,
       height: 66,
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
             fontSize: 12,
@@ -120,15 +130,39 @@ ThemeData buildTheme(Brightness b) {
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? brandTan
-                : (dark ? const Color(0xFF3B2A22) : brandBrown)),
+                ? scheme.primary
+                : Colors.transparent),
         foregroundColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? const Color(0xFF2B1A13)
-                : Colors.white),
-        side: const WidgetStatePropertyAll(BorderSide.none),
-        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(46)),
+                ? scheme.onPrimary
+                : scheme.onSurface),
+        side: WidgetStatePropertyAll(BorderSide(color: line)),
+        shape: WidgetStatePropertyAll(corner),
+        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(44)),
       ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+            shape: corner, minimumSize: const Size(64, 46))),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+            shape: corner,
+            side: BorderSide(color: scheme.primary.withValues(alpha: .5)),
+            minimumSize: const Size(64, 46))),
+    textButtonTheme:
+        TextButtonThemeData(style: TextButton.styleFrom(shape: corner)),
+    chipTheme: ChipThemeData(shape: corner, side: BorderSide(color: line)),
+    inputDecorationTheme: InputDecorationTheme(
+      enabledBorder: box(line),
+      focusedBorder: box(scheme.primary),
+      border: box(line),
+      contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+    ),
+    dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+    bottomSheetTheme: const BottomSheetThemeData(
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
     ),
   );
 }
@@ -136,6 +170,7 @@ ThemeData buildTheme(Brightness b) {
 class MaansheQuranApp extends StatelessWidget {
   const MaansheQuranApp({super.key, required this.controller});
   final AppController controller;
+  static final _observers = <NavigatorObserver>[Place.instance];
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +179,7 @@ class MaansheQuranApp extends StatelessWidget {
       builder: (context, dark, _) => MaterialApp(
         title: 'Maanshe Quran',
         debugShowCheckedModeBanner: false,
+        navigatorObservers: _observers,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: dark ? ThemeMode.dark : ThemeMode.light,

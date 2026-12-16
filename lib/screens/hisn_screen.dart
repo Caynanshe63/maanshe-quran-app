@@ -60,16 +60,13 @@ class _HisnScreenState extends State<HisnScreen> {
               decoration: InputDecoration(
                 hintText: context.t('Search in Arabic'),
                 prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: scheme.surfaceContainerHighest,
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none),
               ),
             ),
           ),
           Expanded(
-            child: _book.isNotEmpty && found.isEmpty
+            child: _book.isEmpty
+                ? const SizedBox.shrink()
+                : found.isEmpty
                 ? Center(child: Text(context.t('No matches')))
                 : ListenableBuilder(
                     listenable: AdhkarProgress.instance,
@@ -89,7 +86,7 @@ class _HisnScreenState extends State<HisnScreen> {
                             leading: SizedBox(
                               width: 34,
                               child: g.isDone
-                                  ? Icon(Icons.check_circle,
+                                  ? Icon(Icons.check,
                                       color: scheme.primary)
                                   : Text(arabicDigits(i + 1),
                                       textAlign: TextAlign.center,

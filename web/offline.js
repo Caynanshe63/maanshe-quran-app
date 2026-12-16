@@ -4,7 +4,7 @@
 // source that answers) while the splash shows the real progress. Each file is
 // checked (sha256) and kept as soon as it arrives, so a slow or broken
 // connection resumes where it stopped. Later visits open at once, without
-// internet, and look for an update in the background.
+// internet, and look for an update in the background; it opens by itself.
 // window.mqOffline: 'ready', or the percentage stored (for checking/tests).
 (function () {
   const PREFIX = 'mq-';
@@ -24,6 +24,7 @@
       open: 'Waa la furayaa…',
       fail: 'Waa la furi waayay.\nTaabo si aad mar kale u isku daydo.',
       update: 'Nooc cusub waa diyaar · taabo',
+      updated: 'Waa la cusboonaysiiyay…',
     },
     en: {
       down: (p) => 'Downloading… ' + p + '%\nOnly the first time',
@@ -31,6 +32,7 @@
       open: 'Opening…',
       fail: 'Could not open.\nTap here to try again.',
       update: 'New version ready · tap to update',
+      updated: 'Updated…',
     },
   };
   function text() {
@@ -40,6 +42,9 @@
   }
 
   // ---- splash and start-up -------------------------------------------------
+  try {
+    if (localStorage.getItem('mq-dark')) document.documentElement.className = 'dark';
+  } catch (e) { /* storage off */ }
   let launched = false;
   function show(percent, text) {
     if (!$('splash')) return;
@@ -50,7 +55,42 @@
   const firstFrame = new Promise((r) => window.addEventListener('flutter-first-frame', r, { once: true }));
   firstFrame.then(() => { const s = $('splash'); if (s) s.remove(); });
 
-  // A new version was stored while the old one is open.
+  // ---- new version -----------------------------------------------------------
+  // The app (lib/place.dart) keeps the place of the user in sessionStorage.
+  // Once a new version is stored, the page loads again by itself and the app
+  // goes back to that place. It waits while a finger is on the screen, while
+  // something is typed and while a dialog or the search is open ('mq-busy').
+  const session = (k, v) => {
+    try {
+      if (v === undefined) return sessionStorage.getItem(k);
+      sessionStorage.setItem(k, v);
+      return v;
+    } catch (e) { return null; }
+  };
+  const updated = session('mq-restore') !== null;
+  let touched = 0, fingers = 0;
+  for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart', 'touchmove', 'touchend']) {
+    window.addEventListener(type, (e) => {
+      touched = Date.now();
+      if (e.touches) fingers = e.touches.length;
+    }, { capture: true, passive: true });
+  }
+  function quiet() {
+    const a = document.activeElement;
+    return Date.now() - touched > 1500 && !fingers && !session('mq-busy')
+      && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName));
+  }
+  async function openNewVersion() {
+    // Never twice within a minute, whatever the server answers.
+    if (Date.now() - Number(session('mq-updated') || 0) < 60000) return;
+    if (!session('mq-updated', String(Date.now()))) return offerUpdate();
+    while (!quiet() || document.hidden) await wait(250);
+    session('mq-updated', String(Date.now()));
+    session('mq-restore', '1');
+    location.reload();
+  }
+
+  // Only where the place cannot be kept (storage switched off).
   function offerUpdate() {
     const b = document.createElement('button');
     b.id = 'update';
@@ -62,6 +102,7 @@
   function launch() {
     if (launched) return;
     launched = true;
+    if (updated) show(100, text().updated);
     const s = document.createElement('script');
     s.src = 'flutter_bootstrap.js';
     const failed = () => {
@@ -239,6 +280,24 @@
     for (let i = 0; i < 50 && !navigator.serviceWorker.controller; i++) await wait(100);
   }
 
+  // Looks for a new version now, and whenever the app comes back to the front:
+  // on a phone it often stays open for days.
+  async function watch(checked) {
+    let busy = false;
+    const check = async () => {
+      if (busy || document.hidden || Date.now() - checked < 60000) return;
+      busy = true;
+      try {
+        if (await sync(() => {})) await openNewVersion();
+        checked = Date.now();
+      } catch (e) { /* no internet: next time */ }
+      busy = false;
+    };
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('online', check);
+    await check();
+  }
+
   async function main() {
     await navigator.serviceWorker.register('sw.js').catch(() => {});
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -248,7 +307,7 @@
       await controlled();
       launch();
       await firstFrame;
-      try { if (await sync(() => {})) offerUpdate(); } catch (e) { /* no internet: next time */ }
+      await watch(0);
       return;
     }
 
@@ -278,6 +337,7 @@
     show(100, text().open);
     await controlled();
     launch();
+    await watch(Date.now());
   }
 
   if (!('serviceWorker' in navigator) || !('caches' in window) || !window.crypto || !crypto.subtle) {

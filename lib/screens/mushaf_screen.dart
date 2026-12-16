@@ -12,6 +12,7 @@ import '../widgets/finish_wird.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import '../l10n.dart';
+import '../place.dart';
 
 /// Mushaf style: 604 pages of digital Uthmani text, swiped right-to-left
 /// like a printed mushaf. With [wird] only the pages of today's wird are
@@ -21,10 +22,12 @@ class MushafScreen extends StatefulWidget {
       {super.key,
       required this.controller,
       required this.initialPage,
-      this.wird = false});
+      this.wird = false,
+      this.full = false});
   final AppController controller;
   final int initialPage;
   final bool wird;
+  final bool full; // starts in full screen
 
   @override
   State<MushafScreen> createState() => _MushafScreenState();
@@ -39,7 +42,7 @@ class _MushafScreenState extends State<MushafScreen> {
   late int _page;
   Ayah? _first; // first ayah on the current page
   bool _bookmarked = false;
-  bool _full = false; // without the bars
+  late bool _full = widget.full; // without the bars
 
   // Enlarging the printed page with two fingers or the buttons.
   final _view = TransformationController();
@@ -52,6 +55,7 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   void initState() {
     super.initState();
+    if (_full) Place.instance.update(full: true);
     if (widget.wird) {
       final w = c.wird;
       _min = w.from!.page;
@@ -88,6 +92,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
   void _setFull(bool on) {
     setState(() => _full = on);
+    Place.instance.update(full: on);
     hidePhoneBars(on);
   }
 

@@ -182,10 +182,10 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
           ),
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(14),
+              border: Border.symmetric(
+                  horizontal: BorderSide(color: scheme.outlineVariant)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

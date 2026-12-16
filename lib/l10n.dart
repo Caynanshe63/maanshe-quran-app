@@ -150,6 +150,7 @@ const somali = {
   'Continue reading': 'Sii wad akhriska',
   'Dua of the day': 'Ducada maanta',
   'From Hisn al-Muslim': 'Laga soo qaatay Xisnul Muslim',
+  'Where you stopped': 'Meeshii aad ku joogsatay',
   'Today is Friday': 'Maanta waa Jimce',
   'Read Surah Al-Kahf': 'Akhri Suuradda Al-Kahf',
   'Last read · page {0}': 'Akhriskii u dambeeyay · bogga {0}',

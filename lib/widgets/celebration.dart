@@ -99,19 +99,12 @@ class _CelebrationState extends State<_Celebration>
               constraints: const BoxConstraints(maxWidth: 380),
               child: Material(
                 color: scheme.surface,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(12),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 26, 24, 14),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                          widget.khatma
-                              ? Icons.auto_stories
-                              : Icons.emoji_events,
-                          size: 68,
-                          color: brandFlame),
-                      const SizedBox(height: 10),
                       Text(context.t('Congratulations!'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -134,32 +127,15 @@ class _CelebrationState extends State<_Celebration>
                         style: const TextStyle(fontSize: 16, height: 1.45),
                       ),
                       const SizedBox(height: 16),
-                      if (widget.streak != null) Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 9),
-                        decoration: BoxDecoration(
-                          color: scheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(22),
+                      if (widget.streak != null)
+                        Text(
+                          context.t('Streak: {0}',
+                              [context.lang.days(widget.streak!)]),
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.primary),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.local_fire_department,
-                                color: brandFlame),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                context.t('Streak: {0}',
-                                    [context.lang.days(widget.streak!)]),
-                                style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.onPrimaryContainer),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                       const SizedBox(height: 20),
                       if (widget.streak == null) ...[
                         FilledButton(

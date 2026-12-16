@@ -70,8 +70,8 @@ Widget _empty(String text) => Center(
       ),
     );
 
-/// A card that is swiped away or deleted with its button.
-Widget _card(
+/// A line that is swiped away.
+Widget _line(
         {required Key key,
         required Widget child,
         required VoidCallback onDelete}) =>
@@ -85,7 +85,7 @@ Widget _card(
         child: const Icon(Icons.delete, color: Colors.white),
       ),
       onDismissed: (_) => onDelete(),
-      child: Card(clipBehavior: Clip.antiAlias, child: child),
+      child: child,
     );
 
 class _QuranList extends StatefulWidget {
@@ -117,20 +117,24 @@ class _QuranListState extends State<_QuranList> {
               'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: long-press an ayah.'));
         }
         return ListView.separated(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(bottom: 16),
           itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          separatorBuilder: (context, __) => Divider(
+              height: 1,
+              indent: 20,
+              endIndent: 20,
+              color: Theme.of(context).colorScheme.outlineVariant),
           itemBuilder: (context, i) {
             final b = items[i];
             final s = c.surah(b.sura);
-            return _card(
+            return _line(
               key: ValueKey(b.id),
               onDelete: () async {
                 await AppDatabase.instance.deleteBookmark(b.id);
                 _reload();
               },
               child: ListTile(
-                leading: const Icon(Icons.bookmark),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                 title: Text('${s.nameEn} ${b.sura}:${b.aya}'),
                 subtitle: Text(context.t('Page {0}', [b.page])),
                 trailing: Text(s.nameAr,
@@ -189,9 +193,13 @@ class _DhikrListState extends State<_DhikrList> {
               'No bookmarks yet.\nOpen a dhikr and tap the bookmark icon at the top.'));
         }
         return ListView.separated(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(bottom: 16),
           itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          separatorBuilder: (context, __) => Divider(
+              height: 1,
+              indent: 20,
+              endIndent: 20,
+              color: Theme.of(context).colorScheme.outlineVariant),
           itemBuilder: (context, i) {
             final (g, d) = items[i];
             // The dhikr itself, not the note before it.
@@ -201,29 +209,24 @@ class _DhikrListState extends State<_DhikrList> {
                 d.parts.first;
             final style = quranStyle(context,
                 size: 22, height: 1.8, color: scheme.onSurface);
-            return _card(
+            return _line(
               key: ValueKey('${g.id}:${d.id}'),
               onDelete: () => DhikrBookmarks.instance.toggle(g.id, d.id),
               child: InkWell(
                 onTap: () => openAdhkar(context, g, at: d),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Icon(Icons.bookmark, size: 20, color: scheme.primary),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(context.lang.adhkarGroup(g.id, g.en),
-                                style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.primary)),
-                          ),
-                        ],
-                      ),
+                      Text(context.lang.adhkarGroup(g.id, g.en),
+                          // the chapters of Hisn have Arabic names
+                          textAlign: widget.file == 'hisn'
+                              ? TextAlign.right
+                              : TextAlign.left,
+                          style: TextStyle(
+                              fontSize: 15,
+                              color: scheme.onSurfaceVariant)),
                       const SizedBox(height: 6),
                       Text.rich(
                         kind == DhikrPart.quran

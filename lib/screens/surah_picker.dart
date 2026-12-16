@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
@@ -81,11 +79,6 @@ class _SurahListState extends State<SurahList> {
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
                 hintText: '${context.t('Search Surah')} · ابحث عن سورة',
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
               ),
             ),
           ),
@@ -108,7 +101,13 @@ class _SurahListState extends State<SurahList> {
               return ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                 onTap: () => widget.onPick(s),
-                leading: StarNumber(s.number),
+                horizontalTitleGap: 8,
+                leading: SizedBox(
+                  width: 34,
+                  child: Text('${s.number}',
+                      style: TextStyle(
+                          fontSize: 16, color: scheme.onSurfaceVariant)),
+                ),
                 title: Text(s.nameEn,
                     style: const TextStyle(fontWeight: FontWeight.w500)),
                 subtitle: Text('${context.t('{0} ayat', [s.ayahCount])}'
@@ -124,44 +123,6 @@ class _SurahListState extends State<SurahList> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Surah number inside an eight-pointed star.
-class StarNumber extends StatelessWidget {
-  const StarNumber(this.number, {super.key});
-  final int number;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget square(double turns) => Transform.rotate(
-          angle: turns * 2 * math.pi,
-          child: Container(
-            width: 29,
-            height: 29,
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        );
-    return SizedBox(
-      width: 42,
-      height: 42,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          square(0),
-          square(1 / 8),
-          Text('$number',
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.primary)),
-        ],
-      ),
     );
   }
 }

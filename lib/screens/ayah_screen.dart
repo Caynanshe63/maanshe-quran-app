@@ -15,6 +15,7 @@ import 'reader_common.dart';
 import 'search_screen.dart';
 import 'surah_picker.dart';
 import '../l10n.dart';
+import '../place.dart';
 
 /// Ayah-by-ayah style: one surah at a time, each ayah in its own section.
 /// The list is lazy, so even Al-Baqarah only builds what is on screen.
@@ -27,11 +28,13 @@ class AyahScreen extends StatefulWidget {
     required this.sura,
     this.initialAya = 1,
     this.wird = false,
+      this.full = false,
   });
   final AppController controller;
   final int sura;
   final int initialAya;
   final bool wird;
+  final bool full; // starts in full screen
 
   @override
   State<AyahScreen> createState() => _AyahScreenState();
@@ -43,7 +46,7 @@ class _AyahScreenState extends State<AyahScreen> {
   late Future<List<Ayah>> _ayat;
   Set<int> _marked = {};
   List<Ayah> _loaded = const [];
-  bool _full = false; // without the bars
+  late bool _full = widget.full; // without the bars
   // First and last surah and ayah offered. Kept here: finishing moves the
   // wird on.
   int _minSura = 1, _maxSura = 114;
@@ -55,6 +58,7 @@ class _AyahScreenState extends State<AyahScreen> {
   @override
   void initState() {
     super.initState();
+    if (_full) Place.instance.update(full: true);
     if (widget.wird) {
       final from = c.wird.from!, to = c.wird.to!;
       _minSura = from.sura;
@@ -125,6 +129,7 @@ class _AyahScreenState extends State<AyahScreen> {
 
   void _setFull(bool on) {
     setState(() => _full = on);
+    Place.instance.update(full: on);
     hidePhoneBars(on);
   }
 
@@ -287,8 +292,7 @@ class _SurahHeader extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               border: Border.all(color: scheme.primary.withValues(alpha: .6)),
-              borderRadius: BorderRadius.circular(14),
-              color: scheme.primary.withValues(alpha: .06),
+              borderRadius: BorderRadius.circular(4),
             ),
             child: Column(children: [
               Text('سُورَةُ ${surah.nameUthmani}',

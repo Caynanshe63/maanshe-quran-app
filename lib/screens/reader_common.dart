@@ -8,6 +8,7 @@ import '../widgets/quran_ink.dart';
 import 'ayah_screen.dart';
 import 'mushaf_screen.dart';
 import '../l10n.dart';
+import '../place.dart';
 
 /// Opens the reader in the user's chosen mode at a given ayah. With [wird] it
 /// shows today's wird and nothing outside it.
@@ -18,6 +19,7 @@ Future<void> openReader(
   int aya = 1,
   bool replace = false,
   bool wird = false,
+  bool full = false,
 }) async {
   var ayah = await QuranRepository.instance.ayah(sura, aya);
   if (ayah != null && wird) ayah = await c.wird.inside(ayah);
@@ -25,10 +27,16 @@ Future<void> openReader(
   final at = ayah;
   c.setPosition(at.sura, at.aya, at.page);
   final route = MaterialPageRoute<void>(
+    settings: Place.route(wird ? Place.plan : Place.reader),
     builder: (_) => c.mode == ReadingMode.mushaf
-        ? MushafScreen(controller: c, initialPage: at.page, wird: wird)
+        ? MushafScreen(
+            controller: c, initialPage: at.page, wird: wird, full: full)
         : AyahScreen(
-            controller: c, sura: at.sura, initialAya: at.aya, wird: wird),
+            controller: c,
+            sura: at.sura,
+            initialAya: at.aya,
+            wird: wird,
+            full: full),
   );
   if (replace) {
     await Navigator.of(context).pushReplacement(route);

@@ -8,6 +8,8 @@ import 'home_screen.dart';
 import 'quran_tab.dart';
 import 'settings_screen.dart';
 import '../l10n.dart';
+import '../place.dart';
+import 'reader_common.dart';
 
 /// The six main sections with the navigation bar at the bottom.
 class MainShell extends StatefulWidget {
@@ -22,16 +24,58 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _tab = 0;
   int _bookmarkVisits = 0;
   bool _hisn = false; // the book is read when first opened
+  final _scrolls = [for (var i = 0; i < 6; i++) ScrollController()];
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.controller.wird.refreshDay();
+    _restore();
+  }
+
+  /// Back to where the user was when a new version was loaded.
+  Future<void> _restore() async {
+    final was = Place.instance.restored();
+    if (was == null) return;
+    final tab = was.tab.clamp(0, 5);
+    if (tab == 4) {
+      _bookmarkVisits++;
+    } else {
+      _scrolls[tab].dispose();
+      _scrolls[tab] = ScrollController(initialScrollOffset: was.scroll);
+    }
+    _tab = tab;
+    _hisn = tab == 3;
+    Place.instance.update(tab: tab, scroll: was.scroll);
+
+    final c = widget.controller, screen = was.screen;
+    if (screen == null) return;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    if (screen == Place.reader || screen == Place.plan) {
+      await openReader(context, c,
+          sura: c.position.sura,
+          aya: c.position.aya,
+          wird: screen == Place.plan && c.wird.isOpen,
+          full: was.full);
+    } else if (screen == Place.tasbih) {
+      openTasbih(context);
+    } else if (screen.startsWith(Place.dhikr)) {
+      final id = screen.substring(Place.dhikr.length);
+      final all = await loadAdhkar(id.startsWith('hisn') ? 'hisn' : 'adhkar');
+      final g = all.where((g) => g.id == id).firstOrNull;
+      if (g == null || !mounted) return;
+      await Navigator.of(context)
+          .push(dhikrRoute(g, g.items.elementAtOrNull(was.item)));
+    }
   }
 
   @override
   void dispose() {
+    for (final s in _scrolls) {
+      s.dispose();
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -43,11 +87,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
-  void _open(int tab) => setState(() {
-        _tab = tab;
-        if (tab == 3) _hisn = true;
-        if (tab == 4) _bookmarkVisits++; // reload the list
-      });
+  void _open(int tab) {
+    setState(() {
+      _tab = tab;
+      if (tab == 3) _hisn = true;
+      if (tab == 4) _bookmarkVisits++; // reload the list
+    });
+    final s = _scrolls[tab];
+    Place.instance
+        .update(tab: tab, scroll: tab != 4 && s.hasClients ? s.offset : 0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,16 +107,33 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         if (!popped) _open(0);
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _tab,
-          children: [
-            HomeScreen(controller: c, onOpenTab: _open),
-            QuranTab(controller: c),
-            const AdhkarScreen(),
-            if (_hisn) const HisnScreen() else const SizedBox.shrink(),
-            BookmarksScreen(key: ValueKey(_bookmarkVisits), controller: c),
-            SettingsScreen(controller: c),
-          ],
+        body: NotificationListener<ScrollEndNotification>(
+          onNotification: (n) {
+            if (n.metrics.axis == Axis.vertical) {
+              Place.instance.update(scroll: n.metrics.pixels);
+            }
+            return false;
+          },
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              for (final (i, screen) in [
+                HomeScreen(controller: c),
+                QuranTab(controller: c),
+                const AdhkarScreen(),
+                if (_hisn) const HisnScreen() else const SizedBox.shrink(),
+                BookmarksScreen(
+                    key: ValueKey(_bookmarkVisits), controller: c),
+                SettingsScreen(controller: c),
+              ].indexed)
+                PrimaryScrollController(
+                  controller: _scrolls[i],
+                  automaticallyInheritForPlatforms:
+                      TargetPlatform.values.toSet(),
+                  child: screen,
+                ),
+            ],
+          ),
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,

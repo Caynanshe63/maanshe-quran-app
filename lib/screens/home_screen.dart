@@ -1,30 +1,26 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/daily_dua.dart';
-import '../data/quran_repository.dart' show totalPages;
+import '../data/quran_repository.dart';
 import '../l10n.dart';
-import '../main.dart' show brandFlame, brandPeach, brandTan, quranFont;
 import '../models/surah.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/quran_ink.dart';
 import 'adhkar_screen.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
-import 'tasbih_screen.dart';
 import 'wird_goal_sheet.dart';
 
-/// Home: what to read now comes first, large; then the days in a row, the
-/// shortcuts and the dua of the day.
+const _side = 20.0; // margin of the page
+
+/// Home, laid out like a page of a book: the ayah where reading goes on, then
+/// plain lines for the plan, the week, the adhkar and the dua of the day.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen(
-      {super.key, required this.controller, required this.onOpenTab});
+  const HomeScreen({super.key, required this.controller});
   final AppController controller;
-  final ValueChanged<int> onOpenTab;
 
   AppController get c => controller;
 
@@ -39,26 +35,25 @@ class HomeScreen extends StatelessWidget {
           child: ListenableBuilder(
             listenable: Listenable.merge([c, c.wird]),
             builder: (context, _) => ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+              padding: const EdgeInsets.only(bottom: 32),
               children: [
                 _Header(controller: c),
-                const SizedBox(height: 12),
-                _Hero(controller: c),
-                const SizedBox(height: 14),
+                _Now(controller: c),
                 _Second(controller: c),
-                const SizedBox(height: 14),
-                _Streak(controller: c),
-                const SizedBox(height: 22),
-                _Shortcuts(onOpenTab: onOpenTab),
-                const SizedBox(height: 22),
-                if (c.wird.dayAgo(0).weekday == DateTime.friday)
+                const _Rule(),
+                _Week(controller: c),
+                const _Rule(),
+                if (c.wird.dayAgo(0).weekday == DateTime.friday) ...[
                   _Line(
-                    icon: Icons.mosque_outlined,
                     small: context.t('Today is Friday'),
                     title: context.t('Read Surah Al-Kahf'),
+                    arabic: c.surah(18).nameAr,
                     onTap: () => openReader(context, c, sura: 18),
-                  )
-                else
+                  ),
+                  const _Rule(),
+                ],
+                const _Adhkar(),
+                if (c.wird.dayAgo(0).weekday != DateTime.friday)
                   _DailyDua(controller: c),
               ],
             ),
@@ -69,6 +64,17 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+class _Rule extends StatelessWidget {
+  const _Rule();
+
+  @override
+  Widget build(BuildContext context) => Divider(
+      height: 1,
+      indent: _side,
+      endIndent: _side,
+      color: Theme.of(context).colorScheme.outlineVariant);
+}
+
 class _Header extends StatelessWidget {
   const _Header({required this.controller});
   final AppController controller;
@@ -76,48 +82,50 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Maanshe Quran',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-              Text(
-                  context.lang.date(c.wird.dayAgo(0)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            ],
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_side, 6, 8, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Maanshe Quran',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                Text(context.lang.date(c.wird.dayAgo(0)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, color: muted)),
+              ],
+            ),
           ),
-        ),
-        IconButton(
-          tooltip: context.t('Language'),
-          icon: const Icon(Icons.language),
-          onPressed: () =>
-              c.setLang(context.lang == AppLang.so ? AppLang.en : AppLang.so),
-        ),
-        IconButton(
-          tooltip: context.t('Dark mode'),
-          icon: ValueListenableBuilder<bool>(
-            valueListenable: c.dark,
-            builder: (_, d, __) =>
-                Icon(d ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+          IconButton(
+            tooltip: context.t('Language'),
+            icon: const Icon(Icons.language),
+            onPressed: () =>
+                c.setLang(context.lang == AppLang.so ? AppLang.en : AppLang.so),
           ),
-          onPressed: c.toggleDark,
-        ),
-        IconButton(
-          tooltip: context.t('Search the Quran'),
-          icon: const Icon(Icons.search),
-          onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
-        ),
-      ],
+          IconButton(
+            tooltip: context.t('Dark mode'),
+            icon: ValueListenableBuilder<bool>(
+              valueListenable: c.dark,
+              builder: (_, d, __) => Icon(
+                  d ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+            ),
+            onPressed: c.toggleDark,
+          ),
+          IconButton(
+            tooltip: context.t('Search the Quran'),
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -129,10 +137,10 @@ String _range(AppController c, Ayah from, Ayah to) {
   return from.aya == to.aya ? place(from) : '${place(from)}–${to.aya}';
 }
 
-/// The large brown card: today's part while it is open, otherwise the last
-/// place read.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.controller});
+/// The ayah where reading goes on: in today's part while it is open,
+/// otherwise the last place read.
+class _Now extends StatelessWidget {
+  const _Now({required this.controller});
   final AppController controller;
 
   AppController get c => controller;
@@ -140,26 +148,22 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = c.wird;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
     final plan = w.isOpen;
     final pos = c.position;
-    final surah = c.surah(plan ? w.from!.sura : pos.sura);
 
     final String label, title, pages;
-    final double done;
     if (plan) {
-      label = context
-          .t('Today’s plan · {0}', [context.lang.amount(w.unit!, w.count)]);
+      label = context.t('Today’s plan · {0}',
+          [context.lang.amount(w.unit!, w.count)]);
       title = _range(c, w.from!, w.to!);
       pages = w.from!.page == w.endPage
           ? context.t('page {0}', [w.endPage])
           : context.t('pages {0}–{1}', [w.from!.page, w.endPage]);
-      done = w.progress;
     } else {
-      label = context.t('Continue reading');
-      title = '${surah.nameEn} ${pos.sura}:${pos.aya}';
+      label = context.t('Where you stopped');
+      title = '${c.surah(pos.sura).nameEn} ${pos.sura}:${pos.aya}';
       pages = context.t('page {0}', [pos.page]);
-      done = pos.page / totalPages;
     }
 
     Future<void> read() async {
@@ -169,193 +173,97 @@ class _Hero extends StatelessWidget {
       await openReader(context, c, sura: a.sura, aya: a.aya, wird: true);
     }
 
-    const soft = TextStyle(fontSize: 14, color: Color(0xFFE9D3C0));
-    final shape =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? const [Color(0xFF543629), Color(0xFF3A251C)]
-              : const [Color(0xFF70483A), Color(0xFF4A2D22)],
-        ),
-        boxShadow: [
-          if (!dark)
-            const BoxShadow(
-                color: Color(0x404A2D22), blurRadius: 20, offset: Offset(0, 8)),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: CustomPaint(
-          painter: const _Stars(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: 40,
-                  child: Row(
-                    children: [
-                      Expanded(child: Text(label, style: soft)),
-                      if (plan)
-                        TextButton(
-                          style: TextButton.styleFrom(
-                              foregroundColor: brandPeach,
-                              visualDensity: VisualDensity.compact),
-                          onPressed: () => showWirdGoal(context, c),
-                          child: Text(context.t('Change')),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 92,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(surah.nameUthmani,
-                        textDirection: TextDirection.rtl,
-                        style: const TextStyle(
-                            fontFamily: quranFont,
-                            fontSize: 56,
-                            height: 1.5,
-                            color: Color(0xFFFFE9CF))),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white)),
-                const SizedBox(height: 2),
-                Text(pages, textAlign: TextAlign.center, style: soft),
-                const SizedBox(height: 18),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: done,
-                    minHeight: 5,
-                    color: brandFlame,
-                    backgroundColor: Colors.white.withValues(alpha: .18),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: brandPeach,
-                          foregroundColor: const Color(0xFF3A241B),
-                          minimumSize: const Size.fromHeight(52),
-                          shape: shape,
-                          textStyle: Theme.of(context)
-                              .textTheme
-                              .labelLarge!
-                              .copyWith(
-                                  fontSize: 17, fontWeight: FontWeight.w700),
-                        ),
-                        icon: const Icon(Icons.menu_book, size: 21),
-                        label: Text(context
-                            .t(plan && !w.started ? 'Read' : 'Continue')),
-                        onPressed: read,
-                      ),
+    final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
+    final ayah = quranStyle(context,
+        size: 27, height: 1.95, color: scheme.onSurface);
+    // A band across the page, not a card.
+    return Material(
+      color: scheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_side, 12, _side, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 36,
+              child: Row(
+                children: [
+                  Expanded(child: Text(label, style: muted)),
+                  if (plan)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact),
+                      onPressed: () => showWirdGoal(context, c),
+                      child: Text(context.t('Change')),
                     ),
-                    if (plan) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            minimumSize: const Size.fromHeight(52),
-                            side: BorderSide(
-                                color: Colors.white.withValues(alpha: .5)),
-                            shape: shape,
-                          ),
-                          onPressed: () => completeWird(context, c),
-                          child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(context.t('Done'))),
-                        ),
-                      ),
-                    ],
-                  ],
+                ],
+              ),
+            ),
+            InkWell(
+              onTap: read,
+              child: FutureBuilder<Ayah?>(
+                future: plan
+                    ? w.resumeAt()
+                    : QuranRepository.instance.ayah(pos.sura, pos.aya),
+                // Two lines are kept free until it is read.
+                builder: (context, snap) => Container(
+                  alignment: Alignment.centerRight,
+                  constraints: BoxConstraints(
+                      minHeight: snap.data == null ? 2 * 27 * 1.95 : 0),
+                  child: Text(
+                    snap.data == null ? '' : showWasl(snap.data!.text),
+                    key: const Key('ayah'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: TextDirection.rtl,
+                    style: ayah,
+                  ),
                 ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(title,
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(pages, style: muted),
+            if (plan && w.started) ...[
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: w.progress,
+                minHeight: 3,
+                backgroundColor: scheme.primary.withValues(alpha: .18),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    onPressed: read,
+                    child: Text(
+                        context.t(plan && !w.started ? 'Read' : 'Continue')),
+                  ),
+                ),
+                if (plan) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => completeWird(context, c),
+                      child: Text(context.t('Done')),
+                    ),
+                  ),
+                ],
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// A star behind the name of the surah and a pattern of stars over the card,
-/// as on the covers of printed mushafs.
-class _Stars extends CustomPainter {
-  const _Stars();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    Path star(Offset at, double r) {
-      // Two squares, one turned by an eighth: sixteen corners.
-      final path = Path();
-      for (var k = 0; k < 16; k++) {
-        final a = k * math.pi / 8;
-        final d = k.isEven ? r : r * .765;
-        final p = at + Offset(math.cos(a), math.sin(a)) * d;
-        k == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-      }
-      return path..close();
-    }
-
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = Colors.white.withValues(alpha: .05);
-    const step = 46.0;
-    for (var y = 0.0; y < size.height + step; y += step) {
-      for (var x = size.width / 2 % step - step;
-          x < size.width + step;
-          x += step) {
-        canvas.drawPath(star(Offset(x, y), step / 2), line);
-      }
-    }
-
-    final middle = Offset(size.width / 2, 97);
-    canvas.drawPath(
-        star(middle, 80),
-        Paint()
-          ..shader = RadialGradient(colors: [
-            brandFlame.withValues(alpha: .22),
-            brandFlame.withValues(alpha: .04),
-          ]).createShader(Rect.fromCircle(center: middle, radius: 80)));
-    for (final r in [80.0, 74.0]) {
-      canvas.drawPath(
-          star(middle, r),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2
-            ..color = const Color(0xFFE3B88F).withValues(alpha: .28));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Stars old) => false;
-}
-
-/// Under the large card: what it does not show itself.
+/// What the part above does not show itself.
 class _Second extends StatelessWidget {
   const _Second({required this.controller});
   final AppController controller;
@@ -366,7 +274,6 @@ class _Second extends StatelessWidget {
     final w = c.wird;
     if (!w.isSet) {
       return _Line(
-        icon: Icons.flag_outlined,
         small: context.t('Daily plan'),
         title: context.t('Set my daily plan'),
         onTap: () => showWirdGoal(context, c),
@@ -374,17 +281,17 @@ class _Second extends StatelessWidget {
     }
     if (w.isOpen) {
       final pos = c.position;
+      final s = c.surah(pos.sura);
       return _Line(
-        icon: Icons.history,
         small: context.t('Last read · page {0}', [pos.page]),
-        title: '${c.surah(pos.sura).nameEn} ${pos.sura}:${pos.aya}',
+        title: '${s.nameEn} ${pos.sura}:${pos.aya}',
+        arabic: s.nameAr,
         onTap: () => openReader(context, c, sura: pos.sura, aya: pos.aya),
       );
     }
     return _Line(
-      icon: Icons.check_circle,
-      small:
-          context.t('Next plan · {0}', [context.lang.amount(w.unit!, w.count)]),
+      small: context
+          .t('Next plan · {0}', [context.lang.amount(w.unit!, w.count)]),
       title: _range(c, w.from!, w.to!),
       action: context.t('Change'),
       onTap: () => showWirdGoal(context, c),
@@ -394,89 +301,86 @@ class _Second extends StatelessWidget {
 
 class _Line extends StatelessWidget {
   const _Line(
-      {required this.icon,
-      required this.small,
+      {required this.small,
       required this.title,
       required this.onTap,
+      this.arabic,
       this.action});
-  final IconData icon;
   final String small, title;
-  final String? action;
+  final String? arabic, action;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.primaryContainer,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-          child: Row(
-            children: [
-              Icon(icon, color: scheme.primary, size: 26),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(small,
-                        style: TextStyle(
-                            fontSize: 13, color: scheme.onSurfaceVariant)),
-                    const SizedBox(height: 2),
-                    Text(title,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700)),
-                  ],
-                ),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _side, vertical: 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(small,
+                      style: TextStyle(
+                          fontSize: 14, color: scheme.onSurfaceVariant)),
+                  const SizedBox(height: 2),
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w500)),
+                ],
               ),
-              const SizedBox(width: 8),
-              if (action != null)
-                Text(action!,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700, color: scheme.primary))
-              else
-                Icon(Icons.chevron_right, color: scheme.primary),
-            ],
-          ),
+            ),
+            const SizedBox(width: 12),
+            if (arabic != null)
+              Text(arabic!,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(fontSize: 21, color: scheme.primary))
+            else if (action != null)
+              Text(action!,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w500, color: scheme.primary))
+            else
+              Icon(Icons.chevron_right, color: scheme.primary),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Days in a row and this week, from Saturday to Friday.
-class _Streak extends StatelessWidget {
-  const _Streak({required this.controller});
+/// Days in a row, and this week from Saturday to Friday with a tick under
+/// each day that was read.
+class _Week extends StatelessWidget {
+  const _Week({required this.controller});
   final AppController controller;
 
   @override
   Widget build(BuildContext context) {
     final w = controller.wird;
     final scheme = Theme.of(context).colorScheme;
-    final n = w.streak;
     final saturday = (w.dayAgo(0).weekday + 1) % 7; // days since then
-    final muted = TextStyle(fontSize: 13, color: scheme.onSurfaceVariant);
-    return _Panel(
+    final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_side, 14, _side, 12),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
-              Icon(Icons.local_fire_department,
-                  size: 30, color: n > 0 ? brandFlame : scheme.outlineVariant),
-              const SizedBox(width: 6),
-              Text('$n',
+              Text('${w.streak}',
                   key: const Key('streak'),
                   style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.w700)),
-              const SizedBox(width: 8),
+                      fontSize: 22, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 7),
               Expanded(
                 child: Text(context.t('Day streak'),
                     style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w700)),
+                        fontSize: 16, fontWeight: FontWeight.w500)),
               ),
               if (w.bestStreak > 0)
                 Text(context.t('Best {0}', [w.bestStreak]), style: muted),
@@ -489,45 +393,36 @@ class _Streak extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      Container(
-                        height: 34,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(11),
-                          color: w.doneDaysAgo(i)
-                              ? brandFlame
-                              : scheme.surfaceContainerHighest,
-                          border: i == 0
-                              ? Border.all(color: scheme.primary, width: 1.5)
-                              : null,
-                        ),
-                        child: w.doneDaysAgo(i)
-                            ? const Center(
-                                child: Icon(Icons.check,
-                                    size: 19, color: Color(0xFF3A2410)))
-                            : null,
+                      Text(
+                        context.lang.weekdays[w.dayAgo(i).weekday - 1],
+                        style: i == 0
+                            ? TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurface)
+                            : muted,
                       ),
-                      const SizedBox(height: 5),
-                      Text(context.lang.weekdays[w.dayAgo(i).weekday - 1],
-                          style: i == 0
-                              ? TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.primary)
-                              : muted),
+                      SizedBox(
+                        height: 26,
+                        child: w.doneDaysAgo(i)
+                            ? Icon(Icons.check, size: 22, color: scheme.primary)
+                            : Center(
+                                child: Container(
+                                  width: i == 0 ? 14 : 5,
+                                  height: i == 0 ? 2 : 5,
+                                  decoration: BoxDecoration(
+                                    color: i == 0
+                                        ? scheme.primary
+                                        : scheme.outlineVariant,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                ),
+                              ),
+                      ),
                     ],
                   ),
                 ),
             ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            w.doneToday
-                ? context.t('Today is done')
-                : n > 0
-                    ? context.t('Read today to keep it')
-                    : context.t('Read your plan to start'),
-            style: muted,
           ),
         ],
       ),
@@ -535,87 +430,39 @@ class _Streak extends StatelessWidget {
   }
 }
 
-/// A quiet card: a thin border on the colour of the page.
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child, this.color});
-  final Widget child;
-  final Color? color;
+/// The adhkar of this time of day first.
+class _Adhkar extends StatelessWidget {
+  const _Adhkar();
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: color ?? (dark ? scheme.surfaceContainer : Colors.white),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: child,
-    );
-  }
-}
-
-class _Shortcuts extends StatelessWidget {
-  const _Shortcuts({required this.onOpenTab});
-  final ValueChanged<int> onOpenTab;
-
-  String _name(BuildContext context, String id) =>
-      context.lang.adhkarGroup(id, '${id[0].toUpperCase()}${id.substring(1)}');
-
-  Future<void> _adhkar(BuildContext context, String id) async {
+  Future<void> _open(BuildContext context, String id) async {
     final group = (await loadAdhkar()).firstWhere((g) => g.id == id);
-    if (!context.mounted) return;
-    await openAdhkar(context, group);
+    if (context.mounted) await openAdhkar(context, group);
   }
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    Widget item(IconData icon, Color color, String label, VoidCallback onTap) =>
-        Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: Column(
-              children: [
-                Container(
-                  width: 62,
-                  height: 62,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    color: color.withValues(alpha: dark ? .22 : .28),
-                  ),
-                  child: Icon(icon,
-                      size: 28, color: dark ? color : const Color(0xFF5E3B2E)),
-                ),
-                const SizedBox(height: 7),
-                Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w500)),
-              ],
-            ),
+    final lang = context.lang;
+    final hour = DateTime.now().hour;
+    final late = hour >= 13 || hour < 3;
+    Widget group(String id, String en, String ar) => IndexLine(
+        name: lang.adhkarGroup(id, en),
+        arabic: ar,
+        onTap: () => _open(context, id));
+    final morning = group('morning', 'Morning', 'أذكار الصباح');
+    final evening = group('evening', 'Evening', 'أذكار المساء');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _side),
+      child: Column(
+        children: [
+          late ? evening : morning,
+          late ? morning : evening,
+          IndexLine(
+            name: context.t('Tasbih'),
+            arabic: 'تسبيح',
+            onTap: () => openTasbih(context),
           ),
-        );
-    return Row(
-      children: [
-        item(Icons.menu_book_outlined, brandTan, context.t('All surahs'),
-            () => onOpenTab(1)),
-        item(Icons.wb_sunny_outlined, const Color(0xFFF4BE5A),
-            _name(context, 'morning'), () => _adhkar(context, 'morning')),
-        item(Icons.nights_stay_outlined, const Color(0xFFA9A0C8),
-            _name(context, 'evening'), () => _adhkar(context, 'evening')),
-        item(
-            Icons.touch_app_outlined,
-            const Color(0xFF9DB58C),
-            context.t('Tasbih'),
-            () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const TasbihScreen()))),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -629,49 +476,35 @@ class _DailyDua extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
     return FutureBuilder<List<DailyDua>>(
       future: _duas,
       builder: (context, snap) {
         final all = snap.data;
         if (all == null) return const SizedBox.shrink();
         final dua = duaFor(controller.wird.dayAgo(0), all);
-        final style =
-            quranStyle(context, size: 26, height: 1.9, color: scheme.onSurface);
-        final rule = scheme.primary.withValues(alpha: .25);
-        return _Panel(
-          color: scheme.primaryContainer,
+        final style = quranStyle(context,
+            size: 26, height: 1.95, color: scheme.onSurface);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(_side, 20, _side, 0),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(child: Divider(color: rule)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(context.t('Dua of the day'),
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: scheme.primary)),
-                  ),
-                  Expanded(child: Divider(color: rule)),
-                ],
-              ),
-              const SizedBox(height: 8),
+              Text(context.t('Dua of the day'), style: muted),
+              const SizedBox(height: 6),
               Text.rich(
                   dua.sura == null
                       ? dhikrSpan(dua.text, style)
                       : TextSpan(text: showWasl(dua.text), style: style),
                   key: const Key('dua'),
-                  textAlign: TextAlign.center,
                   textDirection: TextDirection.rtl),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                   dua.sura == null
                       ? context.t('From Hisn al-Muslim')
                       : '${controller.surah(dua.sura!).nameEn} '
                           '${dua.sura}:${dua.aya}',
-                  style:
-                      TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+                  style: muted),
             ],
           ),
         );

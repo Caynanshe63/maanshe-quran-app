@@ -27,10 +27,14 @@
     #bar { width: 220px; height: 8px; border-radius: 4px; background: #f3e0ca; overflow: hidden; }
     #fill { width: 0; height: 100%; border-radius: 4px; background: #7a5243; transition: width .3s; }
     #msg { margin-top: 12px; min-height: 40px; line-height: 20px; color: #7a6150; }
+    html.dark, html.dark body { background: #1d1512; }
+    .dark #splash { color: #f0e4d8; }
+    .dark #bar { background: #45332a; }
+    .dark #fill { background: #e3b88f; }
+    .dark #msg { color: #c9b2a0; }
     #update { position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); white-space: nowrap;
       bottom: calc(84px + env(safe-area-inset-bottom)); padding: 13px 20px; border: 0; border-radius: 24px;
-      background: #7a5243; color: #fff; font: 600 15px -apple-system, system-ui, sans-serif;
-      box-shadow: 0 3px 12px rgba(40, 20, 10, .35); }
+      background: #7a5243; color: #fff; font: 600 15px -apple-system, system-ui, sans-serif; }
     #loading { visibility: hidden; display: flex; flex-direction: column; align-items: center; }
   </style>
 </head>
