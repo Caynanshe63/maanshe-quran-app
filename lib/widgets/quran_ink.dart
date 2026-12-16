@@ -55,14 +55,30 @@ TextStyle quranStyle(BuildContext context,
   );
 }
 
+final _ayahNumber = RegExp('[٠-٩]+');
+
+/// Quran text with its ayah numbers in the colour [accent]. Only the colour
+/// differs; the text is passed on as it is.
+TextSpan quranSpan(String text, TextStyle style, Color accent) {
+  final number = TextStyle(color: accent, shadows: const []);
+  final parts = <TextSpan>[];
+  var at = 0;
+  for (final m in _ayahNumber.allMatches(text)) {
+    if (m.start > at) parts.add(TextSpan(text: text.substring(at, m.start)));
+    parts.add(TextSpan(text: m[0], style: number));
+    at = m.end;
+  }
+  if (at < text.length) parts.add(TextSpan(text: text.substring(at)));
+  return TextSpan(style: style, children: parts);
+}
+
 final _punctuation = RegExp(r'[،؛؟!:.,()\[\]–-]+');
 final _lamAlif = RegExp('لا([ً-ّ]+)');
 
 /// Adhkar written like the Quran text: the same sukun, and the vowel of
 /// lam-alif on the lam. Only the drawing changes, not the words.
-String likeQuran(String text) => text
-    .replaceAll('ْ', 'ۡ')
-    .replaceAllMapped(_lamAlif, (m) => 'ل${m[1]}ا');
+String likeQuran(String text) =>
+    text.replaceAll('ْ', 'ۡ').replaceAllMapped(_lamAlif, (m) => 'ل${m[1]}ا');
 
 /// The Quran font has recitation signs in the places of the comma and other
 /// punctuation, so those come from the interface font.

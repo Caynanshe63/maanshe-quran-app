@@ -16,7 +16,7 @@ class BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: barColor(Theme.of(context).brightness),
+      color: navColor(Theme.of(context).brightness),
       child: SafeArea(
         top: false,
         child: Padding(

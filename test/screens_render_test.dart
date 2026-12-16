@@ -121,10 +121,17 @@ void main() {
     await settle();
     await tester.tap(find.text('Morning'));
     await settle();
+    await tester.tap(find.byKey(const Key('count 75')));
+    await settle();
+    await shot('daily');
+    await tester.tap(find.text('Read them one by one'));
+    await settle();
     await tester.tap(find.byKey(const Key('count')));
     await settle();
     await shot('morning');
     await tester.pageBack();
+    await settle();
+    await tester.tap(find.text('Others'));
     await settle();
     await tester.tap(find.text('Tasbih').hitTestable());
     await settle();

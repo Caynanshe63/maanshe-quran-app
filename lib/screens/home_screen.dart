@@ -18,8 +18,7 @@ import 'wird_goal_sheet.dart';
 
 const _side = 16.0; // margin of the page, and inside a card
 
-/// Home: the prayer times on the green of the top bar, the plan over its edge,
-/// then the week, what is done today, the last place read and a dua.
+/// Home: the prayer times, the plan, the week, what is done today, the last place read and a dua.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
   final AppController controller;
@@ -51,24 +50,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (context, _) => _last = !onTop && _last != null
                     ? _last!
                     : ListView(
-                        // The green goes on from the bar above: no gap when pulled.
-                        physics: const ClampingScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(top: 12, bottom: 12),
                         children: [
-                          Material(
-                              color: barColor(bright),
+                          _Card(
+                              color: strongColor(context),
                               child: const PrayerCard()),
-                          Stack(
-                            children: [
-                              Positioned(
-                                  top: 0,
-                                  left: 0,
-                                  right: 0,
-                                  height: 44,
-                                  child: ColoredBox(color: barColor(bright))),
-                              _Plan(controller: c),
-                            ],
-                          ),
+                          _Plan(controller: c),
                           _Card(child: _Week(controller: c)),
                           _Card(child: _Today(controller: c)),
                           _Card(child: _LastRead(controller: c)),
@@ -201,6 +188,7 @@ class _Plan extends StatelessWidget {
       );
     }
     final open = w.isOpen;
+    final dark = scheme.brightness == Brightness.dark;
     final amount = context.lang.amount(w.unit!, w.count);
     final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
     final part = Column(
@@ -254,7 +242,11 @@ class _Plan extends StatelessWidget {
                   Expanded(
                     child: FilledButton(
                         style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 54)),
+                            minimumSize: const Size(0, 54),
+                            // The gold is for the tick beside it.
+                            backgroundColor:
+                                dark ? scheme.primaryContainer : null,
+                            foregroundColor: dark ? scheme.onSurface : null),
                         onPressed: () => _readPlan(context, c),
                         child: Text(context.t('Read'))),
                   ),
@@ -471,7 +463,7 @@ class _TodayState extends State<_Today> {
                 Center(
                   child: full
                       ? Icon(Icons.check_rounded,
-                          size: 34, color: scheme.primary)
+                          size: 34, color: scheme.onSurface)
                       : Text('${(part * 100).floor()}%',
                           style: const TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w700)),
@@ -593,13 +585,12 @@ class _Week extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: w.doneDaysAgo(i) ? scheme.primary : null,
+                          color: w.doneDaysAgo(i) ? strongColor(context) : null,
                           border:
                               i == 0 ? Border.all(color: gold, width: 3) : null,
                         ),
                         child: w.doneDaysAgo(i)
-                            ? Icon(Icons.check_rounded,
-                                size: 23, color: scheme.onPrimary)
+                            ? Icon(Icons.check_rounded, size: 23, color: onBar)
                             : Text('${w.dayAgo(i).day}',
                                 style: TextStyle(
                                     fontSize: 16,

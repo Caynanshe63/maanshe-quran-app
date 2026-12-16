@@ -7,12 +7,12 @@ import '../data/arabic.dart';
 import '../data/quran_repository.dart';
 import '../db/app_database.dart';
 import '../models/surah.dart';
+import '../widgets/tile.dart';
 import '../widgets/mushaf_page.dart';
 import '../widgets/finish_wird.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import '../l10n.dart';
-import '../main.dart';
 import '../place.dart';
 
 /// Mushaf style: 604 pages of digital Uthmani text, swiped right-to-left
@@ -216,7 +216,6 @@ class _MushafScreenState extends State<MushafScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: readingPage(context),
       appBar: _full ? null : AppBar(
         titleSpacing: 0,
         title: Text('${surah.nameEn} · ${surah.nameAr}',
@@ -434,13 +433,19 @@ class _PageItemState extends State<_PageItem> {
           return const Center(child: CircularProgressIndicator());
         }
         return Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+          padding: const EdgeInsets.fromLTRB(6, 8, 6, 2),
           child: Column(
             children: [
               Expanded(
-                child: ListenableBuilder(
-                  listenable: controller,
-                  builder: (_, __) => _page(lines),
+                child: Tile(
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                    child: ListenableBuilder(
+                      listenable: controller,
+                      builder: (_, __) => _page(lines),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 2),

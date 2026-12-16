@@ -7,6 +7,7 @@ import '../dhikr_bookmarks.dart';
 import '../l10n.dart';
 import '../models/surah.dart';
 import '../widgets/quran_ink.dart';
+import '../widgets/pill_tabs.dart';
 import '../widgets/tile.dart';
 import 'adhkar_screen.dart';
 import 'reader_common.dart';
@@ -34,21 +35,14 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<_Kind>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                      value: _Kind.quran, label: Text(context.t('Quran'))),
-                  ButtonSegment(
-                      value: _Kind.adhkar, label: Text(context.t('Adhkar'))),
-                  ButtonSegment(
-                      value: _Kind.hisn, label: Text(context.t('Hisn'))),
-                ],
-                selected: {_kind},
-                onSelectionChanged: (v) => setState(() => _kind = v.first),
-              ),
+            child: PillTabs(
+              names: [
+                context.t('Quran'),
+                context.t('Adhkar'),
+                context.t('Hisn'),
+              ],
+              selected: _kind.index,
+              onSelected: (i) => setState(() => _kind = _Kind.values[i]),
             ),
           ),
           Expanded(

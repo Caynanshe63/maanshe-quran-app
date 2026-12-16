@@ -46,7 +46,7 @@ void main() {
         String words(Iterable<String> s) =>
             s.join(' ').split(RegExp(r'\s+')).join(' ').trim();
         expect(
-          words(tester.widgetList<Text>(find.byType(Text)).map((t) => t.data!)),
+          words(tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? t.textSpan!.toPlainText())),
           words(entry.value.map((l) =>
               l.kind == LineKind.title
                   ? 'سُورَةُ ${l.text}'

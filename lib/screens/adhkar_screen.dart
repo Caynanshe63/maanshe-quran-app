@@ -11,6 +11,7 @@ import '../l10n.dart';
 import '../main.dart';
 import '../place.dart';
 import '../widgets/celebration.dart';
+import '../widgets/pill_tabs.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
 import 'tasbih_screen.dart';
@@ -99,22 +100,19 @@ class _GroupTile extends StatelessWidget {
       {required this.name,
       required this.arabic,
       required this.onTap,
-      this.group,
-      this.strong = false});
+      this.group});
   final String name, arabic;
   final VoidCallback onTap;
   final AdhkarGroup? group;
-  final bool strong;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final g = group;
     return Tile(
-      color: strong ? barColor(Theme.of(context).brightness) : null,
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: strong ? 126 : 104),
+        constraints: const BoxConstraints(minHeight: 104),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           child: Column(
@@ -125,31 +123,24 @@ class _GroupTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                      fontSize: strong ? 25 : 21,
-                      color: strong ? gold : scheme.primary)),
+                  style: TextStyle(fontSize: 21, color: scheme.primary)),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: Text(name,
-                        style: TextStyle(
-                            fontSize: strong ? 18 : 16,
+                        style: const TextStyle(
+                            fontSize: 16,
                             height: 1.2,
-                            color: strong ? onBar : null,
                             fontWeight: FontWeight.w700)),
                   ),
                   if (g != null && g.finished > 0)
                     if (g.isDone)
-                      Icon(Icons.check_circle,
-                          size: 22, color: strong ? gold : scheme.primary)
+                      Icon(Icons.check_circle, size: 22, color: scheme.primary)
                     else
                       Text('${g.finished} / ${g.items.length}',
                           style: TextStyle(
-                              fontSize: 14,
-                              color: strong
-                                  ? onBarSoft
-                                  : scheme.onSurfaceVariant)),
+                              fontSize: 14, color: scheme.onSurfaceVariant)),
                 ],
               ),
             ],
@@ -170,6 +161,9 @@ class AdhkarScreen extends StatefulWidget {
 class _AdhkarScreenState extends State<AdhkarScreen> {
   final _groups = loadAdhkar();
 
+  /// 0 morning, 1 evening, 2 the other groups.
+  int _tab = DateTime.now().hour < 12 ? 0 : 1;
+
   @override
   void initState() {
     super.initState();
@@ -182,51 +176,241 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       builder: (context, _) => _page(context));
 
   Widget _page(BuildContext context) {
+    final muted = Theme.of(context).appBarTheme.foregroundColor;
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('Adhkar'))),
+      appBar: AppBar(
+        toolbarHeight: 64,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.t('Adhkar'),
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+            Text(context.lang.date(DateTime.now()),
+                style: TextStyle(
+                    fontSize: 14, color: muted?.withValues(alpha: .75))),
+          ],
+        ),
+      ),
       body: FutureBuilder<List<AdhkarGroup>>(
         future: _groups,
         builder: (context, snap) {
           final groups = snap.data;
           if (groups == null) return const SizedBox.shrink();
-          Widget tile(AdhkarGroup g, {bool strong = false}) => _GroupTile(
-              name: context.lang.adhkarGroup(g.id, g.en),
-              arabic: g.ar,
-              group: g,
-              strong: strong,
-              onTap: () => openAdhkar(context, g));
-          final tiles = [
-            // morning and evening
-            for (final g in groups.take(2)) tile(g, strong: true),
-            _GroupTile(
-                name: context.t('Tasbih'),
-                arabic: 'تسبيح',
-                onTap: () => openTasbih(context)),
-            for (final g in groups.skip(2)) tile(g),
-          ];
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          return Column(
             children: [
-              for (var i = 0; i < tiles.length; i += 2)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: tiles[i]),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            child: i + 1 < tiles.length
-                                ? tiles[i + 1]
-                                : const SizedBox.shrink()),
-                      ],
-                    ),
-                  ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: PillTabs(
+                  names: [
+                    for (final g in groups.take(2))
+                      context.lang.adhkarGroup(g.id, g.en),
+                    context.t('Others'),
+                  ],
+                  selected: _tab,
+                  onSelected: (i) => setState(() => _tab = i),
                 ),
+              ),
+              Expanded(
+                child: _tab < 2
+                    ? _DailyList(key: ValueKey(_tab), group: groups[_tab])
+                    : _others(context, groups.skip(2)),
+              ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _others(BuildContext context, Iterable<AdhkarGroup> groups) {
+    final tiles = [
+      _GroupTile(
+          name: context.t('Tasbih'),
+          arabic: 'تسبيح',
+          onTap: () => openTasbih(context)),
+      for (final g in groups)
+        _GroupTile(
+            name: context.lang.adhkarGroup(g.id, g.en),
+            arabic: g.ar,
+            group: g,
+            onTap: () => openAdhkar(context, g)),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      children: [
+        for (var i = 0; i < tiles.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: tiles[i]),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: i + 1 < tiles.length
+                          ? tiles[i + 1]
+                          : const SizedBox.shrink()),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The adhkar of the morning or the evening, each in a card with a button
+/// that counts. A card opens the whole text.
+class _DailyList extends StatelessWidget {
+  const _DailyList({super.key, required this.group});
+  final AdhkarGroup group;
+
+  /// These two have a name of their own; the others show their first words.
+  static const _names = {
+    75: 'Ayat al-Kursi',
+    76: 'Al-Ikhlas, Al-Falaq, An-Nas',
+  };
+
+  Future<void> _count(BuildContext context, Dhikr d) async {
+    HapticFeedback.selectionClick();
+    await AdhkarProgress.instance.count(group.id, d.id, d.repeat);
+    if (!group.isDone || !context.mounted) return;
+    final again = await celebrateAdhkar(
+        context, context.lang.adhkarGroup(group.id, group.en));
+    if (again) await AdhkarProgress.instance.restart(group.id);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        itemCount: group.items.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, i) =>
+            i == 0 ? _summary(context) : _card(context, group.items[i - 1]),
+      );
+
+  Widget _summary(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final done = group.finished, all = group.items.length;
+    return Tile(
+      onTap: () => openAdhkar(context, group),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: 66,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CircularProgressIndicator(
+                    value: done / all,
+                    strokeWidth: 7,
+                    backgroundColor: scheme.surfaceContainerHighest,
+                  ),
+                  if (done == all) const Icon(Icons.check_rounded, size: 34),
+                ],
+              ),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.t('{0} of {1} done', [done, all]),
+                      key: const Key('adhkar done'),
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(context.t('Read them one by one'),
+                      style: TextStyle(
+                          fontSize: 14, color: scheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: scheme.primary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, Dhikr d) {
+    final scheme = Theme.of(context).colorScheme;
+    final said = d.repeat - group.left(d), done = said == d.repeat;
+    final name = _names[d.id];
+    // Some have other words in the evening; the book gives them in a note.
+    final evening = group.id != 'evening'
+        ? null
+        : d.parts
+            .where((p) => p.$1 == DhikrPart.note && p.$2.contains('وإذا أمسى'))
+            .firstOrNull;
+    final (kind, text) = evening ??
+        d.parts.where((p) => p.$1 != DhikrPart.note).firstOrNull ??
+        d.parts.first;
+    final style =
+        quranStyle(context, size: 22, height: 1.7, color: scheme.onSurface);
+    return Tile(
+      onTap: () => openAdhkar(context, group, at: d),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (name != null)
+                    Text(context.t(name),
+                        style: const TextStyle(
+                            fontSize: 17,
+                            height: 1.25,
+                            fontWeight: FontWeight.w700))
+                  else
+                    Text.rich(
+                        kind == DhikrPart.quran
+                            ? TextSpan(text: showWasl(text), style: style)
+                            : dhikrSpan(text, style),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.rtl),
+                  const SizedBox(height: 3),
+                  Text(
+                      d.repeat == 1
+                          ? context.t('Once')
+                          : context.t('{0} times', [d.repeat]),
+                      style: TextStyle(
+                          fontSize: 14, color: scheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text('$said/${d.repeat}',
+                style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
+            const SizedBox(width: 12),
+            Semantics(
+              button: !done,
+              checked: done,
+              label: context.t('Count'),
+              child: Material(
+                key: Key('count ${d.id}'),
+                color: done ? strongColor(context) : scheme.primary,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: done ? null : () => _count(context, d),
+                  child: SizedBox.square(
+                    dimension: 52,
+                    child: Icon(done ? Icons.check_rounded : Icons.add,
+                        size: 28, color: done ? onBar : scheme.onPrimary),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

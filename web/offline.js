@@ -43,7 +43,7 @@
 
   // ---- splash and start-up -------------------------------------------------
   try {
-    if (localStorage.getItem('mq-dark')) document.documentElement.className = 'dark';
+    if (localStorage.getItem('mq-dark') !== '') document.documentElement.className = 'dark';
   } catch (e) { /* storage off */ }
   let launched = false;
   function show(percent, text) {

@@ -41,10 +41,8 @@ class MushafPage extends StatelessWidget {
           l.kind == LineKind.ayah ? _measure(_words(l)) : Size.zero,
       ];
 
-  static String _words(MushafLine l) => showWasl(l.text)
-      .split(' ')
-      .where((w) => w.isNotEmpty)
-      .join(' ');
+  static String _words(MushafLine l) =>
+      showWasl(l.text).split(' ').where((w) => w.isNotEmpty).join(' ');
 
   /// Word space of the font, and the smallest one used (shares of the size).
   static const _space = .22, _minSpace = .12;
@@ -116,9 +114,8 @@ class MushafPage extends StatelessWidget {
     final words = <String>[];
     void flush() {
       if (words.isEmpty) return;
-      children.add(Text(
-        words.join(' '),
-        style: style.copyWith(height: 1.9),
+      children.add(Text.rich(
+        quranSpan(words.join(' '), style.copyWith(height: 1.9), accent),
         textAlign: opening ? TextAlign.center : TextAlign.justify,
       ));
       words.clear();
@@ -155,8 +152,8 @@ class MushafPage extends StatelessWidget {
     final tp = TextPainter(
       text: TextSpan(
           text: text,
-          style:
-              const TextStyle(fontFamily: quranFont, fontSize: _base, height: 1)),
+          style: const TextStyle(
+              fontFamily: quranFont, fontSize: _base, height: 1)),
       textDirection: TextDirection.rtl,
       maxLines: 1,
     )..layout();
@@ -165,8 +162,8 @@ class MushafPage extends StatelessWidget {
     return size;
   }
 
-  Widget _line(MushafLine l, TextStyle style, double width, Color accent,
-      bool opening,
+  Widget _line(
+      MushafLine l, TextStyle style, double width, Color accent, bool opening,
       {double natural = 0}) {
     switch (l.kind) {
       case LineKind.title:
@@ -196,17 +193,19 @@ class MushafPage extends StatelessWidget {
         // Mushaf lines are full width; only a genuinely short line (rare)
         // is centred instead of being stretched.
         if (opening || natural < width * .55) {
-          return Text(showWasl(l.text),
-              style: style,
+          return Text.rich(quranSpan(showWasl(l.text), style, accent),
               overflow: TextOverflow.visible,
               softWrap: false,
               textAlign: TextAlign.center);
         }
         final words = _words(l);
         final gaps = ' '.allMatches(words).length;
-        return Text(words,
-            style: style.copyWith(
-                wordSpacing: gaps == 0 ? 0 : (width - natural) / gaps),
+        return Text.rich(
+            quranSpan(
+                words,
+                style.copyWith(
+                    wordSpacing: gaps == 0 ? 0 : (width - natural) / gaps),
+                accent),
             overflow: TextOverflow.visible,
             softWrap: false);
     }

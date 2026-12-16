@@ -31,7 +31,7 @@ class AppController extends ChangeNotifier {
   final _quran = QuranRepository.instance;
 
   /// Only the theme rebuilds MaterialApp.
-  final ValueNotifier<bool> dark = ValueNotifier(false);
+  final ValueNotifier<bool> dark = ValueNotifier(true);
 
   /// Interface language; Somali until the user chooses.
   final ValueNotifier<AppLang> lang = ValueNotifier(AppLang.so);
@@ -57,7 +57,8 @@ class AppController extends ChangeNotifier {
     surahs = await _quran.surahs();
     basmala = await _quran.meta('basmala');
     final s = await _db.allSettings();
-    dark.value = s['dark_mode'] == '1';
+    // The dark look is the usual one, until the user chooses the light one.
+    dark.value = s['dark'] != '0';
     saveStartupDark(dark.value);
     lang.value = AppLang.parse(s['lang']);
     ink.value = InkWeight.parse(s['ink']);
@@ -117,7 +118,7 @@ class AppController extends ChangeNotifier {
     dark.value = !dark.value;
     saveStartupDark(dark.value);
     notifyListeners();
-    await _db.setSettings({'dark_mode': dark.value ? '1' : '0'});
+    await _db.setSettings({'dark': dark.value ? '1' : '0'});
   }
 
   Future<void> setAyahFontSize(double size) async {

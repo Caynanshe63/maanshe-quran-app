@@ -10,21 +10,32 @@ import 'place.dart';
 import 'screens/main_shell.dart';
 import 'widgets/quran_ink.dart';
 
-// Palette: the deep green and the gold of a printed mushaf, on a light page.
+// Palette: gold on a very dark green page (the usual look), or deep green on a
+// light page.
 const brandGreen = Color(0xFF14695C);
-const gold = Color(0xFFE2AE45);
-const onGold = Color(0xFF2E2206);
+const gold = Color(0xFFE2B04A);
+const onGold = Color(0xFF0B1412);
 
-/// The bars at the top and the bottom, and what is written on them.
+/// The bar at the top, and what is written on it and on [strongColor].
 Color barColor(Brightness b) =>
-    b == Brightness.dark ? const Color(0xFF12332E) : const Color(0xFF0E4D45);
-const onBar = Color(0xFFF3FAF7);
-const onBarSoft = Color(0xFFB5D2CA);
+    b == Brightness.dark ? const Color(0xFF0B1412) : const Color(0xFF0E4D45);
+const onBar = Color(0xFFE8EFEC);
+const onBarSoft = Color(0xFFA9C2BA);
 
-/// What lies on the page: white, without a border.
+/// The bar at the bottom.
+Color navColor(Brightness b) =>
+    b == Brightness.dark ? const Color(0xFF13211E) : const Color(0xFF0E4D45);
+
+/// The fields that stand out: prayer times, adhkar of morning and evening.
+Color strongColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF17332D)
+        : const Color(0xFF0E4D45);
+
+/// What lies on the page.
 Color tileColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF182A26)
+        ? const Color(0xFF13211E)
         : Colors.white;
 
 /// The page where long text is read: lighter than the other pages.
@@ -85,25 +96,25 @@ ThemeData buildTheme(Brightness b) {
   final scheme = ColorScheme.fromSeed(
     seedColor: brandGreen,
     brightness: b,
-    primary: dark ? const Color(0xFF84D1BF) : brandGreen,
-    onPrimary: dark ? const Color(0xFF06302A) : Colors.white,
-    primaryContainer: dark ? const Color(0xFF1F3D37) : const Color(0xFFDCEDE7),
+    primary: dark ? gold : brandGreen,
+    onPrimary: dark ? onGold : Colors.white,
+    primaryContainer: dark ? const Color(0xFF17332D) : const Color(0xFFDCEDE7),
     onPrimaryContainer:
-        dark ? const Color(0xFFD5EDE6) : const Color(0xFF0E4D45),
-    surface: dark ? const Color(0xFF0D1917) : const Color(0xFFEEF4F1),
-    onSurface: dark ? const Color(0xFFE4EEEA) : const Color(0xFF16241F),
-    onSurfaceVariant: dark ? const Color(0xFFA3BBB4) : const Color(0xFF546A63),
-    outlineVariant: dark ? const Color(0xFF2B423C) : const Color(0xFFD3E0DB),
+        dark ? const Color(0xFFE8EFEC) : const Color(0xFF0E4D45),
+    surface: dark ? const Color(0xFF0B1412) : const Color(0xFFEEF4F1),
+    onSurface: dark ? const Color(0xFFE8EEEA) : const Color(0xFF16241F),
+    onSurfaceVariant: dark ? const Color(0xFF9DB2AC) : const Color(0xFF546A63),
+    outlineVariant: dark ? const Color(0xFF24383A) : const Color(0xFFD3E0DB),
     secondaryContainer:
-        dark ? const Color(0xFF24453E) : const Color(0xFFDCEDE7),
+        dark ? const Color(0xFF1D3F38) : const Color(0xFFDCEDE7),
     onSecondaryContainer:
-        dark ? const Color(0xFFD5EDE6) : const Color(0xFF0E4D45),
+        dark ? const Color(0xFFE8EFEC) : const Color(0xFF0E4D45),
     surfaceContainerLow:
-        dark ? const Color(0xFF12211E) : const Color(0xFFEEF4F1),
-    surfaceContainer: dark ? const Color(0xFF12211E) : const Color(0xFFEEF4F1),
-    surfaceContainerHigh: dark ? const Color(0xFF182A26) : Colors.white,
+        dark ? const Color(0xFF0F1B18) : const Color(0xFFEEF4F1),
+    surfaceContainer: dark ? const Color(0xFF0F1B18) : const Color(0xFFEEF4F1),
+    surfaceContainerHigh: dark ? const Color(0xFF13211E) : Colors.white,
     surfaceContainerHighest:
-        dark ? const Color(0xFF2B423C) : const Color(0xFFDFEAE6),
+        dark ? const Color(0xFF24383A) : const Color(0xFFDFEAE6),
   );
   // Plain shapes with thin lines: nothing floats, nothing is a pill.
   final line = scheme.outlineVariant;
@@ -154,7 +165,7 @@ ThemeData buildTheme(Brightness b) {
     chipTheme: ChipThemeData(shape: corner, side: BorderSide(color: line)),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF182A26) : Colors.white,
+      fillColor: dark ? const Color(0xFF13211E) : Colors.white,
       enabledBorder: box(line),
       focusedBorder: box(scheme.primary),
       border: box(line),

@@ -16,7 +16,13 @@ class Tile extends StatelessWidget {
         padding: margin ?? EdgeInsets.zero,
         child: Material(
           color: color ?? tileColor(context),
-          borderRadius: BorderRadius.circular(12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: Theme.of(context).brightness == Brightness.dark
+                ? BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant)
+                : BorderSide.none,
+          ),
           clipBehavior: Clip.antiAlias,
           child: onTap == null ? child : InkWell(onTap: onTap, child: child),
         ),

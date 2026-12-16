@@ -260,6 +260,11 @@ const somali = {
   'Undo': 'Soo celi',
   'The counter starts again': 'Tiradii dib ayay u bilaabatay',
   'Once': 'Hal mar',
+  'Others': 'Kale',
+  '{0} of {1} done': '{0} / {1} dhammaaday',
+  'Read them one by one': 'Mid mid u akhri',
+  'Ayat al-Kursi': 'Aayatul Kursi',
+  'Al-Ikhlas, Al-Falaq, An-Nas': 'Al-Ikhlaas, Al-Falaq, An-Naas',
   '{0} times': '{0} jeer',
   // settings
   'Daily goal and starting place': 'Inta maalintii iyo meesha laga bilaabo',

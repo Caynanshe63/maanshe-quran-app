@@ -9,6 +9,7 @@ import '../data/quran_repository.dart';
 import '../db/app_database.dart';
 import '../main.dart';
 import '../models/surah.dart';
+import '../widgets/tile.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/quran_ink.dart';
 import 'reader_common.dart';
@@ -141,7 +142,6 @@ class _AyahScreenState extends State<AyahScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: readingPage(context),
       floatingActionButton: _full
           ? ExitFullScreenButton(onPressed: () => _setFull(false))
           : null,
@@ -284,8 +284,10 @@ class _SurahHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+    return Tile(
+      margin: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+      child: Padding(
+      padding: const EdgeInsets.all(12),
       child: Column(
         children: [
           Container(
@@ -293,7 +295,7 @@ class _SurahHeader extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               border: Border.all(color: scheme.primary.withValues(alpha: .6)),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Column(children: [
               Text('سُورَةُ ${surah.nameUthmani}',
@@ -319,6 +321,7 @@ class _SurahHeader extends StatelessWidget {
             ),
         ],
       ),
+      ),
     );
   }
 }
@@ -340,16 +343,13 @@ class _AyahTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return Tile(
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+      child: InkWell(
       onLongPress: onLongPress,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-        decoration: BoxDecoration(
-          color: highlighted ? scheme.primary.withValues(alpha: .07) : null,
-          border: Border(
-              bottom: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: .6))),
-        ),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        color: highlighted ? scheme.primary.withValues(alpha: .07) : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -378,21 +378,21 @@ class _AyahTile extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             LayoutBuilder(
-              builder: (context, box) => Text(
-                showWasl(ayah.text),
+              builder: (context, box) => Text.rich(
+                quranSpan(showWasl(ayah.text), quranStyle(context,
+                    // The widest word is 5 times the size and must not break.
+                    size: min(fontSize, max(18, box.maxWidth / 5.05)),
+                    color: scheme.onSurface,
+                    height: 1.9), scheme.primary),
                 textDirection: TextDirection.rtl,
                 // Few words fit a line of very large text: stretching them
                 // would leave wide gaps.
                 textAlign: fontSize > 44 ? TextAlign.start : TextAlign.justify,
-                style: quranStyle(context,
-                    // The widest word is 5 times the size and must not break.
-                    size: min(fontSize, max(18, box.maxWidth / 5.05)),
-                    color: scheme.onSurface,
-                    height: 1.9),
               ),
             ),
           ],
         ),
+      ),
       ),
     );
   }
