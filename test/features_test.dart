@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maanshe_quran/db/app_database.dart';
+import 'package:maanshe_quran/backup.dart';
 import 'package:maanshe_quran/adhkar_progress.dart';
 import 'package:maanshe_quran/app_controller.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
@@ -107,6 +109,37 @@ void main() {
       }
       expect(await c.wird.daysToEnd(u, n, 1), parts, reason: '$u');
     }
+  });
+
+  test('a copy of the data brings everything back', () async {
+    final db = AppDatabase.instance;
+    await c.wird.setGoal(WirdUnit.page, 3, startId: 50);
+    await db.saveWirdDay('2026-01-02', 1, 49);
+    await db.toggleBookmark(2, 255, 42);
+    await DhikrBookmarks.instance.toggle('hisn_64', 172);
+    await c.setPageZoom(1.4);
+    final copy = await Backup.write();
+
+    // another app: empty, then a broken copy, then the whole one
+    await db.import({'bookmarks': [], 'settings': [], 'wird_days': []});
+    await c.reload();
+    expect(c.wird.isSet, isFalse);
+    for (final bad in ['', 'hello', copy.substring(0, copy.length ~/ 2)]) {
+      expect(await Backup.read(bad, c), isFalse);
+    }
+    expect(await db.bookmarks(), isEmpty);
+    final spaced = ' ${copy.substring(0, 20)}\n${copy.substring(20)} ';
+    expect(await Backup.read(spaced, c), isTrue);
+    expect((c.wird.unit, c.wird.count), (WirdUnit.page, 3));
+    expect(c.wird.idOf(c.wird.from!.sura, c.wird.from!.aya), 50);
+    expect(c.wird.daysTotal, 1);
+    expect(c.pageZoom, 1.4);
+    expect((await db.bookmarks()).single.aya, 255);
+    expect(DhikrBookmarks.instance.has('hisn_64', 172), isTrue);
+    expect(await Backup.write(), copy);
+    await db.import({'bookmarks': [], 'settings': [], 'wird_days': []});
+    await c.reload();
+    await DhikrBookmarks.instance.reload();
   });
 
   testWidgets('tasbih counts, takes back and keeps the count', (tester) async {

@@ -152,6 +152,12 @@ class WirdController extends ChangeNotifier {
 
   // ---- changes ----
 
+  void forget() {
+    unit = null;
+    reachedEnd = false;
+    _extra = false;
+  }
+
   Future<void> load(List<Surah> surahs, Map<String, String> s) async {
     var next = 1;
     _surahStart = [

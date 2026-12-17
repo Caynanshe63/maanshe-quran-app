@@ -25,6 +25,13 @@ class AdhkarProgress extends ChangeNotifier {
 
   Future<void> load() => _loading ??= _load();
 
+  Future<void> reload() {
+    _day = '';
+    _left = {};
+    notifyListeners();
+    return _loading = _load();
+  }
+
   Future<void> _load() async {
     final saved = (await _db.allSettings())[_key];
     if (saved == null) return;

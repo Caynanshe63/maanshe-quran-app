@@ -20,6 +20,12 @@ class DhikrBookmarks extends ChangeNotifier {
 
   Future<void> load() => _loading ??= _load();
 
+  Future<void> reload() {
+    _all = [];
+    notifyListeners();
+    return _loading = _load();
+  }
+
   Future<void> _load() async {
     final saved = (await _db.allSettings())[_key];
     if (saved == null) return;

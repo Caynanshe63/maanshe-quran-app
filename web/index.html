@@ -32,9 +32,17 @@
     .dark #bar { background: #24383a; }
     .dark #fill { background: #e2b04a; }
     .dark #msg { color: #9db2ac; }
-    #update { position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); white-space: nowrap;
-      bottom: calc(84px + env(safe-area-inset-bottom)); padding: 13px 20px; border: 0; border-radius: 24px;
-      background: #14695c; color: #fff; font: 600 15px -apple-system, system-ui, sans-serif; }
+    #update { position: fixed; z-index: 9; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 24px; text-align: center; touch-action: none;
+      background: #eef4f1; color: #0e4d45; font: 16px/1.45 -apple-system, system-ui, sans-serif; }
+    #update img { width: 96px; height: 96px; border-radius: 22px; }
+    #update b { font-size: 24px; margin: 22px 0 8px; }
+    #update p { max-width: 300px; margin: 0 0 26px; color: #546a63; }
+    #update button { min-width: 240px; min-height: 54px; border: 0; border-radius: 16px;
+      background: #14695c; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; }
+    .dark #update { background: #0b1412; color: #e8eeea; }
+    .dark #update p { color: #9db2ac; }
+    .dark #update button { background: #e2b04a; color: #0b1412; }
     #loading { visibility: hidden; display: flex; flex-direction: column; align-items: center; }
   </style>
 </head>

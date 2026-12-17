@@ -5,6 +5,7 @@ import '../data/arabic.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/tile.dart';
+import 'move_data_sheet.dart';
 import 'reader_common.dart';
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
@@ -109,6 +110,15 @@ class SettingsScreen extends StatelessWidget {
                   title: Text(context.t('City and way of calculation')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showPrayerPlace(context),
+                ),
+              ]),
+              heading(context.t('Your data')),
+              group([
+                ListTile(
+                  title: Text(context.t('New icon without losing your data')),
+                  subtitle: Text(context.t('Copy your data and put it back')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showMoveData(context, c),
                 ),
               ]),
               heading(context.t('About')),

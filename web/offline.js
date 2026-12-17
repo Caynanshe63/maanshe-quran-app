@@ -23,7 +23,9 @@
       wait: (p) => p + '% · internet ayaa la sugayaa…\nIskiis ayuu u sii wadanayaa',
       open: 'Waa la furayaa…',
       fail: 'Waa la furi waayay.\nTaabo si aad mar kale u isku daydo.',
-      update: 'Nooc cusub waa diyaar · taabo',
+      update: 'Cusboonaysii',
+      fresh: 'Nooc cusub ayaa yimid',
+      back: 'Waxaad ku soo noqonaysaa meeshii aad joogtay. Xogtaada waxba kama lumayaan.',
       updated: 'Waa la cusboonaysiiyay…',
     },
     en: {
@@ -31,7 +33,9 @@
       wait: (p) => p + '% · waiting for internet…\nIt continues by itself',
       open: 'Opening…',
       fail: 'Could not open.\nTap here to try again.',
-      update: 'New version ready · tap to update',
+      update: 'Update',
+      fresh: 'A new version is here',
+      back: 'You come back to where you are. Nothing of yours is lost.',
       updated: 'Updated…',
     },
   };
@@ -57,9 +61,10 @@
 
   // ---- new version -----------------------------------------------------------
   // The app (lib/place.dart) keeps the place of the user in sessionStorage.
-  // Once a new version is stored, the page loads again by itself and the app
-  // goes back to that place. It waits while a finger is on the screen, while
-  // something is typed and while a dialog or the search is open ('mq-busy').
+  // Once a new version is stored, "Update" covers the whole app; after the tap
+  // the page loads again and the app goes back to that place. It waits while a
+  // finger is on the screen, while something is typed and while a dialog or
+  // the search is open ('mq-busy').
   const session = (k, v) => {
     try {
       if (v === undefined) return sessionStorage.getItem(k);
@@ -81,22 +86,33 @@
       && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName));
   }
   async function openNewVersion() {
-    // Never twice within a minute, whatever the server answers.
-    if (Date.now() - Number(session('mq-updated') || 0) < 60000) return;
-    if (!session('mq-updated', String(Date.now()))) return offerUpdate();
+    if ($('update')) return;
     while (!quiet() || document.hidden) await wait(250);
-    session('mq-updated', String(Date.now()));
-    session('mq-restore', '1');
-    location.reload();
-  }
-
-  // Only where the place cannot be kept (storage switched off).
-  function offerUpdate() {
-    const b = document.createElement('button');
-    b.id = 'update';
-    b.textContent = text().update;
-    b.onclick = () => location.reload();
-    document.body.appendChild(b);
+    const t = text();
+    const box = document.createElement('div');
+    box.id = 'update';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    const add = (tag, words) => {
+      const e = document.createElement(tag);
+      e.textContent = words;
+      box.appendChild(e);
+      return e;
+    };
+    const icon = document.createElement('img');
+    icon.src = 'icons/Icon-192.png';
+    icon.alt = '';
+    box.appendChild(icon);
+    add('b', t.fresh);
+    add('p', t.back);
+    const go = add('button', t.update);
+    go.onclick = () => {
+      go.disabled = true;
+      session('mq-restore', '1'); // without storage the app opens at Home
+      location.reload();
+    };
+    document.body.appendChild(box);
+    go.focus();
   }
 
   function launch() {
@@ -294,7 +310,9 @@
       busy = false;
     };
     document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', check);
     window.addEventListener('online', check);
+    setInterval(check, 60000); // also while it stays open
     await check();
   }
 

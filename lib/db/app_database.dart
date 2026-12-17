@@ -116,4 +116,34 @@ class AppDatabase {
         conflictAlgorithm: ConflictAlgorithm.replace));
     await batch.commit(noResult: true);
   }
+
+  // ---------------- A copy of everything (lib/backup.dart) ----------------
+
+  static const _tables = {
+    'bookmarks': ['sura', 'aya', 'page', 'created_at'],
+    'settings': ['key', 'value'],
+    'wird_days': ['day', 'from_id', 'to_id'],
+  };
+
+  Future<Map<String, List<List<Object?>>>> export() async => {
+        for (final MapEntry(key: table, value: columns) in _tables.entries)
+          table: [
+            for (final r in await (await db).query(table, columns: columns))
+              [for (final c in columns) r[c]],
+          ],
+      };
+
+  /// Replaces everything, or throws and changes nothing.
+  Future<void> import(Map<String, dynamic> data) async {
+    await (await db).transaction((t) async {
+      for (final MapEntry(key: table, value: columns) in _tables.entries) {
+        await t.delete(table);
+        for (final row in data[table] as List) {
+          final values = (row as List).cast<Object>();
+          if (values.length != columns.length) throw const FormatException();
+          await t.insert(table, Map.fromIterables(columns, values));
+        }
+      }
+    });
+  }
 }

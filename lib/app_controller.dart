@@ -76,6 +76,14 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// After other data was put in the database.
+  Future<void> reload() async {
+    _saveTimer?.cancel();
+    wird.forget();
+    await load();
+    saveStartupLanguage(lang.value.name);
+  }
+
   Surah surah(int number) => surahs[number - 1];
 
   Surah surahForPage(int page) =>

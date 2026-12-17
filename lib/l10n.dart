@@ -278,6 +278,34 @@ const somali = {
   'Text size (Mushaf)': 'Cabbirka farta (Mushaf)',
   'Text size (Ayah by Ayah)': 'Cabbirka farta (Aayad aayad)',
   'About': 'Ku saabsan',
+  'Your data': 'Xogtaada',
+  'New icon without losing your data': 'Astaan cusub adigoon xogta lumin',
+  'Copy your data and put it back': 'Koobi garee xogtaada oo dib u soo celi',
+  'The iPhone changes an icon only when the app is added again.':
+      'iPhone-ku astaanta wuxuu beddelaa oo keliya marka app-ka mar kale lagu daro shaashadda.',
+  'In the old app': 'App-ka hore',
+  'In the new app': 'App-ka cusub',
+  'Come back here and tap “Copy my data”.':
+      'Halkan ku soo noqo oo taabo “Koobi garee xogtayda”.',
+  'Open this address in Safari, tap Share, then “Add to Home Screen”. Do not delete the old app yet.':
+      'Cinwaankan ku fur Safari, taabo Share, kadibna “Add to Home Screen”. App-ka hore weli ha tirtirin.',
+  'Copy my data': 'Koobi garee xogtayda',
+  'Copied': 'Waa la koobiyeeyay',
+  'Open Settings, then this page, and tap “Put back”. If the iPhone asks, allow Paste.':
+      'Fur Dejinta, kadibna boggan, oo taabo “Ku soo celi”. Haddii iPhone-ku ku weydiiyo, oggolow Paste.',
+  'See that everything is there, then delete the old app.':
+      'Hubi in wax walba yimaadeen, kadibna tirtir app-ka hore.',
+  'Or paste the copied text here': 'Ama halkan ku dheji qoraalkii la koobiyeeyay',
+  'Put back': 'Ku soo celi',
+  'Copy all of the text below.': 'Koobi garee qoraalka hoose oo dhan.',
+  'Paste the copied text in the field.': 'Qoraalkii la koobiyeeyay ku dheji meesha bannaan.',
+  'Put the data here?': 'Xogta halkan ma la keenaa?',
+  'It takes the place of what this app has now.':
+      'Waxay beddelaysaa waxa hadda app-kan ku jira.',
+  'Done. Your plan, days and bookmarks are here.':
+      'Waa dhammaaday. Qorshahaagii, maalmihii iyo calaamadihii waa joogaan.',
+  'This is not a whole copy. Copy it again in the old app.':
+      'Qoraalku ma dhamma. Mar kale ka soo koobi garee app-ka hore.',
   'Quran text': 'Qoraalka Quraanka',
   'As-Susi from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex':
       'Riwaayadda As-Susi ee Abu ‘Amr, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
