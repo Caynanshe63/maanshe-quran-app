@@ -4,6 +4,7 @@ import '../adhkar_progress.dart';
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/daily_dua.dart';
+import '../hifz.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../widgets/finish_wird.dart';
@@ -11,6 +12,7 @@ import '../widgets/prayer_card.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
 import 'adhkar_screen.dart';
+import 'hifz_screen.dart';
 import 'history_screen.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
@@ -56,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: strongColor(context),
                               child: const PrayerCard()),
                           _Plan(controller: c),
+                          _Card(child: _HifzLine(controller: c)),
                           _Card(
                               child: InkWell(
                                   onTap: () => openHistory(context, c),
@@ -473,6 +476,42 @@ class _TodayState extends State<_Today> {
       ),
     );
   }
+}
+
+/// Memorising: what is to be reviewed today.
+class _HifzLine extends StatefulWidget {
+  const _HifzLine({required this.controller});
+  final AppController controller;
+
+  @override
+  State<_HifzLine> createState() => _HifzLineState();
+}
+
+class _HifzLineState extends State<_HifzLine> {
+  @override
+  void initState() {
+    super.initState();
+    Hifz.instance.loadOnce();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Hifz.instance,
+        builder: (context, _) {
+          final c = widget.controller, h = Hifz.instance;
+          final due = h.dueOn(c.wird.dayAgo(0)).length;
+          return _Line(
+            small: context.t('Memorising'),
+            title: due > 0
+                ? context.t('Review today: {0}',
+                    [context.t(due == 1 ? '{0} ayah' : '{0} ayat', [due])])
+                : h.surahs.isEmpty
+                    ? context.t('Start memorising')
+                    : context.t('Nothing to review today'),
+            onTap: () => openHifz(context, c),
+          );
+        },
+      );
 }
 
 class _Line extends StatelessWidget {

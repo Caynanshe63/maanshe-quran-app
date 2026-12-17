@@ -9,6 +9,7 @@ import '../models/surah.dart';
 ///  - wird_days : the days on which the daily wird was completed
 ///  - wird_parts: what was read on them, one row for each finished part
 ///  - notes     : the user's own words to an ayah
+///  - hifz      : ayat that are being memorised (lib/hifz.dart)
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
@@ -21,7 +22,7 @@ class AppDatabase {
     final path = p.join(await getDatabasesPath(), 'maanshe_user.db');
     return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE bookmarks(
@@ -39,6 +40,7 @@ class AppDatabase {
           )''');
         await _createWirdDays(db);
         await _createPartsAndNotes(db);
+        await _createHifz(db);
       },
       onUpgrade: (db, from, to) async {
         if (from < 2) await _createWirdDays(db);
@@ -46,6 +48,7 @@ class AppDatabase {
           await _createPartsAndNotes(db);
           await _partsFromDays(db);
         }
+        if (from < 4) await _createHifz(db);
       },
     );
   }
@@ -74,6 +77,15 @@ class AppDatabase {
           PRIMARY KEY(sura, aya)
         )''');
   }
+
+  static Future<void> _createHifz(Database db) => db.execute('''
+        CREATE TABLE hifz(
+          sura  INTEGER NOT NULL,
+          aya   INTEGER NOT NULL,
+          level INTEGER NOT NULL,
+          due   TEXT NOT NULL,        -- yyyy-mm-dd, local date
+          PRIMARY KEY(sura, aya)
+        )''');
 
   /// Before version 3 a day had one row only. After a new plan on the same day
   /// its beginning and end belong to two plans; that day keeps no part.
@@ -176,6 +188,29 @@ class AppDatabase {
         where: 'sura = ? AND aya = ?', whereArgs: [sura, aya]);
   }
 
+  // ---------------- Memorising ----------------
+
+  Future<Map<(int, int), ({int level, String due})>> hifz() async => {
+        for (final r in await (await db).query('hifz'))
+          (r['sura'] as int, r['aya'] as int): (
+            level: r['level'] as int,
+            due: r['due'] as String,
+          ),
+      };
+
+  /// Null deletes the ayah.
+  Future<void> saveHifz(
+      Map<(int, int), ({int level, String due})?> changes) async {
+    final batch = (await db).batch();
+    changes.forEach((k, v) => v == null
+        ? batch.delete('hifz',
+            where: 'sura = ? AND aya = ?', whereArgs: [k.$1, k.$2])
+        : batch.insert('hifz',
+            {'sura': k.$1, 'aya': k.$2, 'level': v.level, 'due': v.due},
+            conflictAlgorithm: ConflictAlgorithm.replace));
+    await batch.commit(noResult: true);
+  }
+
   // ---------------- Settings ----------------
 
   Future<Map<String, String>> allSettings() async {
@@ -198,6 +233,7 @@ class AppDatabase {
     'wird_days': ['day', 'from_id', 'to_id'],
     'wird_parts': ['day', 'from_id', 'to_id'],
     'notes': ['sura', 'aya', 'text', 'updated_at'],
+    'hifz': ['sura', 'aya', 'level', 'due'],
   };
 
   Future<Map<String, List<List<Object?>>>> export() async => {
@@ -209,16 +245,15 @@ class AppDatabase {
       };
 
   /// Replaces everything, or throws and changes nothing. A copy made by an
-  /// older version has no parts and no notes.
+  /// older version has not all of the tables.
   Future<void> import(Map<String, dynamic> data) async {
     await (await db).transaction((t) async {
       for (final MapEntry(key: table, value: columns) in _tables.entries) {
         await t.delete(table);
         final rows = data[table];
         if (rows == null && table == 'wird_parts') await _partsFromDays(t);
-        if (rows == null && (table == 'wird_parts' || table == 'notes')) {
-          continue;
-        }
+        const newer = {'wird_parts', 'notes', 'hifz'};
+        if (rows == null && newer.contains(table)) continue;
         for (final row in rows as List) {
           final values = (row as List).cast<Object>();
           if (values.length != columns.length) throw const FormatException();

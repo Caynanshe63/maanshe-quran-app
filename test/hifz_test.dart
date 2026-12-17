@@ -1,0 +1,182 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/backup.dart';
+import 'package:maanshe_quran/db/app_database.dart';
+import 'package:maanshe_quran/hifz.dart';
+import 'package:maanshe_quran/l10n.dart';
+import 'package:maanshe_quran/main.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Memorising: when an ayah comes back, and the screens.
+void main() {
+  var now = DateTime(2026, 3, 27, 9);
+  late AppController c;
+  final h = Hifz.instance;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    await (FontLoader('Roboto')
+          ..addFont(Future.value(ByteData.sublistView(
+              File('assets/fonts/roboto-regular.ttf').readAsBytesSync()))))
+        .load();
+    final dir = await Directory.systemTemp.createTemp('maanshe_hifz');
+    await databaseFactory.setDatabasesPath(dir.path);
+    // A phone with the version before, with a note.
+    final old = await openDatabase(p.join(dir.path, 'maanshe_user.db'),
+        version: 3, onCreate: (db, _) async {
+      await db.execute('CREATE TABLE bookmarks(id INTEGER PRIMARY KEY '
+          'AUTOINCREMENT, sura INTEGER NOT NULL, aya INTEGER NOT NULL, page '
+          'INTEGER NOT NULL, created_at INTEGER NOT NULL, UNIQUE(sura, aya))');
+      await db.execute(
+          'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+      await db.execute('CREATE TABLE wird_days(day TEXT PRIMARY KEY, '
+          'from_id INTEGER NOT NULL, to_id INTEGER NOT NULL)');
+      await db.execute('CREATE TABLE wird_parts(id INTEGER PRIMARY KEY '
+          'AUTOINCREMENT, day TEXT NOT NULL, from_id INTEGER NOT NULL, '
+          'to_id INTEGER NOT NULL)');
+      await db.execute('CREATE TABLE notes(sura INTEGER NOT NULL, aya INTEGER '
+          'NOT NULL, text TEXT NOT NULL, updated_at INTEGER NOT NULL, '
+          'PRIMARY KEY(sura, aya))');
+      await db.insert(
+          'notes', {'sura': 1, 'aya': 2, 'text': 'kept', 'updated_at': 1});
+    });
+    await old.close();
+    c = AppController(now: () => now);
+    await c.load();
+    await c.setLang(AppLang.en);
+    await h.load();
+  });
+
+  test('remembered ayat come back later and later, missed ones at once',
+      () async {
+    expect((await AppDatabase.instance.notes())[(1, 2)], 'kept');
+    const a = (112, 1);
+    var day = DateTime(2026, 3, 27); // over a daylight saving change
+    expect(h.dueOn(day), isEmpty);
+    for (final gap in [1, 3, 7, 14, 30, 60, 60]) {
+      await h.answer(a, day, remembered: true);
+      expect(h.dueOn(DateTime(day.year, day.month, day.day + gap - 1)),
+          isEmpty);
+      // once more on the same day changes nothing
+      final was = h.of(112, 1);
+      await h.answer(a, day, remembered: true);
+      expect(h.of(112, 1), was);
+      day = DateTime(day.year, day.month, day.day + gap);
+      expect(h.dueOn(day), [a]);
+    }
+    await h.answer(a, day, remembered: false);
+    expect(h.known, 0);
+    expect(h.surahs[112], (known: 0, weak: 1));
+    expect(h.dueOn(day), [a]); // still to be said today
+    await h.answer(a, day, remembered: true);
+    expect(h.dueOn(day), isEmpty);
+    expect(h.dueOn(DateTime(day.year, day.month, day.day + 1)), [a]);
+    await h.load();
+    expect(h.of(112, 1)!.level, 1);
+    await h.put({a: null});
+  });
+
+  test('a long surah that was known comes back over two weeks', () async {
+    final today = DateTime(2026, 3, 27);
+    await h.answer((2, 5), today, remembered: false);
+    final fresh = await h
+        .addKnown([for (var i = 1; i <= 285; i++) (2, i)], today);
+    expect(fresh.length, 284);
+    expect(h.of(2, 5)!.level, 0); // the mistake stays
+    expect(h.known, 284);
+    expect(h.dueOn(today), [(2, 5)]);
+    var before = 1;
+    for (var d = 1; d <= 14; d++) {
+      final n = h.dueOn(DateTime(2026, 3, 27 + d)).length;
+      expect(n - before, inInclusiveRange(20, 21));
+      before = n;
+    }
+    expect(before, 285);
+
+    final copy = await Backup.write();
+    await AppDatabase.instance
+        .import({'bookmarks': [], 'settings': [], 'wird_days': []});
+    await h.load();
+    expect(h.known, 0);
+    expect(await Backup.read(copy, c), isTrue);
+    expect(h.known, 284);
+    await h.put({for (var i = 1; i <= 285; i++) (2, i): null});
+    await h.load();
+    expect(h.surahs, isEmpty);
+  });
+
+  testWidgets('choose, say, miss, take back and repeat', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2280);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await settle();
+    }
+
+    final ayah = find.byKey(const Key('ayah'));
+    await tester.pumpWidget(MaansheQuranApp(controller: c));
+    await settle();
+    await tap(find.text('Start memorising'));
+    await tap(find.text('Memorise a surah or a page'));
+    expect(find.text('Start · 7 ayat'), findsOneWidget); // Al-Fatihah
+    await tap(find.text('Start · 7 ayat'));
+    expect(ayah, findsNothing);
+    await tap(find.text('Show the first word'));
+    expect(find.byKey(const Key('hint')), findsOneWidget);
+    expect(ayah, findsNothing);
+    for (var i = 1; i <= 7; i++) {
+      expect(find.text('$i / 7'), findsOneWidget);
+      await tap(find.text('Say ayah $i by heart, then tap'));
+      expect(ayah, findsOneWidget);
+      await tap(find.text(i == 3 || i == 7 ? 'I made a mistake' : 'I know it'));
+    }
+    expect(find.text('You remembered 5 of 7'), findsOneWidget);
+    await tap(find.byTooltip('Undo'));
+    await tap(find.byTooltip('Show the ayat'));
+    expect(ayah, findsOneWidget);
+    await tap(find.text('I know it'));
+    expect(find.text('You remembered 6 of 7'), findsOneWidget);
+    await tap(find.text('Repeat the mistakes (1)'));
+    expect(find.text('Al-Fatihah 1:3'), findsOneWidget);
+    await tap(find.text('I know it'));
+    await tap(find.text('Finish'));
+    expect(find.text('Nothing to review today'), findsOneWidget);
+    expect(find.text('You know 7 of 6217 ayat'), findsOneWidget);
+
+    // the next day
+    now = DateTime(2026, 3, 28, 9);
+    c.wird.refreshDay();
+    await settle();
+    expect(tester.widget<Text>(find.byKey(const Key('due'))).data, '7 ayat');
+    await tap(find.text('1. Al-Fatihah'));
+    await tap(find.text('Take off the list'));
+    await tap(find.text('Delete'));
+    expect(find.text('1. Al-Fatihah'), findsNothing);
+
+    // by page, known already
+    await tap(find.text('Memorise a surah or a page'));
+    await tap(find.text('Page').first);
+    await tap(find.text('I know them already'));
+    expect(find.text('You know 7 of 6217 ayat'), findsOneWidget);
+    await tap(find.text('Undo'));
+    expect(find.text('You know 0 of 6217 ayat'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 6));
+  });
+}

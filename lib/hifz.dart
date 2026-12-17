@@ -1,0 +1,102 @@
+import 'package:flutter/foundation.dart';
+
+import 'db/app_database.dart';
+
+/// One ayah that is being memorised: how well it is known (0 = a mistake was
+/// made) and the day (yyyy-mm-dd) on which it is to be said again.
+typedef HifzAyah = ({int level, String due});
+
+/// What the user knows by heart. Each time an ayah is remembered on its day,
+/// the next day is further away; after a mistake it begins again.
+class Hifz extends ChangeNotifier {
+  static final Hifz instance = Hifz();
+
+  /// Days until the next review, by level.
+  static const steps = [0, 1, 3, 7, 14, 30, 60];
+
+  /// What was known before the app was used: checked in the next two weeks, so
+  /// that a long surah does not come back on one day.
+  static const _knownLevel = 3, _knownDays = 14;
+
+  final _db = AppDatabase.instance;
+  Map<(int, int), HifzAyah> _all = {};
+  bool _loaded = false;
+
+  Future<void> load() async {
+    _all = await _db.hifz();
+    _loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> loadOnce() async {
+    if (!_loaded) await load();
+  }
+
+  static String day(DateTime d, [int later = 0]) {
+    final x = DateTime(d.year, d.month, d.day + later);
+    return '${x.year}-${'${x.month}'.padLeft(2, '0')}-'
+        '${'${x.day}'.padLeft(2, '0')}';
+  }
+
+  HifzAyah? of(int sura, int aya) => _all[(sura, aya)];
+
+  /// Ayat that are known: the last time they were said without a mistake.
+  int get known => _all.values.where((a) => a.level > 0).length;
+
+  /// By surah: how many are known, and how many had a mistake.
+  Map<int, ({int known, int weak})> get surahs {
+    final out = <int, ({int known, int weak})>{};
+    for (final k in _all.keys.toList()..sort((a, b) => a.$1 - b.$1)) {
+      final was = out[k.$1] ?? (known: 0, weak: 0);
+      final ok = _all[k]!.level > 0;
+      out[k.$1] =
+          (known: was.known + (ok ? 1 : 0), weak: was.weak + (ok ? 0 : 1));
+    }
+    return out;
+  }
+
+  /// What is to be said on [today], in the order of the Quran.
+  List<(int, int)> dueOn(DateTime today) {
+    final t = day(today);
+    return [
+      for (final MapEntry(:key, :value) in _all.entries)
+        if (value.due.compareTo(t) <= 0) key,
+    ]..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+  }
+
+  /// The answer of the user for one ayah.
+  Future<void> answer((int, int) ayah, DateTime today,
+      {required bool remembered}) async {
+    final was = _all[ayah];
+    if (!remembered) return put({ayah: (level: 0, due: day(today))});
+    // Said again before its day: nothing is gained by it.
+    if (was != null && was.due.compareTo(day(today)) > 0) return;
+    final level = ((was?.level ?? 0) + 1).clamp(1, steps.length - 1);
+    await put({ayah: (level: level, due: day(today, steps[level]))});
+  }
+
+  /// Marks ayat that were known already; those on the list stay as they are.
+  /// Returns the new ones.
+  Future<List<(int, int)>> addKnown(
+      Iterable<(int, int)> ayat, DateTime today) async {
+    final fresh = [
+      for (final a in ayat)
+        if (!_all.containsKey(a)) a,
+    ];
+    await put({
+      for (final (i, a) in fresh.indexed)
+        a: (
+          level: _knownLevel,
+          due: day(today, 1 + i * _knownDays ~/ fresh.length),
+        ),
+    });
+    return fresh;
+  }
+
+  /// Null takes an ayah off the list.
+  Future<void> put(Map<(int, int), HifzAyah?> changes) async {
+    changes.forEach((k, v) => v == null ? _all.remove(k) : _all[k] = v);
+    notifyListeners();
+    await _db.saveHifz(changes);
+  }
+}

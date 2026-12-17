@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import 'adhkar_screen.dart';
 import 'bookmarks_screen.dart';
+import 'hifz_screen.dart';
 import 'hisn_screen.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
@@ -69,6 +70,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           full: was.full);
     } else if (screen == Place.history) {
       openHistory(context, c);
+    } else if (screen == Place.hifz) {
+      openHifz(context, c);
     } else if (screen == Place.qibla) {
       openQibla(context);
     } else if (screen == Place.tasbih) {

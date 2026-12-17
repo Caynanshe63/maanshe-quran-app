@@ -4,6 +4,7 @@ import 'adhkar_progress.dart';
 import 'app_controller.dart';
 import 'db/app_database.dart';
 import 'dhikr_bookmarks.dart';
+import 'hifz.dart';
 import 'notes.dart';
 import 'prayer_place.dart';
 
@@ -37,6 +38,7 @@ abstract final class Backup {
     await AdhkarProgress.instance.reload();
     await DhikrBookmarks.instance.reload();
     await Notes.instance.load();
+    await Hifz.instance.load();
     await PrayerPlace.instance.load();
     return true;
   }
