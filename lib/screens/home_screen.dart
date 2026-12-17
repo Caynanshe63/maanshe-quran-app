@@ -7,6 +7,7 @@ import '../data/daily_dua.dart';
 import '../hifz.dart';
 import '../l10n.dart';
 import '../main.dart';
+import '../salah.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/quran_ink.dart';
@@ -15,6 +16,7 @@ import 'adhkar_screen.dart';
 import 'hifz_screen.dart';
 import 'history_screen.dart';
 import 'reader_common.dart';
+import 'salah_screen.dart';
 import 'search_screen.dart';
 import 'wird_goal_sheet.dart';
 
@@ -350,7 +352,7 @@ class _LastRead extends StatelessWidget {
   }
 }
 
-/// What is done today: the plan and the adhkar of morning and evening.
+/// What is done today: the plan, the prayers and the adhkar.
 class _Today extends StatefulWidget {
   const _Today({required this.controller});
   final AppController controller;
@@ -366,13 +368,15 @@ class _TodayState extends State<_Today> {
   void initState() {
     super.initState();
     AdhkarProgress.instance.load();
+    Salah.instance.loadOnce();
   }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<AdhkarGroup>>(
         future: _groups,
         builder: (context, snap) => ListenableBuilder(
-          listenable: AdhkarProgress.instance,
+          listenable:
+              Listenable.merge([AdhkarProgress.instance, Salah.instance]),
           builder: (context, _) => _content(context, snap.data),
         ),
       );
@@ -396,15 +400,23 @@ class _TodayState extends State<_Today> {
     void Function()? open(AdhkarGroup? g) =>
         g == null ? null : () => openAdhkar(context, g);
 
+    final prayed = Salah.instance.prayedOn(w.dayAgo(0));
     final morning = group('morning'), evening = group('evening');
     final parts = [
       (
         context.t('Quran'),
         w.doneToday ? 1.0 : (w.isSet ? w.progress : 0.0),
+        null,
         _openQuran
       ),
-      (context.t('Morning adhkar'), said(morning), open(morning)),
-      (context.t('Evening adhkar'), said(evening), open(evening)),
+      (
+        context.t('Prayers'),
+        prayed / 5,
+        '$prayed / 5',
+        () => openSalah(context)
+      ),
+      (context.t('Morning adhkar'), said(morning), null, open(morning)),
+      (context.t('Evening adhkar'), said(evening), null, open(evening)),
     ];
     const bold = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
     return Padding(
@@ -428,10 +440,10 @@ class _TodayState extends State<_Today> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (name, part, open) in parts)
+              for (final (name, part, text, open) in parts)
                 Expanded(
                     child: InkWell(
-                        onTap: open, child: _part(context, name, part))),
+                        onTap: open, child: _part(context, name, part, text))),
             ],
           ),
         ],
@@ -439,21 +451,22 @@ class _TodayState extends State<_Today> {
     );
   }
 
-  Widget _part(BuildContext context, String name, double part) {
+  Widget _part(
+      BuildContext context, String name, double part, String? text) {
     final scheme = Theme.of(context).colorScheme;
     final full = part >= 1;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
       child: Column(
         children: [
           SizedBox.square(
-            dimension: 70,
+            dimension: 62,
             child: Stack(
               fit: StackFit.expand,
               children: [
                 CircularProgressIndicator(
                   value: part,
-                  strokeWidth: 7,
+                  strokeWidth: 6,
                   color: full ? gold : scheme.primary,
                   backgroundColor: scheme.surfaceContainerHighest,
                 ),
@@ -461,7 +474,7 @@ class _TodayState extends State<_Today> {
                   child: full
                       ? Icon(Icons.check_rounded,
                           size: 34, color: scheme.onSurface)
-                      : Text('${(part * 100).floor()}%',
+                      : Text(text ?? '${(part * 100).floor()}%',
                           style: const TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w700)),
                 ),

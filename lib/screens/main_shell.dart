@@ -9,6 +9,7 @@ import 'history_screen.dart';
 import 'home_screen.dart';
 import 'qibla_screen.dart';
 import 'quran_tab.dart';
+import 'salah_screen.dart';
 import 'settings_screen.dart';
 import '../l10n.dart';
 import '../widgets/bottom_bar.dart';
@@ -72,6 +73,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       openHistory(context, c);
     } else if (screen == Place.hifz) {
       openHifz(context, c);
+    } else if (screen == Place.salah) {
+      openSalah(context);
     } else if (screen == Place.qibla) {
       openQibla(context);
     } else if (screen == Place.tasbih) {

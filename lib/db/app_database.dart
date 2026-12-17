@@ -10,6 +10,7 @@ import '../models/surah.dart';
 ///  - wird_parts: what was read on them, one row for each finished part
 ///  - notes     : the user's own words to an ayah
 ///  - hifz      : ayat that are being memorised (lib/hifz.dart)
+///  - prayers   : prayers marked as prayed or missed (lib/salah.dart)
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
@@ -22,7 +23,7 @@ class AppDatabase {
     final path = p.join(await getDatabasesPath(), 'maanshe_user.db');
     return openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE bookmarks(
@@ -41,6 +42,7 @@ class AppDatabase {
         await _createWirdDays(db);
         await _createPartsAndNotes(db);
         await _createHifz(db);
+        await _createPrayers(db);
       },
       onUpgrade: (db, from, to) async {
         if (from < 2) await _createWirdDays(db);
@@ -49,6 +51,7 @@ class AppDatabase {
           await _partsFromDays(db);
         }
         if (from < 4) await _createHifz(db);
+        if (from < 5) await _createPrayers(db);
       },
     );
   }
@@ -85,6 +88,14 @@ class AppDatabase {
           level INTEGER NOT NULL,
           due   TEXT NOT NULL,        -- yyyy-mm-dd, local date
           PRIMARY KEY(sura, aya)
+        )''');
+
+  static Future<void> _createPrayers(Database db) => db.execute('''
+        CREATE TABLE prayers(
+          day    TEXT NOT NULL,       -- yyyy-mm-dd, local date
+          prayer TEXT NOT NULL,       -- fajr, dhuhr, asr, maghrib, isha
+          mark   TEXT NOT NULL,       -- prayed, missed
+          PRIMARY KEY(day, prayer)
         )''');
 
   /// Before version 3 a day had one row only. After a new plan on the same day
@@ -211,6 +222,25 @@ class AppDatabase {
     await batch.commit(noResult: true);
   }
 
+  // ---------------- Prayers ----------------
+
+  Future<List<(String day, String prayer, String mark)>> prayers() async => [
+        for (final r in await (await db).query('prayers'))
+          (r['day'] as String, r['prayer'] as String, r['mark'] as String),
+      ];
+
+  /// Null deletes the mark.
+  Future<void> savePrayer(String day, String prayer, String? mark) async {
+    final d = await db;
+    if (mark == null) {
+      await d.delete('prayers',
+          where: 'day = ? AND prayer = ?', whereArgs: [day, prayer]);
+    } else {
+      await d.insert('prayers', {'day': day, 'prayer': prayer, 'mark': mark},
+          conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+  }
+
   // ---------------- Settings ----------------
 
   Future<Map<String, String>> allSettings() async {
@@ -234,6 +264,7 @@ class AppDatabase {
     'wird_parts': ['day', 'from_id', 'to_id'],
     'notes': ['sura', 'aya', 'text', 'updated_at'],
     'hifz': ['sura', 'aya', 'level', 'due'],
+    'prayers': ['day', 'prayer', 'mark'],
   };
 
   Future<Map<String, List<List<Object?>>>> export() async => {
@@ -252,7 +283,7 @@ class AppDatabase {
         await t.delete(table);
         final rows = data[table];
         if (rows == null && table == 'wird_parts') await _partsFromDays(t);
-        const newer = {'wird_parts', 'notes', 'hifz'};
+        const newer = {'wird_parts', 'notes', 'hifz', 'prayers'};
         if (rows == null && newer.contains(table)) continue;
         for (final row in rows as List) {
           final values = (row as List).cast<Object>();

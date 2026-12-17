@@ -11,7 +11,9 @@ import '../prayer_notices.dart';
 import '../prayer_place.dart';
 import '../prayer_times.dart';
 import '../qibla.dart';
+import '../salah.dart';
 import '../screens/qibla_screen.dart';
+import '../screens/salah_screen.dart';
 
 String _name(BuildContext context, Prayer p) => context.t(prayerName(p));
 
@@ -32,6 +34,7 @@ class _PrayerCardState extends State<PrayerCard> {
   void initState() {
     super.initState();
     if (!_place.loaded) _place.load();
+    Salah.instance.loadOnce();
     _tick = Timer.periodic(const Duration(seconds: 20), (_) => setState(() {}));
   }
 
@@ -47,7 +50,8 @@ class _PrayerCardState extends State<PrayerCard> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
           child: ListenableBuilder(
-              listenable: _place, builder: (context, _) => _content(context)),
+              listenable: Listenable.merge([_place, Salah.instance]),
+              builder: (context, _) => _content(context)),
         ),
       );
 
@@ -109,6 +113,8 @@ class _PrayerCardState extends State<PrayerCard> {
     final (prayer, at) = next;
     final left = (at.difference(now).inSeconds / 60).ceil();
     final today = at.day == now.day;
+    final open =
+        Salah.instance.openOn(DateTime(now.year, now.month, now.day - 1));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -137,7 +143,13 @@ class _PrayerCardState extends State<PrayerCard> {
           children: [
             for (final p in Prayer.values)
               Expanded(
-                  child: _time(context, p, times[p]!, p == prayer && today)),
+                  child: InkWell(
+                      borderRadius: BorderRadius.circular(9),
+                      onTap: p == Prayer.sunrise
+                          ? null
+                          : () => _mark(context, p, now),
+                      child: _time(
+                          context, p, times[p]!, p == prayer && today, now))),
           ],
         ),
         const SizedBox(height: 8),
@@ -168,11 +180,63 @@ class _PrayerCardState extends State<PrayerCard> {
             ),
           ),
         ),
+        if (open > 0)
+          InkWell(
+            onTap: () => openSalah(context, daysAgo: 1),
+            child: SizedBox(
+              height: 44,
+              child: Row(
+                children: [
+                  const Icon(Icons.help_outline, size: 20, color: gold),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        context.t('Yesterday: {0} not marked', [open]),
+                        style: const TextStyle(fontSize: 15, color: onBar)),
+                  ),
+                  const Icon(Icons.chevron_right, color: gold),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
 
-  Widget _time(BuildContext context, Prayer p, DateTime at, bool next) {
+  /// A touch on a time marks the prayer; another takes the mark away.
+  void _mark(BuildContext context, Prayer p, DateTime now) {
+    if (!hasBegun(now, p, now)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+            content: Text(context.t(
+                'The time of {0} has not come yet', [_name(context, p)])),
+            duration: const Duration(seconds: 2)));
+      return;
+    }
+    final prayed = Salah.instance.of(now, p) == SalahMark.prayed;
+    Salah.instance.mark(now, p, prayed ? null : SalahMark.prayed);
+  }
+
+  /// Below a time: prayed, missed, or a ring to be touched. Nothing before
+  /// the prayer has come.
+  Widget _sign(Prayer p, DateTime at, DateTime now) {
+    if (p == Prayer.sunrise || at.isAfter(now)) return const SizedBox(height: 22);
+    return SizedBox(
+      height: 22,
+      child: switch (Salah.instance.of(now, p)) {
+        SalahMark.prayed =>
+          const Icon(Icons.check_circle, size: 20, color: gold),
+        SalahMark.missed =>
+          const Icon(Icons.remove_circle_outline, size: 20, color: onBarSoft),
+        null => const Icon(Icons.radio_button_unchecked,
+            size: 20, color: onBarSoft),
+      },
+    );
+  }
+
+  Widget _time(
+      BuildContext context, Prayer p, DateTime at, bool next, DateTime now) {
     final color = next
         ? onGold
         : p == Prayer.sunrise // not a prayer
@@ -197,6 +261,8 @@ class _PrayerCardState extends State<PrayerCard> {
                   fontWeight:
                       p == Prayer.sunrise ? FontWeight.w400 : FontWeight.w700,
                   color: color)),
+          const SizedBox(height: 3),
+          _sign(p, at, now),
         ],
       ),
     );

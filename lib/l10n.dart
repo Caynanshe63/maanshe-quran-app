@@ -143,6 +143,20 @@ const somali = {
   'The plan was finished': 'Qorshaha waa la dhammeeyay',
   'The plan was not finished on this day':
       'Maalintan qorshaha lama dhammayn',
+  // prayers
+  'Prayers': 'Salaadaha',
+  'Today': 'Maanta',
+  'Yesterday': 'Shalay',
+  'Day before': 'Maalintii ka horreysay',
+  'Day after': 'Maalinta xigta',
+  'Prayed': 'Waan tukaday',
+  'Missed': 'Qallo',
+  'To make up': 'Qallaha kugu hadhay',
+  'Tap − when you have made one up. Tap a number to write how many you had before.':
+      'Taabo − markaad mid qalleyso. Tirada taabo si aad u qorto inta hore kuugu taallay.',
+  'One more': 'Mid ku dar',
+  'Yesterday: {0} not marked': 'Shalay: {0} lama calaamadin',
+  'The time of {0} has not come yet': 'Waqtiga {0} weli ma gelin',
   // memorising
   'Memorising': 'Xifdinta',
   'Start memorising': 'Bilow xifdinta',

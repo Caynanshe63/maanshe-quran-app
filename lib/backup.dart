@@ -7,6 +7,7 @@ import 'dhikr_bookmarks.dart';
 import 'hifz.dart';
 import 'notes.dart';
 import 'prayer_place.dart';
+import 'salah.dart';
 
 /// Everything the user has saved, as one line of text to carry to another
 /// copy of the app. The iPhone keeps the icon of the day an app was added to
@@ -39,6 +40,7 @@ abstract final class Backup {
     await DhikrBookmarks.instance.reload();
     await Notes.instance.load();
     await Hifz.instance.load();
+    await Salah.instance.load();
     await PrayerPlace.instance.load();
     return true;
   }
