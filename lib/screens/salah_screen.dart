@@ -193,7 +193,7 @@ class _SalahScreenState extends State<SalahScreen> {
             padding: const EdgeInsets.only(right: 8, top: 2, bottom: 6),
             child: Text(
                 context.t(
-                    'Tap − when you have made one up. Tap a number to write how many you had before.'),
+                    'Tap + for each prayer you missed, or tap the number to write it. When you have prayed one, tap “I made one up”.'),
                 style: muted),
           ),
           for (final p in fivePrayers)
@@ -203,14 +203,15 @@ class _SalahScreenState extends State<SalahScreen> {
                   child: Text(context.t(prayerName(p)),
                       style: const TextStyle(fontSize: 16)),
                 ),
-                IconButton(
-                  key: Key('made up ${p.name}'),
-                  tooltip: context.t('One less'),
-                  onPressed: _salah.owed(p) == 0
-                      ? null
-                      : () => _salah.setOwed(p, _salah.owed(p) - 1),
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
+                if (_salah.owed(p) > 0)
+                  FilledButton(
+                    key: Key('made up ${p.name}'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 12)),
+                    onPressed: () => _salah.setOwed(p, _salah.owed(p) - 1),
+                    child: Text(context.t('I made one up')),
+                  ),
                 TextButton(
                   key: Key('owed ${p.name}'),
                   style: TextButton.styleFrom(

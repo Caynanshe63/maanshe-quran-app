@@ -18,8 +18,11 @@ enum _Kind { quran, notes, adhkar, hisn }
 
 /// Bookmarks and notes of the Quran, bookmarks of the adhkar and Hisn al-Muslim.
 class BookmarksScreen extends StatefulWidget {
-  const BookmarksScreen({super.key, required this.controller});
+  const BookmarksScreen({super.key, required this.controller, this.visit = 0});
   final AppController controller;
+
+  /// Another number each time the tab is opened: the list is read again.
+  final int visit;
 
   @override
   State<BookmarksScreen> createState() => _BookmarksScreenState();
@@ -50,7 +53,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           ),
           Expanded(
             child: switch (_kind) {
-              _Kind.quran => _QuranList(controller: widget.controller),
+              _Kind.quran =>
+                _QuranList(controller: widget.controller, visit: widget.visit),
               _Kind.notes => _NoteList(controller: widget.controller),
               _Kind.adhkar => const _DhikrList('adhkar', key: Key('adhkar')),
               _Kind.hisn => const _DhikrList('hisn', key: Key('hisn')),
@@ -90,8 +94,9 @@ Widget _line(
     );
 
 class _QuranList extends StatefulWidget {
-  const _QuranList({required this.controller});
+  const _QuranList({required this.controller, required this.visit});
   final AppController controller;
+  final int visit;
 
   @override
   State<_QuranList> createState() => _QuranListState();
@@ -99,6 +104,13 @@ class _QuranList extends StatefulWidget {
 
 class _QuranListState extends State<_QuranList> {
   late Future<List<Bookmark>> _items = AppDatabase.instance.bookmarks();
+
+  // The lines stay on the screen until the new ones are read.
+  @override
+  void didUpdateWidget(_QuranList old) {
+    super.didUpdateWidget(old);
+    if (old.visit != widget.visit) _items = AppDatabase.instance.bookmarks();
+  }
 
   void _reload() {
     if (!mounted) return;

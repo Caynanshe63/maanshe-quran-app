@@ -118,6 +118,10 @@ class _MushafScreenState extends State<MushafScreen> {
   Future<void> _onPage(int page, {bool initial = false}) async {
     setState(() => _page = page);
     _checkNotes(page);
+    // The pages beside it are ready before they are swiped to.
+    for (final p in [page + 1, page - 1]) {
+      if (p >= _min && p <= _max) _quran.page(p);
+    }
     if (!initial) _zoomTo(1);
     final first = await _quran.firstAyahOnPage(page);
     final marked =
@@ -454,6 +458,7 @@ class _PageItemState extends State<_PageItem> {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return FutureBuilder<List<MushafLine>>(
       future: _lines,
+      initialData: QuranRepository.instance.readPage(page),
       builder: (context, snap) {
         final lines = snap.data;
         if (lines == null) {

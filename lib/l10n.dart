@@ -152,8 +152,11 @@ const somali = {
   'Prayed': 'Waan tukaday',
   'Missed': 'Qallo',
   'To make up': 'Qallaha kugu hadhay',
-  'Tap − when you have made one up. Tap a number to write how many you had before.':
-      'Taabo − markaad mid qalleyso. Tirada taabo si aad u qorto inta hore kuugu taallay.',
+  'Tap + for each prayer you missed, or tap the number to write it. When you have prayed one, tap “I made one up”.':
+      'Salaad kasta oo ku dhaaftay taabo +, ama tirada taabo oo qor. Markaad mid qalleyso, taabo “Waan qalleeyay”.',
+  'I made one up': 'Waan qalleeyay',
+  'Nothing to make up': 'Waxba kuguma hadhin',
+  '{0} to make up': '{0} ayaa kugu hadhay',
   'One more': 'Mid ku dar',
   'Yesterday: {0} not marked': 'Shalay: {0} lama calaamadin',
   'The time of {0} has not come yet': 'Waqtiga {0} weli ma gelin',

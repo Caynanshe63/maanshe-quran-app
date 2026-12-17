@@ -180,6 +180,34 @@ class _PrayerCardState extends State<PrayerCard> {
             ),
           ),
         ),
+        InkWell(
+          key: const Key('make up'),
+          onTap: () => openSalah(context),
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                const Icon(Icons.restore, size: 20, color: gold),
+                const SizedBox(width: 8),
+                Text(context.t('Missed'),
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: onBar)),
+                Expanded(
+                  child: Text(
+                      Salah.instance.owedTotal == 0
+                          ? context.t('Nothing to make up')
+                          : context.t('{0} to make up',
+                              [Salah.instance.owedTotal]),
+                      textAlign: TextAlign.end,
+                      style: muted),
+                ),
+                const Icon(Icons.chevron_right, color: gold),
+              ],
+            ),
+          ),
+        ),
         if (open > 0)
           InkWell(
             onTap: () => openSalah(context, daysAgo: 1),

@@ -49,6 +49,7 @@ class _AyahScreenState extends State<AyahScreen> {
   late Future<List<Ayah>> _ayat;
   Set<int> _marked = {};
   List<Ayah> _loaded = const [];
+  List<Ayah>? _read; // known before the screen opened
   late bool _full = widget.full; // without the bars
   // First and last surah and ayah offered. Kept here: finishing moves the
   // wird on.
@@ -69,6 +70,8 @@ class _AyahScreenState extends State<AyahScreen> {
       if (widget.sura == from.sura) _minAya = from.aya;
       if (widget.sura == to.sura) _maxAya = to.aya;
     }
+    final read = QuranRepository.instance.readSurah(widget.sura);
+    if (read != null) _loaded = _read = read.sublist(_minAya - 1, _maxAya);
     _ayat = QuranRepository.instance.surahAyahs(widget.sura).then(
         (a) => _loaded = a.sublist(_minAya - 1, _maxAya));
     _loadBookmarks();
@@ -229,6 +232,7 @@ class _AyahScreenState extends State<AyahScreen> {
         bottom: false,
         child: FutureBuilder<List<Ayah>>(
         future: _ayat,
+        initialData: _read,
         builder: (context, snap) {
           final ayat = snap.data;
           if (ayat == null) {

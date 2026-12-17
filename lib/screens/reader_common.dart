@@ -35,6 +35,10 @@ Future<void> openReader(
   if (ayah != null && wird) ayah = await c.wird.inside(ayah);
   if (ayah == null || !context.mounted) return;
   final at = ayah;
+  // Read before the screen opens, so that it opens with its text.
+  final q = QuranRepository.instance;
+  await (c.mode == ReadingMode.mushaf ? q.page(at.page) : q.surahAyahs(at.sura));
+  if (!context.mounted) return;
   c.setPosition(at.sura, at.aya, at.page);
   final route = MaterialPageRoute<void>(
     settings: Place.route(wird ? Place.plan : Place.reader),

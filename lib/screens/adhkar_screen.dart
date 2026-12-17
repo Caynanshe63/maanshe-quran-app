@@ -65,7 +65,11 @@ class Dhikr {
 }
 
 /// 'adhkar': the groups of the Adhkar page; 'hisn': the whole book.
-Future<List<AdhkarGroup>> loadAdhkar([String file = 'adhkar']) async {
+Future<List<AdhkarGroup>> loadAdhkar([String file = 'adhkar']) =>
+    _files[file] ??= _readAdhkar(file);
+final _files = <String, Future<List<AdhkarGroup>>>{};
+
+Future<List<AdhkarGroup>> _readAdhkar(String file) async {
   final raw = await rootBundle.loadString('assets/adhkar/$file.json');
   return [
     for (final g in jsonDecode(raw) as List)

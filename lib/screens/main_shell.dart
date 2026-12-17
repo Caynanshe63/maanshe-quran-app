@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
@@ -30,7 +32,37 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _tab = 0;
   int _bookmarkVisits = 0;
-  final _opened = {0}; // a tab is built when it is first opened
+  final _opened = {0}; // the tabs that are built
+  final _pages = <int, Widget>{};
+  Timer? _ahead;
+
+  /// The same widget each time: changing the tab then builds nothing again.
+  Widget _page(int i) {
+    final c = widget.controller;
+    return _pages[i] ??= switch (i) {
+      0 => HomeScreen(controller: c),
+      1 => QuranTab(controller: c),
+      2 => const AdhkarScreen(),
+      3 => const HisnScreen(),
+      4 => BookmarksScreen(controller: c, visit: _bookmarkVisits),
+      _ => SettingsScreen(controller: c),
+    };
+  }
+
+  /// Builds the other tabs one by one while nothing is touched, so that they
+  /// are there when they are opened.
+  void _buildAhead() {
+    _ahead = Timer.periodic(const Duration(milliseconds: 700), (timer) {
+      final next = [1, 2, 4, 5, 3].where((i) => !_opened.contains(i));
+      if (next.isEmpty) {
+        timer.cancel();
+      } else if (!_touched && (ModalRoute.isCurrentOf(context) ?? true)) {
+        setState(() => _opened.add(next.first));
+      }
+    });
+  }
+
+  bool _touched = false; // a finger is on the screen
   final _scrolls = [for (var i = 0; i < 6; i++) ScrollController()];
 
   @override
@@ -39,6 +71,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     widget.controller.wird.refreshDay();
     _restore();
+    _buildAhead();
     _renewNotices();
     PrayerPlace.instance.addListener(_renewNotices);
     widget.controller.lang.addListener(_renewNotices);
@@ -93,6 +126,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _ahead?.cancel();
     PrayerPlace.instance.removeListener(_renewNotices);
     widget.controller.lang.removeListener(_renewNotices);
     for (final s in _scrolls) {
@@ -114,7 +148,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     setState(() {
       _tab = tab;
       _opened.add(tab);
-      if (tab == 4) _bookmarkVisits++; // reload the list
+      if (tab == 4) {
+        _bookmarkVisits++; // reload the list
+        _pages.remove(4);
+      }
     });
     final s = _scrolls[tab];
     Place.instance
@@ -123,14 +160,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final c = widget.controller;
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) _open(0);
       },
       child: Scaffold(
-        body: NotificationListener<ScrollEndNotification>(
+        body: Listener(
+          onPointerDown: (_) => _touched = true,
+          onPointerUp: (_) => _touched = false,
+          onPointerCancel: (_) => _touched = false,
+          child: NotificationListener<ScrollEndNotification>(
           onNotification: (n) {
             if (n.metrics.axis == Axis.vertical) {
               Place.instance.update(scroll: n.metrics.pixels);
@@ -148,18 +188,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     controller: _scrolls[i],
                     automaticallyInheritForPlatforms:
                         TargetPlatform.values.toSet(),
-                    child: switch (i) {
-                      0 => HomeScreen(controller: c),
-                      1 => QuranTab(controller: c),
-                      2 => const AdhkarScreen(),
-                      3 => const HisnScreen(),
-                      4 => BookmarksScreen(
-                          key: ValueKey(_bookmarkVisits), controller: c),
-                      _ => SettingsScreen(controller: c),
-                    },
+                    child: RepaintBoundary(child: _page(i)),
                   ),
             ],
           ),
+        ),
         ),
         bottomNavigationBar: BottomBar(
           selected: _tab,

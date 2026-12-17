@@ -65,6 +65,10 @@ class QuranRepository {
     return rows.isEmpty ? '' : rows.first['value'] as String;
   }
 
+  /// What was read before, to show it without waiting.
+  List<MushafLine>? readPage(int page) => _pageCache[page];
+  List<Ayah>? readSurah(int sura) => _surahCache[sura];
+
   /// The lines of one mushaf page, top to bottom.
   Future<List<MushafLine>> page(int page) async {
     final cached = _pageCache[page];
