@@ -149,7 +149,12 @@ void main() {
       expect(find.text('${i + 1} / ${group.items.length}'), findsOneWidget);
       for (var k = 0; k < group.items[i].repeat; k++) {
         expect(find.text('Congratulations!'), findsNothing);
-        await tester.tap(count);
+        // anywhere on the screen, and the button itself
+        if (i.isEven) {
+          await tester.tapAt(const Offset(400, 250));
+        } else {
+          await tester.tap(count);
+        }
         await tester.pump();
       }
       await settle(tester);
@@ -192,6 +197,24 @@ void main() {
           if (kind != DhikrPart.quran || text == basmala) continue;
           expect(quran, contains(text), reason: '${d.id}');
         }
+      }
+    }
+  });
+
+  test('the evening has its own words, and nothing is written after a dhikr',
+      () {
+    final groups = _read('adhkar');
+    final evening = groups.firstWhere((g) => g.id == 'evening');
+    final said = evening.items
+        .expand((d) => d.parts)
+        .map((p) => p.$2.replaceAll(RegExp('[^ء-ي ]'), ''))
+        .toList();
+    expect(said.where((t) => t.startsWith('أصبحنا')), isEmpty);
+    expect(said.where((t) => t.contains('اليوم')), isEmpty);
+    expect(said.where((t) => t.startsWith('أمسينا')).length, 3);
+    for (final g in groups) {
+      for (final d in g.items) {
+        expect(d.parts.last.$1, isNot(DhikrPart.note), reason: '${d.id}');
       }
     }
   });

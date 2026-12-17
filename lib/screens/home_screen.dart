@@ -646,7 +646,7 @@ class _DailyDua extends StatelessWidget {
                 Text.rich(
                     dua.sura == null
                         ? dhikrSpan(dua.text, style)
-                        : TextSpan(text: showWasl(dua.text), style: style),
+                        : TextSpan(text: showInDhikr(dua.text), style: style),
                     key: const Key('dua'),
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl),

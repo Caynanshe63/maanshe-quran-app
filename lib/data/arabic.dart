@@ -46,3 +46,7 @@ String showWasl(String quran) => quran
     .replaceAll('ۤ', '')
     .replaceAll(_waslDotted, 'ٱ')
     .replaceAllMapped(_waslInner, (m) => '${m[0]![0]}ٱ');
+
+/// A Quran passage among the adhkar: the alif of wasl without its sign, as in
+/// the rest of the adhkar. The pages of the Quran keep the sign.
+String showInDhikr(String quran) => showWasl(quran).replaceAll('ٱ', 'ا');

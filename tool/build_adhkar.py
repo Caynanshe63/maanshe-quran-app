@@ -42,9 +42,48 @@ REPEAT = {83: 7, 148: 7, 119: 3, 130: 3, 254: 1, 255: 1, 258: 1}
 # Vowel misprints in the source file (wrong mark on one letter).
 MISPRINTS = {"بِفَضْلِكِ": "بِفَضْلِكَ", "لاِ يَمُوتُ": "لاَ يَمُوتُ", "نَبَيِّنَا": "نَبِيِّنَا"}
 
+MISPRINTS.update({"وَلَاَ": "وَلَا", "أَسْاَلُ": "أَسْأَلُ", "قَاَلَ:": "قَالَ:", "اِلْبَسْ": "الْبَسْ"})
+# Directions before the dhikr, not words of it. Others stay: without them it
+# would not be clear who says what.
+LEADING = {20, 21, 23, 25, 74}
+
 
 def bare(word):
     return re.sub(r"[^ء-ي]", "", word)
+
+
+def swap(text, *pairs):
+    """Replaces words, whatever the order of the vowel signs in the source."""
+    for old, new in pairs:
+        pattern = r"(?<![ء-ي])" + " ".join(
+            "".join(c + r"[^ء-ي\s]*?" for c in w) + r"(?=[\s،:]|$)" for w in old.split())
+        text, n = re.subn(pattern, new, text)
+        assert n, old
+    return text
+
+
+# The book gives the words of the evening in notes; here they are put in place.
+EVENING = {
+    77: [("أصبحنا وأصبح", "أَمْسَيْنَا وَأَمْسَى"), ("هذا اليوم", "هَذِهِ اللَّيْلَةِ"), ("بعده", "بَعْدَهَا")],
+    78: [("أصبحنا", "@"), ("أمسينا", "أَصْبَحْنَا"), ("@", "أَمْسَيْنَا"), ("النشور", "الْمَصِيرُ")],
+    80: [("أصبحت", "أَمْسَيْتُ")],
+    81: [("أصبح", "أَمْسَى")],
+    89: [("أصبحنا وأصبح", "أَمْسَيْنَا وَأَمْسَى"), ("هذا اليوم", "هَذِهِ اللَّيْلَةِ"), ("فيه", "فِيهَا"), ("بعده", "بَعْدَهَا"),
+         ("ونصره", "وَنَصْرَهَا"), ("ونوره", "وَنُورَهَا"), ("وبركته", "وَبَرَكَتَهَا"), ("وهداه", "وَهُدَاهَا")],
+    90: [("أصبحنا", "أَمْسَيْنَا")],
+}
+
+
+def evening(item):
+    """The evening words, compared with the note of the book."""
+    (dhikr, note), = [(p["t"], n["n"]) for p, n in [parts(item, notes=True)]]
+    if item["ID"] == 89:
+        dhikr = re.sub(r":فَتْحَهُ", ": فَتْحَهَا", unicodedata.normalize("NFC", dhikr))
+    text = swap(dhikr, *EVENING[item["ID"]])
+    plain = lambda s: " ".join(re.sub(r"[^ء-ي ]", "", s).split())
+    for said in re.findall(r"قال: ([^\]]*)", note):
+        assert plain(said) in plain(text), (item["ID"], plain(said), plain(text))
+    return [{"t": text}]
 
 
 def ayat(sura, first, last=None):
@@ -98,7 +137,7 @@ QURAN = {
 }
 
 
-def parts(item):
+def parts(item, notes=False):
     text = " ".join(item["ARABIC_TEXT"].replace("ـ", "").split())
     for wrong, right in MISPRINTS.items():
         text = text.replace(wrong, right)
@@ -138,7 +177,21 @@ def parts(item):
                 sub = sub.replace("))", "").strip(" -؟")
             if re.search(r"\w", sub):
                 # the takbir before the travel dua is recited, not a note
-                out.append({"t" if sub.startswith("اللَّهُ أَكْبَرُ") else kind: sub})
+                said = bare(sub).startswith("اللهأكبر") or bare(sub).startswith("بسماللهوالصلاة")
+                told = re.match("(يبدأ|يقول ذلك)", re.sub("[^ء-ي ]", "", sub))
+                out.append({"t" if said else "n" if told else kind: sub})
+    if notes:
+        return out
+    if item["ID"] == 20:  # two narrations of one sentence
+        out[2]["t"] = out[2]["t"].replace("] [", " ").strip("[]")
+    if item["ID"] == 74:  # an ayah quoted as a proof
+        assert "q" in out.pop()
+    # How often, when, and other remarks after the dhikr are not shown: the
+    # app counts by itself. (119: the remark has words to be said.)
+    while "n" in out[-1] and item["ID"] != 119:
+        out.pop()
+    while "n" in out[0] and item["ID"] in LEADING:
+        out.pop(0)
     return out
 
 
@@ -150,7 +203,8 @@ for gid, en, ar, chapters, skip in GROUPS:
         for r in rows:
             if r["ID"] not in skip:
                 items.append({"id": r["ID"], "repeat": REPEAT.get(r["ID"], r["REPEAT"]),
-                              "title": title if len(chapters) > 1 else "", "parts": parts(r)})
+                              "title": title if len(chapters) > 1 else "",
+                              "parts": evening(r) if gid == "evening" and r["ID"] in EVENING else parts(r)})
     result.append({"id": gid, "en": en, "ar": ar, "items": items})
 
 out = ROOT / "assets/adhkar/adhkar.json"

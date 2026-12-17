@@ -217,7 +217,7 @@ class _DhikrListState extends State<_DhikrList> {
                       const SizedBox(height: 6),
                       Text.rich(
                         kind == DhikrPart.quran
-                            ? TextSpan(text: showWasl(text), style: style)
+                            ? TextSpan(text: showInDhikr(text), style: style)
                             : dhikrSpan(text, style),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
