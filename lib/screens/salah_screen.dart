@@ -8,12 +8,11 @@ import '../prayer_place.dart';
 import '../prayer_times.dart';
 import '../salah.dart';
 import '../widgets/tile.dart';
-import 'reader_common.dart';
 
-Future<void> openSalah(BuildContext context, {int daysAgo = 0}) =>
+Future<void> openSalah(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute<void>(
         settings: Place.route(Place.salah),
-        builder: (_) => SalahScreen(daysAgo: daysAgo)));
+        builder: (_) => const SalahScreen()));
 
 /// The time of [p] has come. Without a city every prayer can be marked.
 bool hasBegun(DateTime day, Prayer p, DateTime now) {
@@ -22,10 +21,9 @@ bool hasBegun(DateTime day, Prayer p, DateTime now) {
   return at == null || !at.isAfter(now);
 }
 
-/// The five prayers of a day, and those that are still to be made up.
+/// The five prayers of a day, to be marked when they are prayed.
 class SalahScreen extends StatefulWidget {
-  const SalahScreen({super.key, this.daysAgo = 0, this.now = DateTime.now});
-  final int daysAgo;
+  const SalahScreen({super.key, this.now = DateTime.now});
   final DateTime Function() now;
 
   @override
@@ -35,7 +33,7 @@ class SalahScreen extends StatefulWidget {
 class _SalahScreenState extends State<SalahScreen> {
   static const _back = 30; // days that can still be marked
   final _salah = Salah.instance;
-  late int _ago = widget.daysAgo;
+  int _ago = 0;
 
   @override
   void initState() {
@@ -54,8 +52,6 @@ class _SalahScreenState extends State<SalahScreen> {
                 16, 16, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
             children: [
               Tile(child: _day(context)),
-              const SizedBox(height: 12),
-              Tile(child: _owed(context)),
             ],
           ),
         ),
@@ -112,131 +108,44 @@ class _SalahScreenState extends State<SalahScreen> {
     );
   }
 
+  /// The whole line is the button.
   Widget _prayer(BuildContext context, DateTime day, Prayer p, DateTime now) {
     final scheme = Theme.of(context).colorScheme;
     final place = PrayerPlace.instance;
     final at = place.city == null ? null : place.times(day)?[p];
     final begun = hasBegun(day, p, now);
-    final mark = _salah.of(day, p);
-    void set(SalahMark m) => _salah.mark(day, p, mark == m ? null : m);
-    final prayed = mark == SalahMark.prayed, missed = mark == SalahMark.missed;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 10, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(context.t(prayerName(p)),
-                style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w500,
-                    color: begun ? null : scheme.onSurfaceVariant)),
-          ),
-          if (at != null)
-            Text(prayerClock(at),
-                style:
-                    TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
-          const SizedBox(width: 10),
-          TextButton(
-            key: Key('missed ${p.name}'),
-            style: TextButton.styleFrom(
-                minimumSize: const Size(64, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                backgroundColor:
-                    missed ? scheme.surfaceContainerHighest : null,
-                foregroundColor:
-                    missed ? scheme.onSurface : scheme.onSurfaceVariant),
-            onPressed: begun ? () => set(SalahMark.missed) : null,
-            child: Text(context.t('Missed')),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            key: Key('prayed ${p.name}'),
-            tooltip: context.t('Prayed'),
-            onPressed: begun ? () => set(SalahMark.prayed) : null,
-            iconSize: 34,
-            padding: const EdgeInsets.all(5),
-            color: prayed ? gold : scheme.onSurfaceVariant,
-            icon: Icon(
-                prayed ? Icons.check_circle : Icons.radio_button_unchecked),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _owed(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final muted = TextStyle(
-        fontSize: 14, height: 1.4, color: scheme.onSurfaceVariant);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    final prayed = _salah.prayed(day, p);
+    return Semantics(
+      button: true,
+      checked: prayed,
+      child: InkWell(
+        key: Key('prayed ${p.name}'),
+        onTap: begun ? () => _salah.toggle(day, p) : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
             children: [
               Expanded(
-                child: Text(context.t('To make up'),
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w700)),
+                child: Text(context.t(prayerName(p)),
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                        color: begun ? null : scheme.onSurfaceVariant)),
               ),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text('${_salah.owedTotal}',
-                    key: const Key('owed'),
-                    style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.w700)),
-              ),
+              if (at != null)
+                Text(prayerClock(at),
+                    style: TextStyle(
+                        fontSize: 16, color: scheme.onSurfaceVariant)),
+              const SizedBox(width: 18),
+              Icon(prayed ? Icons.check_circle : Icons.radio_button_unchecked,
+                  size: 34,
+                  color: prayed
+                      ? gold
+                      : scheme.onSurfaceVariant
+                          .withValues(alpha: begun ? 1 : .35)),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8, top: 2, bottom: 6),
-            child: Text(
-                context.t(
-                    'Tap + for each prayer you missed, or tap the number to write it. When you have prayed one, tap “I made one up”.'),
-                style: muted),
-          ),
-          for (final p in fivePrayers)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(context.t(prayerName(p)),
-                      style: const TextStyle(fontSize: 16)),
-                ),
-                if (_salah.owed(p) > 0)
-                  FilledButton(
-                    key: Key('made up ${p.name}'),
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 40),
-                        padding: const EdgeInsets.symmetric(horizontal: 12)),
-                    onPressed: () => _salah.setOwed(p, _salah.owed(p) - 1),
-                    child: Text(context.t('I made one up')),
-                  ),
-                TextButton(
-                  key: Key('owed ${p.name}'),
-                  style: TextButton.styleFrom(
-                      minimumSize: const Size(60, 44),
-                      foregroundColor: scheme.onSurface),
-                  onPressed: () async {
-                    final n = await askNumber(context,
-                        title: context.t('To make up'),
-                        initial: _salah.owed(p),
-                        min: 0,
-                        max: Salah.most);
-                    if (n != null) _salah.setOwed(p, n);
-                  },
-                  child: Text('${_salah.owed(p)}',
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w700)),
-                ),
-                IconButton(
-                  tooltip: context.t('One more'),
-                  onPressed: () => _salah.setOwed(p, _salah.owed(p) + 1),
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-              ],
-            ),
-        ],
+        ),
       ),
     );
   }

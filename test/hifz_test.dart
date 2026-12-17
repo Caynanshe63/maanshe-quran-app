@@ -73,7 +73,7 @@ void main() {
     }
     await h.answer(a, day, remembered: false);
     expect(h.known, 0);
-    expect(h.surahs[112], (known: 0, weak: 1));
+    expect(h.surahs[112], (known: 0, weak: 1, next: Hifz.day(day)));
     expect(h.dueOn(day), [a]); // still to be said today
     await h.answer(a, day, remembered: true);
     expect(h.dueOn(day), isEmpty);
@@ -130,6 +130,8 @@ void main() {
     }
 
     final ayah = find.byKey(const Key('ayah'));
+    String number(String key) =>
+        tester.widget<Text>(find.byKey(Key(key))).data!;
     await tester.pumpWidget(MaansheQuranApp(controller: c));
     await settle();
     await tap(find.text('Start memorising'));
@@ -157,25 +159,27 @@ void main() {
     await tap(find.text('I know it'));
     await tap(find.text('Finish'));
     expect(find.text('Nothing to review today'), findsOneWidget);
-    expect(find.text('You know 7 of 6217 ayat'), findsOneWidget);
+    expect(number('known'), '7');
+    expect(number('whole'), '1');
+    expect(find.text('Review: Tomorrow'), findsOneWidget);
 
     // the next day
     now = DateTime(2026, 3, 28, 9);
     c.wird.refreshDay();
     await settle();
     expect(tester.widget<Text>(find.byKey(const Key('due'))).data, '7 ayat');
-    await tap(find.text('1. Al-Fatihah'));
+    await tap(find.byKey(const Key('surah 1')));
     await tap(find.text('Take off the list'));
     await tap(find.text('Delete'));
-    expect(find.text('1. Al-Fatihah'), findsNothing);
+    expect(find.byKey(const Key('surah 1')), findsNothing);
 
     // by page, known already
     await tap(find.text('Memorise a surah or a page'));
     await tap(find.text('Page').first);
     await tap(find.text('I know them already'));
-    expect(find.text('You know 7 of 6217 ayat'), findsOneWidget);
+    expect(number('known'), '7');
     await tap(find.text('Undo'));
-    expect(find.text('You know 0 of 6217 ayat'), findsOneWidget);
+    expect(find.byKey(const Key('known')), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 6));
   });

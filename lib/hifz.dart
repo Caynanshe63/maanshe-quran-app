@@ -43,14 +43,18 @@ class Hifz extends ChangeNotifier {
   /// Ayat that are known: the last time they were said without a mistake.
   int get known => _all.values.where((a) => a.level > 0).length;
 
-  /// By surah: how many are known, and how many had a mistake.
-  Map<int, ({int known, int weak})> get surahs {
-    final out = <int, ({int known, int weak})>{};
+  /// By surah: how many are known, how many had a mistake, and the first day
+  /// on which something of it comes back.
+  Map<int, ({int known, int weak, String next})> get surahs {
+    final out = <int, ({int known, int weak, String next})>{};
     for (final k in _all.keys.toList()..sort((a, b) => a.$1 - b.$1)) {
-      final was = out[k.$1] ?? (known: 0, weak: 0);
-      final ok = _all[k]!.level > 0;
-      out[k.$1] =
-          (known: was.known + (ok ? 1 : 0), weak: was.weak + (ok ? 0 : 1));
+      final (:level, :due) = _all[k]!;
+      final was = out[k.$1] ?? (known: 0, weak: 0, next: due);
+      out[k.$1] = (
+        known: was.known + (level > 0 ? 1 : 0),
+        weak: was.weak + (level > 0 ? 0 : 1),
+        next: due.compareTo(was.next) < 0 ? due : was.next,
+      );
     }
     return out;
   }

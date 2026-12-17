@@ -16,7 +16,7 @@ import 'package:maanshe_quran/screens/salah_screen.dart';
 import 'package:maanshe_quran/widgets/prayer_card.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-/// Marking the prayers and counting those to make up.
+/// Marking the prayers of the day.
 void main() {
   late AppController c;
   final s = Salah.instance;
@@ -38,32 +38,25 @@ void main() {
     await s.load();
   });
 
-  test('marks, missed prayers and what is to be made up', () async {
-    expect(s.openOn(before), 0); // not begun: nothing is asked
-    await s.mark(day, Prayer.fajr, SalahMark.prayed);
-    expect(s.openOn(before), 0); // begun only today
-    await s.mark(before, Prayer.fajr, SalahMark.prayed);
-    await s.mark(before, Prayer.asr, SalahMark.missed);
-    expect(s.prayedOn(before), 1);
-    expect(s.openOn(before), 3);
-    expect((s.owed(Prayer.asr), s.owedTotal), (1, 1));
-    await s.mark(before, Prayer.asr, SalahMark.missed); // the same again
-    expect(s.owedTotal, 1);
-    await s.mark(before, Prayer.asr, SalahMark.prayed);
-    expect((s.owedTotal, s.prayedOn(before)), (0, 2));
-    await s.mark(before, Prayer.asr, SalahMark.missed);
-    await s.setOwed(Prayer.asr, 0); // made up
-    await s.mark(before, Prayer.asr, null);
-    expect(s.owed(Prayer.asr), 0); // never below nothing
-    await s.setOwed(Prayer.isha, 40);
+  test('marks are kept, taken back and carried to another app', () async {
+    // a mark of the version before, which had missed prayers
+    await AppDatabase.instance.savePrayer('2026-12-16', 'isha', 'missed');
+    await s.load();
+    expect(s.prayedOn(before), 0);
+    await s.toggle(before, Prayer.isha);
+    await s.toggle(day, Prayer.fajr);
+    await s.toggle(day, Prayer.asr);
+    await s.toggle(day, Prayer.asr);
+    expect((s.prayedOn(before), s.prayedOn(day)), (1, 1));
 
     final copy = await Backup.write();
     await AppDatabase.instance
         .import({'bookmarks': [], 'settings': [], 'wird_days': []});
     await s.load();
-    expect((s.owedTotal, s.prayedOn(day)), (0, 0));
+    expect(s.prayedOn(day), 0);
     expect(await Backup.read(copy, c), isTrue);
-    expect((s.owedTotal, s.prayedOn(day), s.openOn(before)), (40, 1, 4));
+    expect(s.prayed(day, Prayer.fajr), isTrue);
+    expect(s.prayedOn(before), 1);
   });
 
   testWidgets('the card and the screen', (tester) async {
@@ -107,8 +100,6 @@ void main() {
     await tap(find.text('Isha')); // not yet
     expect(s.prayedOn(salah), was);
     expect(find.text('The time of Isha has not come yet'), findsOneWidget);
-    await tap(find.text('Yesterday: 4 not marked'));
-    expect(find.text('Yesterday'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
 
@@ -119,15 +110,10 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('prayed'))).data,
         endsWith(' · 2 / 5'));
     await tap(find.byTooltip('Day before'));
-    await tap(find.byKey(const Key('missed isha')));
-    String owed() => tester.widget<Text>(find.byKey(const Key('owed'))).data!;
-    expect(owed(), '41');
-    await tap(find.byKey(const Key('made up isha')));
-    expect(owed(), '40');
-    await tap(find.byKey(const Key('owed asr')));
-    await tester.enterText(find.byType(TextField), '12');
-    await tap(find.text('Go'));
-    expect(owed(), '52');
+    expect(find.text('Yesterday'), findsOneWidget);
+    await tap(find.byKey(const Key('prayed asr')));
+    expect(tester.widget<Text>(find.byKey(const Key('prayed'))).data,
+        endsWith(' · 2 / 5'));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });

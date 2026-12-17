@@ -10,7 +10,7 @@ import '../models/surah.dart';
 ///  - wird_parts: what was read on them, one row for each finished part
 ///  - notes     : the user's own words to an ayah
 ///  - hifz      : ayat that are being memorised (lib/hifz.dart)
-///  - prayers   : prayers marked as prayed or missed (lib/salah.dart)
+///  - prayers   : prayers marked as prayed (lib/salah.dart)
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
@@ -94,7 +94,7 @@ class AppDatabase {
         CREATE TABLE prayers(
           day    TEXT NOT NULL,       -- yyyy-mm-dd, local date
           prayer TEXT NOT NULL,       -- fajr, dhuhr, asr, maghrib, isha
-          mark   TEXT NOT NULL,       -- prayed, missed
+          mark   TEXT NOT NULL,       -- prayed
           PRIMARY KEY(day, prayer)
         )''');
 

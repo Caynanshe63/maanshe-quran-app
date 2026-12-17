@@ -113,8 +113,6 @@ class _PrayerCardState extends State<PrayerCard> {
     final (prayer, at) = next;
     final left = (at.difference(now).inSeconds / 60).ceil();
     final today = at.day == now.day;
-    final open =
-        Salah.instance.openOn(DateTime(now.year, now.month, now.day - 1));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -180,53 +178,6 @@ class _PrayerCardState extends State<PrayerCard> {
             ),
           ),
         ),
-        InkWell(
-          key: const Key('make up'),
-          onTap: () => openSalah(context),
-          child: SizedBox(
-            height: 44,
-            child: Row(
-              children: [
-                const Icon(Icons.restore, size: 20, color: gold),
-                const SizedBox(width: 8),
-                Text(context.t('Missed'),
-                    style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: onBar)),
-                Expanded(
-                  child: Text(
-                      Salah.instance.owedTotal == 0
-                          ? context.t('Nothing to make up')
-                          : context.t('{0} to make up',
-                              [Salah.instance.owedTotal]),
-                      textAlign: TextAlign.end,
-                      style: muted),
-                ),
-                const Icon(Icons.chevron_right, color: gold),
-              ],
-            ),
-          ),
-        ),
-        if (open > 0)
-          InkWell(
-            onTap: () => openSalah(context, daysAgo: 1),
-            child: SizedBox(
-              height: 44,
-              child: Row(
-                children: [
-                  const Icon(Icons.help_outline, size: 20, color: gold),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                        context.t('Yesterday: {0} not marked', [open]),
-                        style: const TextStyle(fontSize: 15, color: onBar)),
-                  ),
-                  const Icon(Icons.chevron_right, color: gold),
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -242,26 +193,20 @@ class _PrayerCardState extends State<PrayerCard> {
             duration: const Duration(seconds: 2)));
       return;
     }
-    final prayed = Salah.instance.of(now, p) == SalahMark.prayed;
-    Salah.instance.mark(now, p, prayed ? null : SalahMark.prayed);
+    Salah.instance.toggle(now, p);
   }
 
-  /// Below a time: prayed, missed, or a ring to be touched. Nothing before
-  /// the prayer has come.
-  Widget _sign(Prayer p, DateTime at, DateTime now) {
-    if (p == Prayer.sunrise || at.isAfter(now)) return const SizedBox(height: 22);
-    return SizedBox(
-      height: 22,
-      child: switch (Salah.instance.of(now, p)) {
-        SalahMark.prayed =>
-          const Icon(Icons.check_circle, size: 20, color: gold),
-        SalahMark.missed =>
-          const Icon(Icons.remove_circle_outline, size: 20, color: onBarSoft),
-        null => const Icon(Icons.radio_button_unchecked,
-            size: 20, color: onBarSoft),
-      },
-    );
-  }
+  /// Below a time: a ring to be touched, or the mark that it was prayed.
+  /// Nothing before the time has come.
+  Widget _sign(Prayer p, DateTime at, DateTime now) => SizedBox(
+        height: 22,
+        child: p == Prayer.sunrise || at.isAfter(now)
+            ? null
+            : Salah.instance.prayed(now, p)
+                ? const Icon(Icons.check_circle, size: 20, color: gold)
+                : const Icon(Icons.radio_button_unchecked,
+                    size: 20, color: onBarSoft),
+      );
 
   Widget _time(
       BuildContext context, Prayer p, DateTime at, bool next, DateTime now) {

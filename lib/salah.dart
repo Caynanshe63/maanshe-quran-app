@@ -13,28 +13,19 @@ const fivePrayers = [
   Prayer.isha,
 ];
 
-enum SalahMark { prayed, missed }
-
-/// Which prayers were prayed, as the user marks them, and how many are still
-/// to be made up. Nothing is counted as missed without the user saying so: a
-/// day without marks may only mean that the app was not opened.
+/// Which prayers were prayed, as the user marks them.
 class Salah extends ChangeNotifier {
   static final Salah instance = Salah();
-  static const most = 99999; // prayers to make up
+  static const _prayed = 'prayed'; // an older version also wrote 'missed'
 
   final _db = AppDatabase.instance;
-  Map<(String, Prayer), SalahMark> _marks = {};
-  Map<Prayer, int> _owed = {};
+  Set<(String, Prayer)> _marks = {};
   bool _loaded = false;
 
   Future<void> load() async {
     _marks = {
       for (final (day, prayer, mark) in await _db.prayers())
-        (day, Prayer.values.byName(prayer)): SalahMark.values.byName(mark),
-    };
-    final s = await _db.allSettings();
-    _owed = {
-      for (final p in fivePrayers) p: int.tryParse(s['qada_${p.name}'] ?? '') ?? 0,
+        if (mark == _prayed) (day, Prayer.values.byName(prayer)),
     };
     _loaded = true;
     notifyListeners();
@@ -44,41 +35,17 @@ class Salah extends ChangeNotifier {
     if (!_loaded) await load();
   }
 
-  SalahMark? of(DateTime day, Prayer p) => _marks[(Hifz.day(day), p)];
+  bool prayed(DateTime day, Prayer p) => _marks.contains((Hifz.day(day), p));
 
   int prayedOn(DateTime day) =>
-      fivePrayers.where((p) => of(day, p) == SalahMark.prayed).length;
+      fivePrayers.where((p) => prayed(day, p)).length;
 
-  /// Prayers of a past day without a mark, once the user has begun to mark.
-  int openOn(DateTime day) {
-    final d = Hifz.day(day);
-    if (!_marks.keys.any((k) => k.$1.compareTo(d) <= 0)) return 0;
-    return fivePrayers.where((p) => of(day, p) == null).length;
-  }
-
-  int owed(Prayer p) => _owed[p] ?? 0;
-  int get owedTotal => fivePrayers.fold(0, (n, p) => n + owed(p));
-
-  /// Null takes the mark away. A missed prayer is one more to make up.
-  Future<void> mark(DateTime day, Prayer p, SalahMark? mark) async {
+  /// Marks the prayer, or takes the mark away.
+  Future<void> toggle(DateTime day, Prayer p) async {
     final key = (Hifz.day(day), p);
-    final was = _marks[key];
-    if (was == mark) return;
-    mark == null ? _marks.remove(key) : _marks[key] = mark;
-    final change = (mark == SalahMark.missed ? 1 : 0) -
-        (was == SalahMark.missed ? 1 : 0);
-    if (change != 0) _owed[p] = (owed(p) + change).clamp(0, most);
+    final on = !_marks.remove(key);
+    if (on) _marks.add(key);
     notifyListeners();
-    await _db.savePrayer(key.$1, p.name, mark?.name);
-    if (change != 0) await _saveOwed(p);
+    await _db.savePrayer(key.$1, p.name, on ? _prayed : null);
   }
-
-  Future<void> setOwed(Prayer p, int n) async {
-    _owed[p] = n.clamp(0, most);
-    notifyListeners();
-    await _saveOwed(p);
-  }
-
-  Future<void> _saveOwed(Prayer p) =>
-      _db.setSettings({'qada_${p.name}': '${owed(p)}'});
 }
