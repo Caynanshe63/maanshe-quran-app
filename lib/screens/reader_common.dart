@@ -4,11 +4,21 @@ import 'package:flutter/services.dart';
 
 import '../app_controller.dart';
 import '../data/quran_repository.dart';
+import '../models/surah.dart';
 import '../widgets/quran_ink.dart';
 import 'ayah_screen.dart';
 import 'mushaf_screen.dart';
 import '../l10n.dart';
 import '../place.dart';
+
+/// "Al-Baqarah 2:24–36", or two lines for two surahs.
+String ayahRange(AppController c, Ayah from, Ayah to) {
+  String place(Ayah a) => '${c.surah(a.sura).nameEn} ${a.sura}:${a.aya}';
+  if (from.sura != to.sura) {
+    return '${place(from)} –\n${place(to)}';
+  }
+  return from.aya == to.aya ? place(from) : '${place(from)}–${to.aya}';
+}
 
 /// Opens the reader in the user's chosen mode at a given ayah. With [wird] it
 /// shows today's wird and nothing outside it.

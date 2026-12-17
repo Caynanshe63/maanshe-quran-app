@@ -5,7 +5,12 @@ import '../data/arabic.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/tile.dart';
+import '../platform/phone.dart';
+import '../prayer_notices.dart';
+import '../prayer_place.dart';
+import 'history_screen.dart';
 import 'move_data_sheet.dart';
+import 'qibla_screen.dart';
 import 'reader_common.dart';
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
@@ -70,6 +75,11 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Text(context.t('Days completed: {0} · Khatmas: {1}',
                       [w.daysTotal, w.khatmas])),
                 ),
+                ListTile(
+                  title: Text(context.t('Reading history')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openHistory(context, c),
+                ),
               ]),
               heading(context.t('Reading')),
               group([
@@ -111,6 +121,12 @@ class SettingsScreen extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showPrayerPlace(context),
                 ),
+                ListTile(
+                  title: Text(context.t('Qibla')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openQibla(context),
+                ),
+                if (noticesOffered) const _NoticeSwitch(),
               ]),
               heading(context.t('Your data')),
               group([
@@ -145,6 +161,70 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A notice on the phone at each of the five prayers.
+class _NoticeSwitch extends StatefulWidget {
+  const _NoticeSwitch();
+
+  @override
+  State<_NoticeSwitch> createState() => _NoticeSwitchState();
+}
+
+class _NoticeSwitchState extends State<_NoticeSwitch> {
+  String _state = 'off';
+  bool _busy = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _run(noticeState);
+  }
+
+  Future<void> _run(Future<String> Function() work) async {
+    setState(() => _busy = true);
+    var state = 'failed';
+    try {
+      state = await work();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _state = state;
+    });
+  }
+
+  Future<void> _change(bool on) async {
+    final lang = context.lang;
+    if (!on) {
+      return _run(() async {
+        await turnNoticesOff();
+        return 'off';
+      });
+    }
+    final place = PrayerPlace.instance;
+    if (!place.loaded) await place.load();
+    if (place.city == null) {
+      if (mounted) await showPrayerPlace(context);
+      return; // the next touch turns them on
+    }
+    await _run(() => turnNoticesOn(lang));
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        title: Text(context.t('Prayer notices')),
+        subtitle: Text(context.t(switch (_state) {
+          'no' =>
+            'Works in the app on the home screen of an iPhone with iOS 16.4 or newer.',
+          'denied' =>
+            'The phone does not allow notices. Allow them in the settings of the phone.',
+          'failed' => 'Not connected. Check the internet and try again.',
+          _ => 'At each of the five prayers. Needs internet.',
+        })),
+        value: _state == 'on',
+        onChanged: _busy || _state == 'no' ? null : _change,
+      );
 }
 
 /// Off: Mushaf. On: Ayah by Ayah.

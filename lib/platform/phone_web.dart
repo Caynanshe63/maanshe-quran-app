@@ -1,0 +1,35 @@
+import 'dart:js_interop';
+
+// web/phone.js
+@JS('mqPhone.compass.asks')
+external bool _asks();
+@JS('mqPhone.compass.start')
+external JSPromise<JSBoolean> _start(JSFunction onHeading);
+@JS('mqPhone.compass.stop')
+external void _stop();
+@JS('mqPhone.notices.state')
+external JSPromise<JSString> _state();
+@JS('mqPhone.notices.on')
+external JSPromise<JSString> _on(String server, String list, String mark);
+@JS('mqPhone.notices.off')
+external JSPromise<JSAny?> _off(String server);
+@JS('mqPhone.notices.renew')
+external JSPromise<JSAny?> _renew(String server, String list, String mark);
+
+/// The iPhone lets the app use the compass only after a question.
+bool get compassAsks => _asks();
+
+/// Calls [onHeading] with the degrees from north to the top of the phone.
+/// False when it is not allowed. A phone without a compass stays silent.
+Future<bool> startCompass(void Function(double heading) onHeading) async =>
+    (await _start(((JSNumber h) => onHeading(h.toDartDouble)).toJS).toDart)
+        .toDart;
+void stopCompass() => _stop();
+
+const canNotify = true;
+Future<String> noticeState() async => (await _state().toDart).toDart;
+Future<String> noticesOn(String server, String list, String mark) async =>
+    (await _on(server, list, mark).toDart).toDart;
+Future<void> noticesOff(String server) => _off(server).toDart;
+Future<void> renewNotices(String server, String list, String mark) =>
+    _renew(server, list, mark).toDart;

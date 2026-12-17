@@ -51,6 +51,9 @@ enum AppLang {
   String date(DateTime d) =>
       '${_days[this]![d.weekday - 1]}, ${d.day} ${_months[this]![d.month - 1]}';
 
+  /// "Diseembar 2026".
+  String month(DateTime d) => '${_months[this]![d.month - 1]} ${d.year}';
+
   /// First letters of Monday…Sunday.
   List<String> get weekdays => this == AppLang.en
       ? const ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -133,6 +136,59 @@ const somali = {
   'pages {0}–{1}': 'bogagga {0}–{1}',
   'Page {0}': 'Bogga {0}',
   'Juz {0}': 'Juzka {0}',
+  // reading history
+  'Reading history': 'Taariikhda akhriska',
+  'Previous month': 'Bishii hore',
+  'Next month': 'Bisha xigta',
+  'The plan was finished': 'Qorshaha waa la dhammeeyay',
+  'The plan was not finished on this day':
+      'Maalintan qorshaha lama dhammayn',
+  // notes
+  'Note': 'Qoraal',
+  'Notes': 'Qoraallo',
+  'Write your note': 'Halkan ku qor',
+  'Delete': 'Tirtir',
+  'Note deleted': 'Qoraalka waa la tirtiray',
+  'Choose the ayah to write about': 'Dooro aayadda aad wax ku qorayso',
+  'No notes yet.\nOpen the Quran and tap the pen icon.':
+      'Weli qoraal ma jiro.\nFur Quraanka oo taabo astaanta qalinka.',
+  // qibla
+  'Qibla': 'Qiblada',
+  'North': 'Waqooyi',
+  'North-east': 'Waqooyi-bari',
+  'East': 'Bari',
+  'South-east': 'Koonfur-bari',
+  'South': 'Koonfur',
+  'South-west': 'Koonfur-galbeed',
+  'West': 'Galbeed',
+  'North-west': 'Waqooyi-galbeed',
+  'N': 'W',
+  'E': 'B',
+  'S': 'K',
+  'W': 'G',
+  'From {0}': 'Marka aad joogto {0}',
+  'Use the compass': 'Isticmaal kombaska',
+  'You are facing the Qibla': 'Waxaad u jeeddaa Qiblada',
+  'Turn until the Kaaba is at the top':
+      'Isku wareeji ilaa Kacbadu kor joogto',
+  'North is at the top here': 'Halkan waqooyigu kor buu joogaa',
+  'The compass was not allowed. Close the app, open it again and allow it.':
+      'Kombaska lama oggolaan. App-ka xir, mar kale fur, kadibna oggolow.',
+  'This device gives no compass. Use the direction from north.':
+      'Qalabkani kombas ma bixinayo. Isticmaal jihada laga tiriyo waqooyiga.',
+  'Hold the phone flat, away from metal and magnets. A phone compass can be some degrees off.':
+      'Telefoonka si siman u hay, kana fogee biraha iyo birlabta. Kombaska telefoonku dhowr digrii wuu khaldami karaa.',
+  // prayer notices
+  'Time of {0}': 'Waqtiga salaadda {0}',
+  'Prayer notices': 'Ogeysiiska salaadda',
+  'At each of the five prayers. Needs internet.':
+      'Shanta salaadood mid kasta. Internet ayuu u baahan yahay.',
+  'Not connected. Check the internet and try again.':
+      'Lama xiriirin. Internet-ka hubi oo mar kale isku day.',
+  'The phone does not allow notices. Allow them in the settings of the phone.':
+      'Telefoonku ogeysiiska ma oggola. Ka oggolow dejinta telefoonka.',
+  'Works in the app on the home screen of an iPhone with iOS 16.4 or newer.':
+      'Wuxuu ka shaqeeyaa app-ka shaashadda iPhone-ka ee leh iOS 16.4 ama ka cusub.',
   // home
   'Day streak': 'Maalmo isku xiga',
   'Today is done': 'Maanta waad dhammaysay',

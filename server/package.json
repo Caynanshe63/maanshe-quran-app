@@ -1,0 +1,9 @@
+{
+  "name": "maanshe-notices",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "npx wrangler deploy",
+    "test": "node test.mjs"
+  }
+}

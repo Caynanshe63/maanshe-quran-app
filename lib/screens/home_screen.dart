@@ -6,12 +6,12 @@ import '../data/arabic.dart';
 import '../data/daily_dua.dart';
 import '../l10n.dart';
 import '../main.dart';
-import '../models/surah.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
 import 'adhkar_screen.dart';
+import 'history_screen.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import 'wird_goal_sheet.dart';
@@ -56,7 +56,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: strongColor(context),
                               child: const PrayerCard()),
                           _Plan(controller: c),
-                          _Card(child: _Week(controller: c)),
+                          _Card(
+                              child: InkWell(
+                                  onTap: () => openHistory(context, c),
+                                  child: _Week(controller: c))),
                           _Card(child: _Today(controller: c)),
                           _Card(child: _LastRead(controller: c)),
                           if (c.wird.dayAgo(0).weekday == DateTime.friday)
@@ -158,15 +161,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// "Al-Baqarah 2:24–36", or two lines for two surahs.
-String _range(AppController c, Ayah from, Ayah to) {
-  String place(Ayah a) => '${c.surah(a.sura).nameEn} ${a.sura}:${a.aya}';
-  if (from.sura != to.sura) {
-    return '${place(from)} –\n${place(to)}';
-  }
-  return from.aya == to.aya ? place(from) : '${place(from)}–${to.aya}';
-}
-
 /// Today's part, or the next one once today is done, with a large tick.
 class _Plan extends StatelessWidget {
   const _Plan({required this.controller});
@@ -211,7 +205,7 @@ class _Plan extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Text(_range(c, w.from!, w.to!),
+        Text(ayahRange(c, w.from!, w.to!),
             style: TextStyle(
                 fontSize: open ? 23 : 18,
                 height: 1.25,
@@ -561,6 +555,11 @@ class _Week extends StatelessWidget {
               ),
               if (w.bestStreak > 0)
                 Text(context.t('Best {0}', [w.bestStreak]), style: muted),
+              const SizedBox(width: 4),
+              Baseline(
+                  baseline: 18,
+                  baselineType: TextBaseline.alphabetic,
+                  child: Icon(Icons.chevron_right, color: scheme.primary)),
             ],
           ),
           const SizedBox(height: 10),

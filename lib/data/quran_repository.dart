@@ -133,6 +133,15 @@ class QuranRepository {
     return Ayah.fromMap(rows.first);
   }
 
+  /// All ayat of which something is printed on [page].
+  Future<List<Ayah>> ayahsOnPage(int page) async {
+    final rows = await (await db).query('ayahs',
+        where: 'page <= ? AND page_end >= ?',
+        whereArgs: [page, page],
+        orderBy: 'id');
+    return rows.map(Ayah.fromMap).toList();
+  }
+
   /// Search the Quran text. Matches are found on the normalised `search`
   /// column; results keep the original Uthmani text.
   Future<List<SearchHit>> search(String query, {int limit = 300}) async {

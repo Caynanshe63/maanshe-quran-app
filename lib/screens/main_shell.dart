@@ -4,12 +4,16 @@ import '../app_controller.dart';
 import 'adhkar_screen.dart';
 import 'bookmarks_screen.dart';
 import 'hisn_screen.dart';
+import 'history_screen.dart';
 import 'home_screen.dart';
+import 'qibla_screen.dart';
 import 'quran_tab.dart';
 import 'settings_screen.dart';
 import '../l10n.dart';
 import '../widgets/bottom_bar.dart';
 import '../place.dart';
+import '../prayer_notices.dart';
+import '../prayer_place.dart';
 import 'reader_common.dart';
 
 /// The six main sections with the navigation bar at the bottom.
@@ -33,6 +37,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     widget.controller.wird.refreshDay();
     _restore();
+    _renewNotices();
+    PrayerPlace.instance.addListener(_renewNotices);
+    widget.controller.lang.addListener(_renewNotices);
   }
 
   /// Back to where the user was when a new version was loaded.
@@ -60,6 +67,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           aya: c.position.aya,
           wird: screen == Place.plan && c.wird.isOpen,
           full: was.full);
+    } else if (screen == Place.history) {
+      openHistory(context, c);
+    } else if (screen == Place.qibla) {
+      openQibla(context);
     } else if (screen == Place.tasbih) {
       openTasbih(context);
     } else if (screen.startsWith(Place.dhikr)) {
@@ -72,8 +83,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
+  void _renewNotices() => renewNoticeList(widget.controller.lang.value);
+
   @override
   void dispose() {
+    PrayerPlace.instance.removeListener(_renewNotices);
+    widget.controller.lang.removeListener(_renewNotices);
     for (final s in _scrolls) {
       s.dispose();
     }
@@ -85,6 +100,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       widget.controller.wird.refreshDay();
+      _renewNotices();
     }
   }
 

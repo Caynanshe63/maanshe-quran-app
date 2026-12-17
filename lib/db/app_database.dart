@@ -7,6 +7,8 @@ import '../models/surah.dart';
 ///  - bookmarks : saved ayat
 ///  - settings  : key/value (theme, reading mode, position, font size, wird)
 ///  - wird_days : the days on which the daily wird was completed
+///  - wird_parts: what was read on them, one row for each finished part
+///  - notes     : the user's own words to an ayah
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
@@ -19,7 +21,7 @@ class AppDatabase {
     final path = p.join(await getDatabasesPath(), 'maanshe_user.db');
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE bookmarks(
@@ -36,9 +38,14 @@ class AppDatabase {
             value TEXT NOT NULL
           )''');
         await _createWirdDays(db);
+        await _createPartsAndNotes(db);
       },
       onUpgrade: (db, from, to) async {
         if (from < 2) await _createWirdDays(db);
+        if (from < 3) {
+          await _createPartsAndNotes(db);
+          await _partsFromDays(db);
+        }
       },
     );
   }
@@ -50,7 +57,49 @@ class AppDatabase {
           to_id   INTEGER NOT NULL    -- last ayah read
         )''');
 
+  static Future<void> _createPartsAndNotes(Database db) async {
+    await db.execute('''
+        CREATE TABLE wird_parts(
+          id      INTEGER PRIMARY KEY AUTOINCREMENT,
+          day     TEXT NOT NULL,
+          from_id INTEGER NOT NULL,
+          to_id   INTEGER NOT NULL
+        )''');
+    await db.execute('''
+        CREATE TABLE notes(
+          sura       INTEGER NOT NULL,
+          aya        INTEGER NOT NULL,
+          text       TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY(sura, aya)
+        )''');
+  }
+
+  /// Before version 3 a day had one row only. After a new plan on the same day
+  /// its beginning and end belong to two plans; that day keeps no part.
+  static Future<void> _partsFromDays(DatabaseExecutor db) =>
+      db.execute('INSERT INTO wird_parts(day, from_id, to_id) SELECT day, '
+          'from_id, to_id FROM wird_days WHERE from_id <= to_id ORDER BY day');
+
   // ---------------- Daily wird ----------------
+
+  /// First and last ayah of every finished part, by day.
+  Future<Map<String, List<(int, int)>>> wirdParts() async {
+    final out = <String, List<(int, int)>>{};
+    for (final r in await (await db).query('wird_parts', orderBy: 'id')) {
+      (out[r['day'] as String] ??= [])
+          .add((r['from_id'] as int, r['to_id'] as int));
+    }
+    return out;
+  }
+
+  Future<int> addWirdPart(String day, int fromId, int toId) async =>
+      (await db).insert(
+          'wird_parts', {'day': day, 'from_id': fromId, 'to_id': toId});
+
+  Future<void> deleteWirdPart(int id) async {
+    await (await db).delete('wird_parts', where: 'id = ?', whereArgs: [id]);
+  }
 
   Future<Set<String>> wirdDays() async {
     final rows = await (await db).query('wird_days', columns: ['day']);
@@ -103,6 +152,30 @@ class AppDatabase {
     await (await db).delete('bookmarks', where: 'id = ?', whereArgs: [id]);
   }
 
+  // ---------------- Notes ----------------
+
+  Future<Map<(int, int), String>> notes() async => {
+        for (final r in await (await db).query('notes', orderBy: 'sura, aya'))
+          (r['sura'] as int, r['aya'] as int): r['text'] as String,
+      };
+
+  Future<void> saveNote(int sura, int aya, String text) async {
+    await (await db).insert(
+        'notes',
+        {
+          'sura': sura,
+          'aya': aya,
+          'text': text,
+          'updated_at': DateTime.now().millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> deleteNote(int sura, int aya) async {
+    await (await db).delete('notes',
+        where: 'sura = ? AND aya = ?', whereArgs: [sura, aya]);
+  }
+
   // ---------------- Settings ----------------
 
   Future<Map<String, String>> allSettings() async {
@@ -123,6 +196,8 @@ class AppDatabase {
     'bookmarks': ['sura', 'aya', 'page', 'created_at'],
     'settings': ['key', 'value'],
     'wird_days': ['day', 'from_id', 'to_id'],
+    'wird_parts': ['day', 'from_id', 'to_id'],
+    'notes': ['sura', 'aya', 'text', 'updated_at'],
   };
 
   Future<Map<String, List<List<Object?>>>> export() async => {
@@ -133,12 +208,18 @@ class AppDatabase {
           ],
       };
 
-  /// Replaces everything, or throws and changes nothing.
+  /// Replaces everything, or throws and changes nothing. A copy made by an
+  /// older version has no parts and no notes.
   Future<void> import(Map<String, dynamic> data) async {
     await (await db).transaction((t) async {
       for (final MapEntry(key: table, value: columns) in _tables.entries) {
         await t.delete(table);
-        for (final row in data[table] as List) {
+        final rows = data[table];
+        if (rows == null && table == 'wird_parts') await _partsFromDays(t);
+        if (rows == null && (table == 'wird_parts' || table == 'notes')) {
+          continue;
+        }
+        for (final row in rows as List) {
           final values = (row as List).cast<Object>();
           if (values.length != columns.length) throw const FormatException();
           await t.insert(table, Map.fromIterables(columns, values));

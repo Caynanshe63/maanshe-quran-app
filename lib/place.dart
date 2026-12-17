@@ -17,6 +17,8 @@ class Place extends NavigatorObserver {
   static const plan = 'plan'; // the reader with today's part only
   static const tasbih = 'tasbih';
   static const dhikr = 'dhikr:';
+  static const history = 'history';
+  static const qibla = 'qibla';
 
   /// Marks a screen. Not as the name of the route: that would change the
   /// address of the web page.

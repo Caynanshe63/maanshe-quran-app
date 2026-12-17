@@ -8,10 +8,12 @@ import '../data/arabic.dart';
 import '../data/quran_repository.dart';
 import '../db/app_database.dart';
 import '../main.dart';
+import '../notes.dart';
 import '../models/surah.dart';
 import '../widgets/tile.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/quran_ink.dart';
+import 'notes_sheet.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import 'surah_picker.dart';
@@ -70,6 +72,7 @@ class _AyahScreenState extends State<AyahScreen> {
     _ayat = QuranRepository.instance.surahAyahs(widget.sura).then(
         (a) => _loaded = a.sublist(_minAya - 1, _maxAya));
     _loadBookmarks();
+    Notes.instance.loadOnce();
     _positions.itemPositions.addListener(_onScroll);
   }
 
@@ -232,7 +235,7 @@ class _AyahScreenState extends State<AyahScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           return ListenableBuilder(
-            listenable: c,
+            listenable: Listenable.merge([c, Notes.instance]),
             builder: (context, _) => ScrollablePositionedList.builder(
               itemScrollController: _scroller,
               itemPositionsListener: _positions,
@@ -265,6 +268,8 @@ class _AyahScreenState extends State<AyahScreen> {
                   highlighted:
                       widget.initialAya > 1 && widget.initialAya == a.aya,
                   onLongPress: () => _toggleBookmark(a),
+                  note: Notes.instance.of(a.sura, a.aya),
+                  onNote: () => editNote(context, c, a.sura, a.aya),
                 );
               },
             ),
@@ -333,12 +338,16 @@ class _AyahTile extends StatelessWidget {
     required this.bookmarked,
     required this.highlighted,
     required this.onLongPress,
+    required this.note,
+    required this.onNote,
   });
   final Ayah ayah;
   final double fontSize;
   final bool bookmarked;
   final bool highlighted;
   final VoidCallback onLongPress;
+  final String? note;
+  final VoidCallback onNote;
 
   @override
   Widget build(BuildContext context) {
@@ -374,6 +383,14 @@ class _AyahTile extends StatelessWidget {
                 const Spacer(),
                 if (bookmarked)
                   Icon(Icons.bookmark, size: 18, color: scheme.primary),
+                if (note == null)
+                  IconButton(
+                    tooltip: context.t('Note'),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onNote,
+                    icon: Icon(Icons.edit_outlined,
+                        size: 19, color: scheme.onSurfaceVariant),
+                  ),
               ],
             ),
             const SizedBox(height: 10),
@@ -390,6 +407,14 @@ class _AyahTile extends StatelessWidget {
                 textAlign: fontSize > 44 ? TextAlign.start : TextAlign.justify,
               ),
             ),
+            if (note != null)
+              InkWell(
+                onTap: onNote,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: NoteText(note!),
+                ),
+              ),
           ],
         ),
       ),

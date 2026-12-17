@@ -7,21 +7,13 @@ import '../cities.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../platform/my_place.dart';
+import '../prayer_notices.dart';
 import '../prayer_place.dart';
 import '../prayer_times.dart';
+import '../qibla.dart';
+import '../screens/qibla_screen.dart';
 
-String _name(BuildContext context, Prayer p) => context.t(switch (p) {
-      Prayer.fajr => 'Fajr',
-      Prayer.sunrise => 'Sunrise',
-      Prayer.dhuhr => 'Dhuhr',
-      Prayer.asr => 'Asr',
-      Prayer.maghrib => 'Maghrib',
-      Prayer.isha => 'Isha',
-    });
-
-/// "5:07", on the clock of the phone.
-String _clock(DateTime t) =>
-    '${(t.hour + 11) % 12 + 1}:${'${t.minute}'.padLeft(2, '0')}';
+String _name(BuildContext context, Prayer p) => context.t(prayerName(p));
 
 /// The next prayer and the times of today, on the colour of the top bar.
 class PrayerCard extends StatefulWidget {
@@ -53,7 +45,7 @@ class _PrayerCardState extends State<PrayerCard> {
   Widget build(BuildContext context) => InkWell(
         onTap: () => showPrayerPlace(context),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
           child: ListenableBuilder(
               listenable: _place, builder: (context, _) => _content(context)),
         ),
@@ -126,7 +118,7 @@ class _PrayerCardState extends State<PrayerCard> {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text('${_name(context, prayer)} ${_clock(at)}',
+            Text('${_name(context, prayer)} ${prayerClock(at)}',
                 key: const Key('next prayer'),
                 style: const TextStyle(
                     fontSize: 32, color: onBar, fontWeight: FontWeight.w700)),
@@ -147,6 +139,34 @@ class _PrayerCardState extends State<PrayerCard> {
               Expanded(
                   child: _time(context, p, times[p]!, p == prayer && today)),
           ],
+        ),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: () => openQibla(context),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            decoration: BoxDecoration(
+                border: Border(
+                    top: BorderSide(color: onBarSoft.withValues(alpha: .3)))),
+            child: Row(
+              children: [
+                const Icon(Icons.explore_outlined, size: 20, color: gold),
+                const SizedBox(width: 8),
+                Text(context.t('Qibla'),
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: onBar)),
+                Expanded(
+                  child: Text(
+                      qiblaText(context, qiblaFrom(_place.lat, _place.lng)),
+                      textAlign: TextAlign.end,
+                      style: muted),
+                ),
+                const Icon(Icons.chevron_right, color: gold),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -171,7 +191,7 @@ class _PrayerCardState extends State<PrayerCard> {
               softWrap: false,
               style: TextStyle(fontSize: 12, color: color)),
           const SizedBox(height: 2),
-          Text(_clock(at),
+          Text(prayerClock(at),
               style: TextStyle(
                   fontSize: 15,
                   fontWeight:

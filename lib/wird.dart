@@ -42,6 +42,7 @@ class WirdController extends ChangeNotifier {
   int _start = 1; // first ayah of the current part
   int _progress = 0; // last ayah reached in it
   Set<String> _days = {};
+  Map<String, List<(int, int)>> _parts = {};
   bool _extra = false; // a new plan after a reset, on a day already done
 
   /// First and last ayah of the current part.
@@ -72,6 +73,16 @@ class WirdController extends ChangeNotifier {
   bool doneDaysAgo(int n) => _days.contains(_key(_daysAgo(n)));
   DateTime dayAgo(int n) => _daysAgo(n);
   bool get doneToday => doneDaysAgo(0);
+
+  bool doneOn(DateTime day) => _days.contains(_key(day));
+
+  /// First and last ayah (ids) of what was finished on [day].
+  List<(int, int)> partsOn(DateTime day) => _parts[_key(day)] ?? const [];
+
+  /// The first day on which a part was finished.
+  DateTime? get firstDay => _days.isEmpty
+      ? null
+      : DateTime.parse(_days.reduce((a, b) => a.compareTo(b) < 0 ? a : b));
 
   /// The part is open for reading today.
   bool get isOpen => isSet && (!doneToday || _extra);
@@ -174,6 +185,7 @@ class WirdController extends ChangeNotifier {
     _progress = read('wird_progress', 0);
     khatmas = read('khatma_count', 0);
     _days = await _db.wirdDays();
+    _parts = await _db.wirdParts();
     await _findEnd();
     notifyListeners();
   }
@@ -264,6 +276,9 @@ class WirdController extends ChangeNotifier {
     final today = _key(_now());
     await _db.saveWirdDay(today, _start, _end);
     _days.add(today);
+    final part = (_start, _end);
+    final partId = await _db.addWirdPart(today, _start, _end);
+    (_parts[today] ??= []).add(part);
     if (_end >= totalAyat) {
       khatmas++;
       _start = 1;
@@ -283,6 +298,8 @@ class WirdController extends ChangeNotifier {
       khatmas = before.khatmas;
       _extra = before.extra;
       reachedEnd = before.reached;
+      await _db.deleteWirdPart(partId);
+      _parts[today]?.remove(part);
       if (!wasDone) {
         _days.remove(today);
         await _db.deleteWirdDay(today);

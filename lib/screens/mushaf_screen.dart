@@ -6,10 +6,13 @@ import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/quran_repository.dart';
 import '../db/app_database.dart';
+import '../main.dart';
 import '../models/surah.dart';
+import '../notes.dart';
 import '../widgets/tile.dart';
 import '../widgets/mushaf_page.dart';
 import '../widgets/finish_wird.dart';
+import 'notes_sheet.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
 import '../l10n.dart';
@@ -114,6 +117,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
   Future<void> _onPage(int page, {bool initial = false}) async {
     setState(() => _page = page);
+    _checkNotes(page);
     if (!initial) _zoomTo(1);
     final first = await _quran.firstAyahOnPage(page);
     final marked =
@@ -131,6 +135,16 @@ class _MushafScreenState extends State<MushafScreen> {
     if (widget.wird) {
       c.wird.seen(c.position.sura, c.position.aya, page: page);
     }
+  }
+
+  bool _hasNotes = false; // to an ayah of this page
+
+  Future<void> _checkNotes(int page) async {
+    await Notes.instance.loadOnce();
+    final ayat = await _quran.ayahsOnPage(page);
+    if (!mounted || _page != page) return;
+    setState(() => _hasNotes =
+        ayat.any((a) => Notes.instance.of(a.sura, a.aya) != null));
   }
 
   void _goTo(int page) {
@@ -222,17 +236,30 @@ class _MushafScreenState extends State<MushafScreen> {
             overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
+            visualDensity: VisualDensity.compact,
             tooltip: context.t('Search'),
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
           ),
           IconButton(
+            visualDensity: VisualDensity.compact,
             tooltip: context.t('Bookmark'),
             icon: Icon(_bookmarked ? Icons.bookmark : Icons.bookmark_border),
             onPressed: _toggleBookmark,
           ),
           IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: context.t('Notes'),
+            icon: Icon(_hasNotes ? Icons.edit_note : Icons.edit_outlined,
+                color: _hasNotes ? gold : null),
+            onPressed: () async {
+              await showPageNotes(context, c, _page);
+              _checkNotes(_page);
+            },
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
             tooltip: context.t('Text size'),
             icon: const Icon(Icons.format_size),
             onPressed: () => _showDisplay(context, c,

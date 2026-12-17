@@ -6,15 +6,17 @@ import '../db/app_database.dart';
 import '../dhikr_bookmarks.dart';
 import '../l10n.dart';
 import '../models/surah.dart';
+import '../notes.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/pill_tabs.dart';
 import '../widgets/tile.dart';
 import 'adhkar_screen.dart';
+import 'notes_sheet.dart';
 import 'reader_common.dart';
 
-enum _Kind { quran, adhkar, hisn }
+enum _Kind { quran, notes, adhkar, hisn }
 
-/// Bookmarks of the Quran, the adhkar and Hisn al-Muslim.
+/// Bookmarks and notes of the Quran, bookmarks of the adhkar and Hisn al-Muslim.
 class BookmarksScreen extends StatefulWidget {
   const BookmarksScreen({super.key, required this.controller});
   final AppController controller;
@@ -38,6 +40,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
             child: PillTabs(
               names: [
                 context.t('Quran'),
+                context.t('Notes'),
                 context.t('Adhkar'),
                 context.t('Hisn'),
               ],
@@ -48,6 +51,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           Expanded(
             child: switch (_kind) {
               _Kind.quran => _QuranList(controller: widget.controller),
+              _Kind.notes => _NoteList(controller: widget.controller),
               _Kind.adhkar => const _DhikrList('adhkar', key: Key('adhkar')),
               _Kind.hisn => const _DhikrList('hisn', key: Key('hisn')),
             },
@@ -137,6 +141,95 @@ class _QuranListState extends State<_QuranList> {
                   await openReader(context, c, sura: b.sura, aya: b.aya);
                   _reload();
                 },
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+/// All notes, in the order of the Quran. A tap opens the ayah.
+class _NoteList extends StatefulWidget {
+  const _NoteList({required this.controller});
+  final AppController controller;
+
+  @override
+  State<_NoteList> createState() => _NoteListState();
+}
+
+class _NoteListState extends State<_NoteList> {
+  @override
+  void initState() {
+    super.initState();
+    Notes.instance.loadOnce();
+  }
+
+  void _delete(int sura, int aya, String text) {
+    Notes.instance.save(sura, aya, '');
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(context.t('Note deleted')),
+        persist: false,
+        action: SnackBarAction(
+            label: context.t('Undo'),
+            onPressed: () => Notes.instance.save(sura, aya, text)),
+      ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: Notes.instance,
+      builder: (context, _) {
+        final items = Notes.instance.all;
+        if (items.isEmpty) {
+          return _empty(context
+              .t('No notes yet.\nOpen the Quran and tap the pen icon.'));
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          itemCount: items.length,
+          separatorBuilder: (context, __) => const SizedBox(height: 8),
+          itemBuilder: (context, i) {
+            final ((sura, aya), text) = items[i];
+            return _line(
+              key: ValueKey((sura, aya)),
+              onDelete: () => _delete(sura, aya, text),
+              child: InkWell(
+                onTap: () => openReader(context, c, sura: sura, aya: aya),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 6, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text('${c.surah(sura).nameEn} $sura:$aya',
+                                style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500)),
+                          ),
+                          IconButton(
+                            tooltip: context.t('Note'),
+                            onPressed: () => editNote(context, c, sura, aya),
+                            icon: Icon(Icons.edit_outlined,
+                                size: 20, color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: NoteText(text),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             );
           },
