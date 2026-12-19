@@ -45,7 +45,46 @@ _NUMBER = re.compile("[٠-٩]")
 
 def key(w: str) -> str:
     w = w.replace("ْ", "ۡ")  # sukun: one shape in each font
+    # Imala (Ad-Duri: the sign below in place of the fatha, e.g. ٱلنّ۪اسِ) is
+    # not listed as a difference, at the owner's request.
+    w = w.replace("\u06EA", "\u064E")
     return unicodedata.normalize("NFD", _SIGNS.sub("", w))
+
+
+_MARK = re.compile("[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200d]")
+
+
+def clusters(t: str) -> list[tuple[str, str]]:
+    """Letters with the marks on them (signs of pause and wasl left out)."""
+    out: list[tuple[str, str]] = []
+    for ch in t:
+        if _MARK.match(ch):
+            if out and not _SIGNS.match(ch) or ch == "\u06EA":
+                out[-1] = (out[-1][0], out[-1][1] + ch)
+        else:
+            out.append((ch, ""))
+    return out
+
+
+def only_imala(duri: str, hafs: str) -> bool:
+    """True when the two differ only where Ad-Duri has the sign below
+    (U+06EA: imala, or a vowel read lightly) in place of Hafs' fatha or
+    kasra; such places are not listed, at the owner's request. Its imala
+    words also write a final ya with dots (ي for ى), and alif for إ."""
+    x, y = clusters(duri), clusters(hafs)
+    if not duri or len(x) != len(y) or "\u06EA" not in duri:
+        return False
+    for (bx, mx), (by, my) in zip(x, y):
+        mx, my = mx.replace("\u0652", "\u06E1"), my.replace("\u0652", "\u06E1")
+        if "\u06EA" in mx:
+            if bx != by and {bx, by} not in ({"\u064A", "\u0649"}, {"\u0627", "\u0625"}):
+                return False
+            rest = sorted(mx.replace("\u06EA", ""))
+            if rest not in (sorted(my.replace(v, "", 1)) for v in ("\u064E", "\u0650")):
+                return False
+        elif bx != by and {bx, by} != {"\u064A", "\u0649"} or sorted(mx) != sorted(my):
+            return False
+    return True
 
 
 def words(db, sura: int, soosi: bool) -> list[tuple[int, str]]:
@@ -67,6 +106,7 @@ def main() -> int:
     s = sqlite3.connect(SOOSI)
     h = sqlite3.connect(HAFS)
     rows = []
+    skipped = 0
     for sura in range(1, 115):
         a, b = words(s, sura, True), words(h, sura, False)
         if not a or not b:
@@ -76,6 +116,10 @@ def main() -> int:
             None, [key(w) for _, w in a], [key(w) for _, w in b], autojunk=False)
         for op, i1, i2, j1, j2 in m.get_opcodes():
             if op == "equal":
+                continue
+            if only_imala(" ".join(w for _, w in a[i1:i2]),
+                          " ".join(w for _, w in b[j1:j2])):
+                skipped += 1
                 continue
             rows.append((
                 sura,
@@ -101,6 +145,7 @@ def main() -> int:
     per = {}
     for r in rows:
         per[r[0]] = per.get(r[0], 0) + 1
+    print(f"    {skipped} places with only the imala sign left out")
     print(f"OK  {len(rows)} places differ in {len(per)} surahs "
           f"(Al-Fatihah {per.get(1, 0)}, Al-Baqarah {per.get(2, 0)})")
     return 0

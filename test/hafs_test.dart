@@ -60,7 +60,7 @@ void main() {
 
   test('the differences are there, and show leaves Hafs untouched', () async {
     final counts = await hafs.differenceCounts();
-    expect(counts.values.fold(0, (a, b) => a + b), 2865);
+    expect(counts.values.fold(0, (a, b) => a + b), 2153);
     expect(counts[1], 2);
     final fatiha = await hafs.differences(1);
     // مَلِك / مَٰلِك: ayah 3 in Ad-Duri, ayah 4 in Hafs.

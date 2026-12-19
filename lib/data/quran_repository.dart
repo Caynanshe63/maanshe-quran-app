@@ -30,7 +30,7 @@ class QuranRepository {
   /// Hafs, from the KFGQPC Hafs data (assets/quran/hafs.db), opened when it
   /// is first read.
   static final QuranRepository hafs =
-      QuranRepository._('assets/quran/hafs.db', 'quran_kfgqpc_hafs_v2.db');
+      QuranRepository._('assets/quran/hafs.db', 'quran_kfgqpc_hafs_v3.db');
 
   final String _asset;
 
@@ -45,7 +45,11 @@ class QuranRepository {
 
   /// Copies left by earlier versions: As-Susi (replaced by Ad-Duri) and
   /// the first Hafs copy, whose differences were with As-Susi.
-  static const _old = ['quran_kfgqpc_soosi_v1.db', 'quran_kfgqpc_hafs_v1.db'];
+  static const _old = [
+    'quran_kfgqpc_soosi_v1.db',
+    'quran_kfgqpc_hafs_v1.db',
+    'quran_kfgqpc_hafs_v2.db',
+  ];
   static bool _cleaned = false;
 
   Future<void> _clean() async {

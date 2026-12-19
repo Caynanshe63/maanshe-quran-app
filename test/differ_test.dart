@@ -46,6 +46,6 @@ void main() {
     }
     // ignore: avoid_print
     print('differences by kind: $counts');
-    expect(counts.values.fold(0, (a, b) => a + b), 2865);
+    expect(counts.values.fold(0, (a, b) => a + b), 2153);
   });
 }

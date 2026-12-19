@@ -12,7 +12,7 @@ enum Change {
 }
 
 /// One letter with the marks written on it.
-typedef Cluster = ({String text, String base, String marks});
+typedef Cluster = ({String text, String base, String marks, bool imala});
 
 bool _isMark(int c) =>
     (c >= 0x064B && c <= 0x065F) ||
@@ -39,8 +39,10 @@ List<Cluster> clusters(String s) {
     final start = i;
     final base = runes[i++];
     final marks = <int>[];
+    var imala = false;
     while (i < runes.length && _isMark(runes[i])) {
       final m = runes[i++];
+      if (m == 0x06EA) imala = true; // Ad-Duri's sign below
       if (_ignored(m)) continue;
       marks.add(m == 0x0652 ? 0x06E1 : m); // sukun: one shape in each font
     }
@@ -49,6 +51,7 @@ List<Cluster> clusters(String s) {
       text: String.fromCharCodes(runes.sublist(start, i)),
       base: String.fromCharCode(base),
       marks: String.fromCharCodes(marks),
+      imala: imala,
     ));
   }
   return out;
@@ -70,7 +73,22 @@ Compared compare(String a, String b) {
     );
   }
   final x = clusters(a), y = clusters(b);
-  bool same(Cluster p, Cluster q) => p.base == q.base && p.marks == q.marks;
+  // Ad-Duri's sign below in place of a fatha or kasra (imala, or a vowel
+  // read lightly) is not shown as a difference, at the owner's request; those
+  // words write ي for ى, and ا for إ.
+  bool same(Cluster p, Cluster q) {
+    if (p.base == q.base && p.marks == q.marks) return true;
+    if (p.imala == q.imala) return false;
+    final (d, h) = p.imala ? (p, q) : (q, p);
+    final bases = {d.base, h.base};
+    if (d.base != h.base &&
+        !(bases.containsAll(['\u064A', '\u0649']) ||
+            bases.containsAll(['\u0627', '\u0625']))) {
+      return false;
+    }
+    return [for (final v in ['\u064E', '\u0650']) h.marks.replaceFirst(v, '')]
+        .contains(d.marks);
+  }
   // longest common subsequence of clusters
   final n = x.length, m = y.length;
   final t = List.generate(n + 1, (_) => List.filled(m + 1, 0));
