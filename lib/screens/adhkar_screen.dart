@@ -602,7 +602,8 @@ class _DhikrReaderState extends State<DhikrReader> {
   }
 }
 
-/// The times left, inside a ring that fills up.
+/// The times left on a gold button, inside a gold ring that fills up; when
+/// done a check mark and "3 / 3".
 class _CountButton extends StatelessWidget {
   const _CountButton(
       {required this.left, required this.dhikr, required this.onTap});
@@ -624,25 +625,38 @@ class _CountButton extends StatelessWidget {
             CircularProgressIndicator(
               value: 1 - left / dhikr.repeat,
               strokeWidth: 5,
+              strokeCap: StrokeCap.round,
+              color: gold,
               backgroundColor: scheme.outlineVariant,
             ),
             Padding(
               padding: const EdgeInsets.all(8),
               child: Material(
                 key: const Key('count'),
-                color: scheme.primary,
+                color: gold,
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onTap,
                   child: Center(
                     child: left == 0
-                        ? Icon(Icons.check, size: 36, color: scheme.onPrimary)
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.check_rounded,
+                                  size: 30, color: onGold),
+                              Text('${dhikr.repeat} / ${dhikr.repeat}',
+                                  style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: onGold)),
+                            ],
+                          )
                         : Text('$left',
-                            style: TextStyle(
+                            style: const TextStyle(
                                 fontSize: 30,
                                 fontWeight: FontWeight.w700,
-                                color: scheme.onPrimary)),
+                                color: onGold)),
                   ),
                 ),
               ),

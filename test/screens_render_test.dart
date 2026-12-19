@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maanshe_quran/adhkar_progress.dart';
 import 'package:maanshe_quran/app_controller.dart';
 import 'package:maanshe_quran/dhikr_bookmarks.dart';
 import 'package:maanshe_quran/l10n.dart';
@@ -84,13 +85,16 @@ void main() {
     await settle();
     await shot('home');
     // the city for the prayer times
+    await tester.scrollUntilVisible(find.text('Prayer times'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Prayer times'));
+    await tester.pump();
     await tester.tap(find.text('Prayer times'));
     await settle();
     await shot('prayer');
     await tester.enterText(find.byType(TextField), 'muqdisho');
     await settle();
     await shot('prayer_city');
-    await tester.tap(find.text('Mogadishu'));
+    await tester.tap(find.text('Mogadishu').hitTestable().first);
     await settle();
     expect(find.byKey(const Key('next prayer')), findsOneWidget);
     await shot('home_prayer');
@@ -119,6 +123,8 @@ void main() {
     }
     await tester.tap(find.text('Adhkar').last);
     await settle();
+    // earlier runs on the same day leave it counted
+    await tester.runAsync(() => AdhkarProgress.instance.restart('morning'));
     await tester.tap(find.text('Morning'));
     await settle();
     await tester.tap(find.byKey(const Key('count 75')));

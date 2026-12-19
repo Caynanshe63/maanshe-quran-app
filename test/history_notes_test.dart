@@ -171,6 +171,10 @@ void main() {
     await tester.pumpWidget(MaansheQuranApp(controller: c));
     await settle();
 
+    // the week is further down Home
+    await tester.scrollUntilVisible(find.text('Day streak'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Day streak'));
+    await tester.pump();
     await tester.tap(find.text('Day streak'));
     await settle();
     expect(find.text('December 2026'), findsOneWidget);

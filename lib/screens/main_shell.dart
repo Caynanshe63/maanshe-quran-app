@@ -42,7 +42,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Widget _page(int i) {
     final c = widget.controller;
     return _pages[i] ??= switch (i) {
-      0 => HomeScreen(controller: c),
+      0 => HomeScreen(controller: c, onTab: _open),
       1 => QuranTab(controller: c),
       2 => const AdhkarScreen(),
       3 => const HisnScreen(),

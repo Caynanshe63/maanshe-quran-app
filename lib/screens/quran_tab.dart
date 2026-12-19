@@ -99,7 +99,6 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tile(
-        color: strongColor(context),
         child: InkWell(
           onTap: onTap,
           child: Padding(
@@ -111,8 +110,8 @@ class _Card extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: accent(context).withValues(alpha: .16),
-                    shape: BoxShape.circle,
+                    color: gold.withValues(alpha: .18),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(icon, size: 22, color: accent(context)),
                 ),

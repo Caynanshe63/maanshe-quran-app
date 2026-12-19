@@ -10,10 +10,10 @@ import 'place.dart';
 import 'screens/main_shell.dart';
 import 'widgets/quran_ink.dart';
 
-// Palette. Night: warm cream text on near-black, with brass. Day: dark ink
-// on warm paper, with a deep green, like a printed mushaf.
-const brandGreen = Color(0xFF2C5A4B);
-const gold = Color(0xFFD9A85B); // a fill, with [onGold] on it
+// Palette. Night: warm cream text on near-black, with brass. Day: white
+// cards on a light page, deep green and gold.
+const brandGreen = Color(0xFF1E5A45);
+const gold = Color(0xFFD4A93E); // a fill, with [onGold] on it
 const onGold = Color(0xFF1A1408);
 
 bool _isDark(BuildContext context) =>
@@ -21,29 +21,35 @@ bool _isDark(BuildContext context) =>
 
 /// Gold to write with: brass at night, a darker brass that reads on paper.
 Color accent(BuildContext context) =>
-    _isDark(context) ? gold : const Color(0xFF94621C);
+    _isDark(context) ? gold : const Color(0xFF8E6A12);
 
 /// The bar at the top: the colour of the page itself.
 Color barColor(Brightness b) =>
-    b == Brightness.dark ? const Color(0xFF121413) : const Color(0xFFF5F0E6);
+    b == Brightness.dark ? const Color(0xFF121413) : const Color(0xFFFAFAF7);
 
 /// What is written on the bars and on [strongColor].
 Color onBar(BuildContext context) =>
-    _isDark(context) ? const Color(0xFFEEE9DF) : const Color(0xFF221E19);
+    _isDark(context) ? const Color(0xFFEEE9DF) : const Color(0xFF1C1F1D);
 Color onBarSoft(BuildContext context) =>
-    _isDark(context) ? const Color(0xFFA8A194) : const Color(0xFF6E665A);
+    _isDark(context) ? const Color(0xFFA8A194) : const Color(0xFF6B706C);
 
 /// The bar at the bottom.
 Color navColor(Brightness b) =>
-    b == Brightness.dark ? const Color(0xFF181B19) : const Color(0xFFFFFCF6);
+    b == Brightness.dark ? const Color(0xFF181B19) : const Color(0xFFFFFFFF);
 
 /// The fields that stand out: prayer times, the review of memorising.
 Color strongColor(BuildContext context) =>
-    _isDark(context) ? const Color(0xFF1F2924) : const Color(0xFFE6EEE2);
+    _isDark(context) ? const Color(0xFF1F2924) : const Color(0xFFEAF1EC);
 
 /// What lies on the page.
 Color tileColor(BuildContext context) =>
-    _isDark(context) ? const Color(0xFF1B1E1C) : const Color(0xFFFFFCF6);
+    _isDark(context) ? const Color(0xFF1B1E1C) : const Color(0xFFFFFFFF);
+
+/// The green card of the last place read, and what is written on it.
+Color deepCard(BuildContext context) =>
+    _isDark(context) ? const Color(0xFF1D4636) : brandGreen;
+const onDeep = Color(0xFFF3F1EA);
+const onDeepSoft = Color(0xFFC5D3CB);
 
 /// The page where long text is read: lighter than the other pages.
 Color? readingPage(BuildContext context) =>
@@ -105,31 +111,31 @@ ThemeData buildTheme(Brightness b) {
     brightness: b,
     primary: dark ? gold : brandGreen,
     onPrimary: dark ? onGold : Colors.white,
-    primaryContainer: dark ? const Color(0xFF242B27) : const Color(0xFFE4ECE2),
+    primaryContainer: dark ? const Color(0xFF242B27) : const Color(0xFFE3EEE7),
     onPrimaryContainer:
-        dark ? const Color(0xFFEEE9DF) : const Color(0xFF1E3D33),
-    surface: dark ? const Color(0xFF121413) : const Color(0xFFF5F0E6),
-    onSurface: dark ? const Color(0xFFEEE9DF) : const Color(0xFF221E19),
-    onSurfaceVariant: dark ? const Color(0xFFA8A194) : const Color(0xFF6E665A),
-    outline: dark ? const Color(0xFF55524B) : const Color(0xFFB3A994),
-    outlineVariant: dark ? const Color(0xFF2C302D) : const Color(0xFFE2D9C8),
+        dark ? const Color(0xFFEEE9DF) : const Color(0xFF14402F),
+    surface: dark ? const Color(0xFF121413) : const Color(0xFFF4F5F2),
+    onSurface: dark ? const Color(0xFFEEE9DF) : const Color(0xFF1C1F1D),
+    onSurfaceVariant: dark ? const Color(0xFFA8A194) : const Color(0xFF6B706C),
+    outline: dark ? const Color(0xFF55524B) : const Color(0xFFB9BEB9),
+    outlineVariant: dark ? const Color(0xFF2C302D) : const Color(0xFFE3E6E1),
     secondaryContainer:
-        dark ? const Color(0xFF28312C) : const Color(0xFFE4ECE2),
+        dark ? const Color(0xFF28312C) : const Color(0xFFE3EEE7),
     onSecondaryContainer:
-        dark ? const Color(0xFFEEE9DF) : const Color(0xFF1E3D33),
+        dark ? const Color(0xFFEEE9DF) : const Color(0xFF14402F),
     surfaceContainerLow:
-        dark ? const Color(0xFF161917) : const Color(0xFFF5F0E6),
-    surfaceContainer: dark ? const Color(0xFF161917) : const Color(0xFFF5F0E6),
+        dark ? const Color(0xFF161917) : const Color(0xFFF4F5F2),
+    surfaceContainer: dark ? const Color(0xFF161917) : const Color(0xFFF4F5F2),
     surfaceContainerHigh:
-        dark ? const Color(0xFF1B1E1C) : const Color(0xFFFFFCF6),
+        dark ? const Color(0xFF1B1E1C) : const Color(0xFFFFFFFF),
     surfaceContainerHighest:
-        dark ? const Color(0xFF2C302D) : const Color(0xFFE9E2D4),
+        dark ? const Color(0xFF2C302D) : const Color(0xFFE6E9E4),
   );
   // Plain shapes with thin lines: nothing floats, nothing is a pill.
   final line = scheme.outlineVariant;
-  final corner = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+  final corner = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   OutlineInputBorder box(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: c));
+      borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c));
   return ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
@@ -139,7 +145,7 @@ ThemeData buildTheme(Brightness b) {
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: barColor(b),
-      foregroundColor: dark ? const Color(0xFFEEE9DF) : const Color(0xFF221E19),
+      foregroundColor: dark ? const Color(0xFFEEE9DF) : const Color(0xFF1C1F1D),
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
@@ -175,7 +181,7 @@ ThemeData buildTheme(Brightness b) {
     chipTheme: ChipThemeData(shape: corner, side: BorderSide(color: line)),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF1B1E1C) : const Color(0xFFFFFCF6),
+      fillColor: dark ? const Color(0xFF1B1E1C) : const Color(0xFFFFFFFF),
       enabledBorder: box(line),
       focusedBorder: box(scheme.primary),
       border: box(line),

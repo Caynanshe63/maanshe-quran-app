@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../main.dart';
 
-/// The bar with the main sections: the open one is gold, with a line above.
+/// The bar with the main sections: the open one has its icon on a pill.
 class BottomBar extends StatelessWidget {
   const BottomBar(
       {super.key,
@@ -40,7 +40,8 @@ class BottomBar extends StatelessWidget {
 
   Widget _item(BuildContext context, int i, IconData icon, String name) {
     final on = i == selected;
-    final color = on ? accent(context) : onBarSoft(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final color = on ? (dark ? gold : brandGreen) : onBarSoft(context);
     return Semantics(
       button: true,
       selected: on,
@@ -48,21 +49,27 @@ class BottomBar extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => onSelected(i),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(0, 9, 0, 9),
-            decoration: BoxDecoration(
-              border: Border(
-                  top: BorderSide(
-                      color: on ? accent(context) : Colors.transparent, width: 3)),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Badge(
-                  isLabelVisible: dots.contains(i),
-                  smallSize: 9,
-                  backgroundColor: accent(context),
-                  child: Icon(icon, size: 23, color: color),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: on
+                        ? color.withValues(alpha: dark ? .16 : .11)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Badge(
+                    isLabelVisible: dots.contains(i),
+                    smallSize: 9,
+                    backgroundColor: accent(context),
+                    child: Icon(icon, size: 23, color: color),
+                  ),
                 ),
                 const SizedBox(height: 2),
                 FittedBox(

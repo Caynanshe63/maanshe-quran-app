@@ -225,6 +225,9 @@ void main() {
     await tester.runAsync(() => c.setMode(ReadingMode.mushaf));
     await tester.pumpWidget(MaansheQuranApp(controller: c));
     await settle();
+    await tester.scrollUntilVisible(find.byKey(const Key('streak')), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.byKey(const Key('streak')));
+    await tester.pump();
     expect(tester.widget<Text>(find.byKey(const Key('streak'))).data, '1');
 
     // on/off switches: language, then reading mode
@@ -256,6 +259,9 @@ void main() {
     await settle();
     await tester.tap(find.text('Home').last);
     await settle();
+    await tester.scrollUntilVisible(find.text('Today’s plan · 2 pages'), -300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pump();
     expect(find.text('Today’s plan · 2 pages'), findsOneWidget);
 
     // only the two pages of the wird are there
@@ -323,6 +329,9 @@ void main() {
     await settle();
     await tester.tap(find.text('Stop'));
     await settle();
+    await tester.scrollUntilVisible(find.byKey(const Key('streak')), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.byKey(const Key('streak')));
+    await tester.pump();
     expect(find.byKey(const Key('streak')), findsOneWidget);
     expect(c.wird.streak, 3);
     expect(find.text('Read'), findsNothing); // today is done
