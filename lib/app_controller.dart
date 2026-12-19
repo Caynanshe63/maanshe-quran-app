@@ -81,6 +81,24 @@ class AppController extends ChangeNotifier {
     await _db.setSettings({'mulk_night': _mulkNight});
   }
 
+  /// The day the data was last copied.
+  DateTime? backupDay;
+
+  /// Time to copy the data again: something is saved, and the last copy is
+  /// a month old or there was none.
+  bool backupDue({bool memorising = false}) {
+    if (wird.daysTotal < 3 && !memorising) return false;
+    final last = backupDay;
+    return last == null || wird.dayAgo(0).difference(last).inDays >= 30;
+  }
+
+  Future<void> markBackup() async {
+    backupDay = wird.dayAgo(0);
+    notifyListeners();
+    final d = backupDay!;
+    await _db.setSettings({'backup_day': '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}'});
+  }
+
   Future<void> setAutoSpeed(int speed) async {
     autoSpeed = speed.clamp(0, autoSpeeds - 1);
     notifyListeners();
@@ -104,6 +122,7 @@ class AppController extends ChangeNotifier {
     autoSpeed =
         (int.tryParse(s['auto_speed'] ?? '') ?? 2).clamp(0, autoSpeeds - 1);
     _mulkNight = s['mulk_night'] ?? '';
+    backupDay = DateTime.tryParse(s['backup_day'] ?? '');
     final sura = int.tryParse(s['last_sura'] ?? '') ?? 1;
     final aya = int.tryParse(s['last_aya'] ?? '') ?? 1;
     final page = int.tryParse(s['last_page'] ?? '') ?? 1;

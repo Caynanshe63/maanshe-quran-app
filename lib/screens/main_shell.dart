@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../hifz.dart';
+
 import '../app_controller.dart';
 import 'adhkar_screen.dart';
 import 'bookmarks_screen.dart';
@@ -70,6 +72,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.controller.wird.refreshDay();
+    Hifz.instance.loadOnce();
     _restore();
     _buildAhead();
     _renewNotices();
@@ -194,8 +197,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
         ),
         ),
-        bottomNavigationBar: BottomBar(
+        bottomNavigationBar: ListenableBuilder(
+          listenable: Listenable.merge(
+              [widget.controller, widget.controller.wird, Hifz.instance]),
+          builder: (context, _) => BottomBar(
           selected: _tab,
+          // a dot on Settings when a copy of the data is due
+          dots: {
+            if (widget.controller
+                .backupDue(memorising: Hifz.instance.surahs.isNotEmpty))
+              5,
+          },
           onSelected: _open,
           items: [
             (Icons.home_outlined, Icons.home, context.t('Home')),
@@ -209,6 +221,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             (Icons.bookmark_border, Icons.bookmark, context.t('Bookmarks')),
             (Icons.settings_outlined, Icons.settings, context.t('Settings')),
           ],
+        ),
         ),
       ),
     );

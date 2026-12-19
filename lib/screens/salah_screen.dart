@@ -140,7 +140,7 @@ class _SalahScreenState extends State<SalahScreen> {
               Icon(prayed ? Icons.check_circle : Icons.radio_button_unchecked,
                   size: 34,
                   color: prayed
-                      ? gold
+                      ? accent(context)
                       : scheme.onSurfaceVariant
                           .withValues(alpha: begun ? 1 : .35)),
             ],

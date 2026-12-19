@@ -56,7 +56,7 @@ class _PrayerCardState extends State<PrayerCard> {
       );
 
   Widget _content(BuildContext context) {
-    const muted = TextStyle(fontSize: 14, color: onBarSoft);
+    final muted = TextStyle(fontSize: 14, color: onBarSoft(context));
     final now = widget.now();
     final times = _place.city == null ? null : _place.times(now);
     final next = _place.city == null ? null : _place.next(now);
@@ -69,7 +69,7 @@ class _PrayerCardState extends State<PrayerCard> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (_place.city != null) ...[
-                Icon(Icons.place_outlined, size: 17, color: gold),
+                Icon(Icons.place_outlined, size: 17, color: accent(context)),
                 const SizedBox(width: 3),
                 Flexible(
                   child: Text(_place.city!,
@@ -78,7 +78,7 @@ class _PrayerCardState extends State<PrayerCard> {
                       style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: gold)),
+                          color: accent(context))),
                 ),
               ],
             ],
@@ -99,14 +99,14 @@ class _PrayerCardState extends State<PrayerCard> {
                     context.t(_place.city == null
                         ? 'Choose your city'
                         : 'No times for this place today'),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 18,
-                        color: onBar,
+                        color: onBar(context),
                         fontWeight: FontWeight.w700)),
               ],
             ),
           ),
-          Icon(Icons.chevron_right, color: gold),
+          Icon(Icons.chevron_right, color: accent(context)),
         ],
       );
     }
@@ -124,8 +124,8 @@ class _PrayerCardState extends State<PrayerCard> {
           children: [
             Text('${_name(context, prayer)} ${prayerClock(at)}',
                 key: const Key('next prayer'),
-                style: const TextStyle(
-                    fontSize: 32, color: onBar, fontWeight: FontWeight.w700)),
+                style: TextStyle(
+                    fontSize: 32, color: onBar(context), fontWeight: FontWeight.w700)),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -157,23 +157,23 @@ class _PrayerCardState extends State<PrayerCard> {
             constraints: const BoxConstraints(minHeight: 44),
             decoration: BoxDecoration(
                 border: Border(
-                    top: BorderSide(color: onBarSoft.withValues(alpha: .3)))),
+                    top: BorderSide(color: onBarSoft(context).withValues(alpha: .3)))),
             child: Row(
               children: [
-                const Icon(Icons.explore_outlined, size: 20, color: gold),
+                Icon(Icons.explore_outlined, size: 20, color: accent(context)),
                 const SizedBox(width: 8),
                 Text(context.t('Qibla'),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: onBar)),
+                        color: onBar(context))),
                 Expanded(
                   child: Text(
                       qiblaText(context, qiblaFrom(_place.lat, _place.lng)),
                       textAlign: TextAlign.end,
                       style: muted),
                 ),
-                const Icon(Icons.chevron_right, color: gold),
+                Icon(Icons.chevron_right, color: accent(context)),
               ],
             ),
           ),
@@ -203,9 +203,9 @@ class _PrayerCardState extends State<PrayerCard> {
         child: p == Prayer.sunrise || at.isAfter(now)
             ? null
             : Salah.instance.prayed(now, p)
-                ? const Icon(Icons.check_circle, size: 20, color: gold)
-                : const Icon(Icons.radio_button_unchecked,
-                    size: 20, color: onBarSoft),
+                ? Icon(Icons.check_circle, size: 20, color: accent(context))
+                : Icon(Icons.radio_button_unchecked,
+                    size: 20, color: onBarSoft(context)),
       );
 
   Widget _time(
@@ -213,8 +213,8 @@ class _PrayerCardState extends State<PrayerCard> {
     final color = next
         ? onGold
         : p == Prayer.sunrise // not a prayer
-            ? onBarSoft
-            : onBar;
+            ? onBarSoft(context)
+            : onBar(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 7),
       decoration: BoxDecoration(

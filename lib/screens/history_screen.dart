@@ -48,6 +48,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           padding: EdgeInsets.fromLTRB(
               16, 16, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
           children: [
+            Tile(child: _JuzMap(controller: c)),
+            const SizedBox(height: 12),
             Tile(child: _calendar(context)),
             const SizedBox(height: 12),
             Tile(child: _DayParts(controller: c, day: _day)),
@@ -172,6 +174,84 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The 30 juz of this reading of the whole Quran: gold when read.
+class _JuzMap extends StatelessWidget {
+  const _JuzMap({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final w = controller.wird;
+    final read = w.juzRead();
+    final done = read.where((r) => r >= 1).length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(context.t('Khatma {0}', [w.khatmas + 1]),
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700)),
+              ),
+              Text(context.t('{0} / 30 juz', [done]),
+                  key: const Key('juzDone'),
+                  style: TextStyle(
+                      fontSize: 14, color: scheme.onSurfaceVariant)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 6,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            children: [
+              for (var j = 0; j < 30; j++)
+                Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (read[j] >= 1)
+                      const DecoratedBox(
+                          decoration: BoxDecoration(
+                              color: gold, shape: BoxShape.circle))
+                    else
+                      CircularProgressIndicator(
+                        value: read[j],
+                        strokeWidth: 3,
+                        color: accent(context),
+                        backgroundColor: scheme.surfaceContainerHighest,
+                      ),
+                    Center(
+                      child: Text('${j + 1}',
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: read[j] >= 1
+                                  ? onGold
+                                  : read[j] > 0
+                                      ? scheme.onSurface
+                                      : scheme.onSurfaceVariant)),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          if (!w.isSet) ...[
+            const SizedBox(height: 10),
+            Text(context.t('Set a daily plan and the juz fill up as you read.'),
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+          ],
+        ],
       ),
     );
   }

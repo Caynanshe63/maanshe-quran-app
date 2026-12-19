@@ -131,6 +131,21 @@ class WirdController extends ChangeNotifier {
 
   bool get started => _progress >= _start;
 
+  /// How much of each of the 30 juz is behind in this reading of the whole
+  /// Quran (0..1): all that comes before today's part.
+  List<double> juzRead() {
+    if (_hizbIds.isEmpty) return List.filled(30, 0);
+    final read = isSet ? _start - 1 : 0;
+    return [
+      for (var j = 0; j < 30; j++)
+        () {
+          final from = _hizbIds[j * 2];
+          final to = j == 29 ? totalAyat : _hizbIds[j * 2 + 2] - 1;
+          return ((read - from + 1) / (to - from + 1)).clamp(0, 1).toDouble();
+        }(),
+    ];
+  }
+
   /// Where "Read" continues: the last place reached in the part.
   Future<Ayah> resumeAt() =>
       _quran.ayahById(started ? _progress : _start);

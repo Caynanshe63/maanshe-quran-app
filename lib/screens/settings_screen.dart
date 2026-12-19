@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../data/arabic.dart';
+import '../hifz.dart';
+import '../main.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/tile.dart';
@@ -14,6 +16,58 @@ import 'qibla_screen.dart';
 import 'reader_common.dart';
 import 'wird_goal_sheet.dart';
 import '../l10n.dart';
+
+/// Once a month: the data lives only in this phone, a copy keeps it safe.
+class _BackupTip extends StatelessWidget {
+  const _BackupTip({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tile(
+      key: const Key('backupTip'),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      color: strongColor(context),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.save_outlined, color: accent(context)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(context.t('Keep a copy of your data'),
+                      style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: onBar(context))),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+                context.t(
+                    'Your plan, days, memorising and bookmarks are only in this phone. Copy them and paste the text in Notes, once a month.'),
+                style: TextStyle(
+                    fontSize: 14, height: 1.4, color: onBarSoft(context))),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  backgroundColor: scheme.primary,
+                  foregroundColor: scheme.onPrimary),
+              onPressed: () => showMoveData(context, controller),
+              icon: const Icon(Icons.copy),
+              label: Text(context.t('Copy my data')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
@@ -38,12 +92,16 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Settings'))),
       body: ListenableBuilder(
-        listenable: Listenable.merge([c, c.wird]),
+        listenable: Listenable.merge([c, c.wird, Hifz.instance]),
         builder: (context, _) {
           final w = c.wird;
           return ListView(
             padding: const EdgeInsets.only(top: 16, bottom: 24),
             children: [
+              if (c.backupDue(memorising: Hifz.instance.surahs.isNotEmpty)) ...[
+                _BackupTip(controller: c),
+                const SizedBox(height: 16),
+              ],
               group([
                 // On: Somali. Off: English.
                 SwitchListTile(

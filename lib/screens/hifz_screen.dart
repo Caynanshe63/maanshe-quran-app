@@ -126,14 +126,14 @@ class _HifzScreenState extends State<HifzScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(context.t('Nothing to review today'),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 19,
-                                color: onBar,
+                                color: onBar(context),
                                 fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text(context.t('You can memorise something new'),
-                            style: const TextStyle(
-                                fontSize: 14, color: onBarSoft)),
+                            style: TextStyle(
+                                fontSize: 14, color: onBarSoft(context))),
                       ],
                     ),
                   ),
@@ -143,19 +143,19 @@ class _HifzScreenState extends State<HifzScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(context.t('Today’s review'),
-                      style: const TextStyle(fontSize: 15, color: onBarSoft)),
+                      style: TextStyle(fontSize: 15, color: onBarSoft(context))),
                   const SizedBox(height: 2),
                   Text(_count(context, due.length),
                       key: const Key('due'),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 36,
                           height: 1.2,
-                          color: onBar,
+                          color: onBar(context),
                           fontWeight: FontWeight.w700)),
                   Text(names.join(' · '),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, color: gold)),
+                      style: TextStyle(fontSize: 15, color: accent(context))),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
@@ -255,11 +255,11 @@ class _Welcome extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: gold, width: 2)),
+                    border: Border.all(color: accent(context), width: 2)),
                 child: Text('$n',
                     style: TextStyle(
                         fontSize: 17,
-                        color: gold,
+                        color: accent(context),
                         fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 14),
@@ -268,14 +268,14 @@ class _Welcome extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 17,
-                            color: onBar,
+                            color: onBar(context),
                             fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(text,
-                        style: const TextStyle(
-                            fontSize: 14, height: 1.4, color: onBarSoft)),
+                        style: TextStyle(
+                            fontSize: 14, height: 1.4, color: onBarSoft(context))),
                   ],
                 ),
               ),

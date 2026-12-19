@@ -125,6 +125,9 @@ class _Header extends StatelessWidget {
     final c = controller;
     return Material(
       color: barColor(Theme.of(context).brightness),
+      shape: Border(
+          bottom:
+              BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -135,29 +138,34 @@ class _Header extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Maanshe Quran',
+                    Text('Maanshe Quran',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontSize: 22,
-                            color: onBar,
+                            color: onBar(context),
                             fontWeight: FontWeight.w700)),
                     Text(context.lang.date(c.wird.dayAgo(0)),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, color: onBarSoft)),
+                        style: TextStyle(fontSize: 14, color: onBarSoft(context))),
+                    Text(context.lang.hijriDate(hijri(c.wird.dayAgo(0))),
+                        key: const Key('hijri'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: accent(context))),
                   ],
                 ),
               ),
               IconButton(
-                color: onBar,
+                color: onBar(context),
                 tooltip: context.t('Language'),
                 icon: const Icon(Icons.language),
                 onPressed: () => c.setLang(
                     context.lang == AppLang.so ? AppLang.en : AppLang.so),
               ),
               IconButton(
-                color: onBar,
+                color: onBar(context),
                 tooltip: context.t('Dark mode'),
                 icon: ValueListenableBuilder<bool>(
                   valueListenable: c.dark,
@@ -167,7 +175,7 @@ class _Header extends StatelessWidget {
                 onPressed: c.toggleDark,
               ),
               IconButton(
-                color: onBar,
+                color: onBar(context),
                 tooltip: context.t('Search the Quran'),
                 icon: const Icon(Icons.search),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
@@ -680,7 +688,7 @@ class _Week extends StatelessWidget {
                               i == 0 ? Border.all(color: gold, width: 3) : null,
                         ),
                         child: w.doneDaysAgo(i)
-                            ? Icon(Icons.check_rounded, size: 23, color: onBar)
+                            ? Icon(Icons.check_rounded, size: 23, color: onBar(context))
                             : Text('${w.dayAgo(i).day}',
                                 style: TextStyle(
                                     fontSize: 16,

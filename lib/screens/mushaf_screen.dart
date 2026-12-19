@@ -309,7 +309,7 @@ class _MushafScreenState extends State<MushafScreen> {
             visualDensity: VisualDensity.compact,
             tooltip: context.t('Notes'),
             icon: Icon(_hasNotes ? Icons.edit_note : Icons.edit_outlined,
-                color: _hasNotes ? gold : null),
+                color: _hasNotes ? accent(context) : null),
             onPressed: () async {
               await showPageNotes(context, c, _page);
               _checkNotes(_page);

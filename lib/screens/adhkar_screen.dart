@@ -402,7 +402,7 @@ class _DailyList extends StatelessWidget {
                   child: SizedBox.square(
                     dimension: 52,
                     child: Icon(done ? Icons.check_rounded : Icons.add,
-                        size: 28, color: done ? onBar : scheme.onPrimary),
+                        size: 28, color: done ? onBar(context) : scheme.onPrimary),
                   ),
                 ),
               ),

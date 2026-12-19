@@ -36,6 +36,7 @@ class _MoveDataState extends State<_MoveData> {
 
   Future<void> _copy() async {
     final data = await Backup.write();
+    widget.controller.markBackup();
     try {
       await Clipboard.setData(ClipboardData(text: data));
       if (mounted) setState(() => _copied = true);

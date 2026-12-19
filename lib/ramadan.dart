@@ -37,3 +37,21 @@ abstract final class Ramadan {
   /// Shown from 60 days before it, and during it.
   static bool near(DateTime day) => daysUntil(day) <= 60;
 }
+
+/// A day of the Islamic calendar, counted (not sighted): it may be a day off.
+typedef HijriDate = ({int year, int month, int day});
+
+HijriDate hijri(DateTime d) {
+  final days = DateTime.utc(d.year, d.month, d.day)
+      .difference(DateTime.utc(622, 7, 19)) // 1 Muharram of year 1
+      .inDays;
+  final year = (30 * days + 10646) ~/ 10631;
+  var left = days - (354 * (year - 1) + (3 + 11 * year) ~/ 30);
+  // Months of 30 and 29 days in turn; the last one has the rest.
+  for (var m = 1; m < 12; m++) {
+    final length = m.isOdd ? 30 : 29;
+    if (left < length) return (year: year, month: m, day: left + 1);
+    left -= length;
+  }
+  return (year: year, month: 12, day: left + 1);
+}

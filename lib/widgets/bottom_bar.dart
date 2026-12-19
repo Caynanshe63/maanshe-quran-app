@@ -8,15 +8,21 @@ class BottomBar extends StatelessWidget {
       {super.key,
       required this.items,
       required this.selected,
-      required this.onSelected});
+      required this.onSelected,
+      this.dots = const {}});
   final List<(IconData, IconData, String)> items; // icon, when open, name
   final int selected;
   final ValueChanged<int> onSelected;
+
+  /// Sections with something waiting: a small dot on the icon.
+  final Set<int> dots;
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: navColor(Theme.of(context).brightness),
+      shape: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -24,7 +30,7 @@ class BottomBar extends StatelessWidget {
           child: Row(
             children: [
               for (final (i, (icon, open, name)) in items.indexed)
-                Expanded(child: _item(i, i == selected ? open : icon, name)),
+                Expanded(child: _item(context, i, i == selected ? open : icon, name)),
             ],
           ),
         ),
@@ -32,9 +38,9 @@ class BottomBar extends StatelessWidget {
     );
   }
 
-  Widget _item(int i, IconData icon, String name) {
+  Widget _item(BuildContext context, int i, IconData icon, String name) {
     final on = i == selected;
-    final color = on ? gold : onBarSoft;
+    final color = on ? accent(context) : onBarSoft(context);
     return Semantics(
       button: true,
       selected: on,
@@ -47,12 +53,17 @@ class BottomBar extends StatelessWidget {
             decoration: BoxDecoration(
               border: Border(
                   top: BorderSide(
-                      color: on ? gold : Colors.transparent, width: 3)),
+                      color: on ? accent(context) : Colors.transparent, width: 3)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 23, color: color),
+                Badge(
+                  isLabelVisible: dots.contains(i),
+                  smallSize: 9,
+                  backgroundColor: accent(context),
+                  child: Icon(icon, size: 23, color: color),
+                ),
                 const SizedBox(height: 2),
                 FittedBox(
                   fit: BoxFit.scaleDown,

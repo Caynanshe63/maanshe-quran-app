@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'ramadan.dart';
 import 'wird.dart';
 
 /// Interface languages. The Quran and the adhkar themselves are never
@@ -51,6 +52,10 @@ enum AppLang {
   String date(DateTime d) =>
       '${_days[this]![d.weekday - 1]}, ${d.day} ${_months[this]![d.month - 1]}';
 
+  /// "9 Rajab 1448".
+  String hijriDate(HijriDate h) =>
+      '${h.day} ${_hijriMonths[this]![h.month - 1]} ${h.year}';
+
   /// "Diseembar 2026".
   String month(DateTime d) => '${_months[this]![d.month - 1]} ${d.year}';
 
@@ -59,6 +64,19 @@ enum AppLang {
       ? const ['M', 'T', 'W', 'T', 'F', 'S', 'S']
       : const ['I', 'T', 'A', 'Kh', 'J', 'S', 'Ax'];
 }
+
+const _hijriMonths = {
+  AppLang.en: [
+    'Muharram', 'Safar', 'Rabi‘ al-Awwal', 'Rabi‘ al-Akhir', 'Jumada al-Ula',
+    'Jumada al-Akhirah', 'Rajab', 'Sha‘ban', 'Ramadan', 'Shawwal',
+    'Dhu al-Qa‘dah', 'Dhu al-Hijjah',
+  ],
+  AppLang.so: [
+    'Muxarram', 'Safar', 'Rabiicul Awwal', 'Rabiicul Aakhir', 'Jamaadal Uulaa',
+    'Jamaadal Aakhir', 'Rajab', 'Shacbaan', 'Ramadaan', 'Shawwaal',
+    'Dul Qacda', 'Dul Xijja',
+  ],
+};
 
 const _days = {
   AppLang.so: ['Isniin', 'Talaado', 'Arbaco', 'Khamiis', 'Jimce', 'Sabti', 'Axad'],
@@ -443,4 +461,11 @@ const somali = {
   'Scroll by itself': 'Iskiis ha u socdo',
   'Turn pages by itself': 'Boggu iskiis ha u rogmado',
   '{0} a page': '{0} bog kasta',
+  'Keep a copy of your data': 'Kaydi koobi xogtaada ah',
+  'Your plan, days, memorising and bookmarks are only in this phone. Copy them and paste the text in Notes, once a month.':
+      'Qorshahaaga, maalmahaaga, xifdintaada iyo calaamadahaagu waxay ku jiraan taleefankan oo keliya. Bishiiba hal mar koobi garee, qoraalkana ku dheji Notes.',
+  'Khatma {0}': 'Khatmada {0}aad',
+  '{0} / 30 juz': '{0} / 30 juz',
+  'Set a daily plan and the juz fill up as you read.':
+      'Samee qorshe maalinle ah, juz-yaduna way buuxsamayaan markaad akhrido.',
 };

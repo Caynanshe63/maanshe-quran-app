@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/ramadan.dart';
+import 'package:maanshe_quran/wird.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Ramadan in the plan, Al-Mulk at night, and the speed of reading by itself.
@@ -30,6 +32,15 @@ void main() {
     expect(Ramadan.dayOf(DateTime(2027, 3, 10)), 0);
   });
 
+  test('the Hijri date', () {
+    expect(hijri(DateTime(2026, 12, 19)), (year: 1448, month: 7, day: 9));
+    expect(hijri(DateTime(2027, 2, 8)), (year: 1448, month: 9, day: 1));
+    expect(hijri(DateTime(2027, 3, 9)), (year: 1448, month: 9, day: 30));
+    expect(hijri(DateTime(2027, 3, 10)), (year: 1448, month: 10, day: 1));
+    expect(AppLang.so.hijriDate(hijri(DateTime(2026, 12, 19))),
+        '9 Rajab 1448');
+  });
+
   test('Al-Mulk once a night, and the speed is kept', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
@@ -55,5 +66,18 @@ void main() {
     final again = AppController(now: () => DateTime(2026, 12, 19, 23));
     await again.load();
     expect((again.autoSpeed, again.mulkReadTonight), (4, true));
+
+    // a copy of the data, once something is saved, every month
+    expect(again.backupDue(), isFalse);
+    expect(again.backupDue(memorising: true), isTrue);
+    await again.markBackup();
+    expect(again.backupDue(memorising: true), isFalse);
+
+    // the juz behind in this reading of the Quran
+    expect(again.wird.juzRead().every((r) => r == 0), isTrue);
+    await again.wird.setGoal(WirdUnit.juz, 2);
+    await again.wird.complete();
+    final read = again.wird.juzRead();
+    expect(read.take(3).toList(), [1.0, 1.0, 0.0]);
   });
 }
