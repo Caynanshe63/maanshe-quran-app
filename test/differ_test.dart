@@ -1,0 +1,51 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maanshe_quran/data/quran_repository.dart';
+import 'package:maanshe_quran/differ.dart';
+import 'package:maanshe_quran/riwaya.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Colouring what differs between Ad-Duri and Hafs.
+void main() {
+  setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  test('only the vowel: malik / maalik', () {
+    final r = compare('مَٰلِكِ', 'مَلِكِ');
+    expect(r.change, Change.vowels);
+    expect(r.a.where((p) => p.$2).map((p) => p.$1).join(), 'مَٰ');
+    expect(r.b.where((p) => p.$2).map((p) => p.$1).join(), 'مَ');
+    expect(r.a.map((p) => p.$1).join(), 'مَٰلِكِ'); // nothing lost
+  });
+
+  test('another letter, and a word only one has', () {
+    expect(compare('قَالَ', 'قُلۡ').change, Change.letters);
+    expect(compare('وَمَالِيَ', 'وَمَا لِيَ').change, Change.apart);
+    final w = compare('بِسۡمِ', '');
+    expect(w.change, Change.word);
+    expect(w.b, isEmpty);
+  });
+
+  test('every place of the data is compared without losing a letter',
+      () async {
+    final counts = <Change, int>{};
+    for (var sura = 1; sura <= 114; sura++) {
+      for (final d in await QuranRepository.hafs.differences(sura)) {
+        final h = Riwaya.hafs.show(d.hafs), a = Riwaya.doori.show(d.doori);
+        final r = compare(h, a);
+        expect(r.a.map((p) => p.$1).join(), h);
+        expect(r.b.map((p) => p.$1).join(), a);
+        if (r.change != Change.word) { // apart: coloured whole
+          expect(r.a.any((p) => p.$2) || r.b.any((p) => p.$2), isTrue,
+              reason: '$sura: $h / $a');
+        }
+        counts[r.change] = (counts[r.change] ?? 0) + 1;
+      }
+    }
+    // ignore: avoid_print
+    print('differences by kind: $counts');
+    expect(counts.values.fold(0, (a, b) => a + b), 2865);
+  });
+}

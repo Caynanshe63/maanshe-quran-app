@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../data/quran_repository.dart';
+import '../differ.dart';
 import '../main.dart';
 import '../models/surah.dart';
 import '../riwaya.dart';
@@ -170,76 +171,155 @@ class _DifferencesScreenState extends State<DifferencesScreen> {
   }
 }
 
-class _SurahDifferences extends StatelessWidget {
+class _SurahDifferences extends StatefulWidget {
   const _SurahDifferences({required this.controller, required this.surah});
   final AppController controller;
   final Surah surah;
 
   @override
+  State<_SurahDifferences> createState() => _SurahDifferencesState();
+}
+
+/// The places of one surah as cards: Hafs on the left, Ad-Duri on the
+/// right, what changes in colour, and whether only a vowel changed.
+class _SurahDifferencesState extends State<_SurahDifferences> {
+  late final Future<List<(Difference, Compared)>> _all = QuranRepository.hafs
+      .differences(widget.surah.number)
+      .then((all) => [
+            for (final d in all)
+              (d, compare(Riwaya.hafs.show(d.hafs), Riwaya.doori.show(d.doori)))
+          ]);
+  Change? _only; // null: all
+
+  @override
   Widget build(BuildContext context) {
-    final c = controller;
+    final c = widget.controller, surah = widget.surah;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text('${surah.nameEn} · ${surah.nameAr}')),
-      body: FutureBuilder<List<Difference>>(
-        future: QuranRepository.hafs.differences(surah.number),
+      body: FutureBuilder<List<(Difference, Compared)>>(
+        future: _all,
         builder: (context, snap) {
           final all = snap.data;
           if (all == null) {
             return const Center(child: CircularProgressIndicator());
           }
+          int count(Change k) => all.where((e) => e.$2.change == k).length;
+          final shown =
+              all.where((e) => _only == null || e.$2.change == _only).toList();
+          Widget chip(Change? k, String name, int n) => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  key: Key('only ${k?.name ?? 'all'}'),
+                  label: Text('$name  $n'),
+                  selected: _only == k,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _only = k),
+                ),
+              );
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-            itemCount: all.length + 1,
+            itemCount: shown.length + 1,
             itemBuilder: (context, i) {
               if (i == 0) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                          child: Text(context.t(Riwaya.hafs.name),
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onSurfaceVariant))),
-                      Expanded(
-                          child: Text(context.t(Riwaya.doori.name),
-                              textAlign: TextAlign.end,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: accent(context)))),
-                    ],
-                  ),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+                      child: Row(children: [
+                        chip(null, context.t('All'), all.length),
+                        chip(Change.vowels, context.t('Vowels'),
+                            count(Change.vowels)),
+                        chip(Change.letters, context.t('Letters'),
+                            count(Change.letters)),
+                        if (count(Change.apart) > 0)
+                          chip(Change.apart, context.t('Written apart'),
+                              count(Change.apart)),
+                        if (count(Change.word) > 0)
+                          chip(Change.word, context.t('Words'),
+                              count(Change.word)),
+                      ]),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                              child: Text(context.t(Riwaya.hafs.name),
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSurfaceVariant))),
+                          Expanded(
+                              child: Text(context.t(Riwaya.doori.name),
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: accent(context)))),
+                        ],
+                      ),
+                    ),
+                  ],
                 );
               }
-              final d = all[i - 1];
+              final (d, cmp) = shown[i - 1];
+              final label = switch (cmp.change) {
+                Change.vowels => context.t('Vowel'),
+                Change.letters => context.t('Letter'),
+                Change.word => context.t('Word'),
+                Change.apart => context.t('Written apart'),
+              };
               return Tile(
-                margin: const EdgeInsets.only(bottom: 8),
+                margin: const EdgeInsets.only(bottom: 10),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
+                  child: Column(
                     children: [
-                      Expanded(
-                          child: _Side(
-                              controller: c,
-                              riwaya: Riwaya.hafs,
-                              sura: surah.number,
-                              aya: d.hafsAya,
-                              text: d.hafs)),
                       Container(
-                          width: 1,
-                          height: 64,
-                          color: scheme.outlineVariant),
-                      Expanded(
-                          child: _Side(
-                              controller: c,
-                              riwaya: Riwaya.doori,
-                              sura: surah.number,
-                              aya: d.dooriAya,
-                              text: d.doori)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: (cmp.change == Change.vowels
+                                  ? gold
+                                  : scheme.primary)
+                              .withValues(alpha: .15),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(label,
+                            style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: cmp.change == Change.vowels
+                                    ? accent(context)
+                                    : scheme.primary)),
+                      ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                              child: _Side(
+                                  controller: c,
+                                  riwaya: Riwaya.hafs,
+                                  sura: surah.number,
+                                  aya: d.hafsAya,
+                                  parts: cmp.a)),
+                          Container(
+                              width: 1,
+                              height: 64,
+                              margin: const EdgeInsets.only(top: 8),
+                              color: scheme.outlineVariant),
+                          Expanded(
+                              child: _Side(
+                                  controller: c,
+                                  riwaya: Riwaya.doori,
+                                  sura: surah.number,
+                                  aya: d.dooriAya,
+                                  parts: cmp.b)),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -252,28 +332,31 @@ class _SurahDifferences extends StatelessWidget {
   }
 }
 
-/// One riwaya's words; a tap reads them there.
+/// One riwaya's words, what differs in colour; a tap reads them there.
 class _Side extends StatelessWidget {
   const _Side(
       {required this.controller,
       required this.riwaya,
       required this.sura,
       required this.aya,
-      required this.text});
+      required this.parts});
   final AppController controller;
   final Riwaya riwaya;
   final int sura, aya;
-  final String text;
+  final List<(String, bool)> parts; // already as shown
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final main = riwaya == Riwaya.doori;
+    final mark = Theme.of(context).brightness == Brightness.dark
+        ? gold
+        : const Color(0xFFB5651D);
     return InkWell(
       onTap: () =>
           openReader(context, controller, sura: sura, aya: aya, riwaya: riwaya),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
         child: Column(
           children: [
             Text('$sura:$aya',
@@ -283,16 +366,27 @@ class _Side extends StatelessWidget {
             const SizedBox(height: 2),
             RiwayaScope(
               riwaya: riwaya,
-              child: Builder(
-                builder: (context) => Text(
-                  // A word only one of them has.
-                  text.isEmpty ? '—' : riwaya.show(text),
+              child: Builder(builder: (context) {
+                final style = quranStyle(context,
+                    size: 28, color: scheme.onSurface, height: 1.7);
+                return Text.rich(
+                  // A word only one of them has: a dash on the other side.
+                  parts.isEmpty
+                      ? TextSpan(text: '—', style: style)
+                      : TextSpan(style: style, children: [
+                          for (final (t, differs) in parts)
+                            TextSpan(
+                                text: t,
+                                // Only the colour changes: another weight
+                                // would break the joined letters apart.
+                                style: differs
+                                    ? TextStyle(color: mark)
+                                    : null),
+                        ]),
                   textAlign: TextAlign.center,
                   textDirection: TextDirection.rtl,
-                  style: quranStyle(context,
-                      size: 26, color: scheme.onSurface, height: 1.7),
-                ),
-              ),
+                );
+              }),
             ),
           ],
         ),

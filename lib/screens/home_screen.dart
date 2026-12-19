@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../adhkar_progress.dart';
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/daily_dua.dart';
@@ -13,9 +12,7 @@ import '../widgets/finish_wird.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
-import 'adhkar_screen.dart';
 import 'hifz_screen.dart';
-import 'qibla_screen.dart';
 import 'history_screen.dart';
 import 'reader_common.dart';
 import 'salah_screen.dart';
@@ -24,14 +21,12 @@ import 'wird_goal_sheet.dart';
 
 const _side = 16.0; // margin of the page, and inside a card
 
-/// Home: a greeting, the last place read, the plan, four ways in, the prayer
-/// times, what is done today, the week and a dua.
+/// Home, kept short: a greeting, the last place read, the plan with the days
+/// in a row, prayers and memorising, the prayer times and a dua. What has a
+/// tab of its own (Quran, Adhkar) is not repeated here.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.controller, this.onTab});
+  const HomeScreen({super.key, required this.controller});
   final AppController controller;
-
-  /// Opens a main section (1 Quran, 2 Adhkar).
-  final ValueChanged<int>? onTab;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -65,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           _Greeting(controller: c),
                           _LastRead(controller: c),
                           _Plan(controller: c),
-                          _Ways(controller: c, onTab: widget.onTab),
+                          _Ways(controller: c),
                           _Card(
                               color: strongColor(context),
                               child: const PrayerCard()),
@@ -83,11 +78,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                 },
                               ),
                             ),
-                          _Card(
-                              child: InkWell(
-                                  onTap: () => openHistory(context, c),
-                                  child: _Week(controller: c))),
-                          _Card(child: _Today(controller: c)),
                           if (c.wird.dayAgo(0).weekday == DateTime.friday)
                             _Card(
                               child: _Line(
@@ -260,12 +250,21 @@ class _Plan extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Column(
           children: [
-            const Icon(Icons.local_fire_department_rounded,
-                color: Color(0xFFE8833A), size: 26),
-            const SizedBox(height: 2),
-            Text(context.lang.days(w.streak),
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.local_fire_department_rounded,
+                    color: Color(0xFFE8833A), size: 24),
+                Text('${w.streak}',
+                    key: const Key('streak'),
+                    style: const TextStyle(
+                        fontSize: 19, fontWeight: FontWeight.w700)),
+              ],
+            ),
+            Text(context.t('Day streak'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 11, color: scheme.onSurfaceVariant)),
           ],
         ),
       ),
@@ -386,11 +385,10 @@ class _Greeting extends StatelessWidget {
   }
 }
 
-/// Quran, Adhkar, Memorising and Qibla: four cards, two a row.
+/// Two cards: today's prayers (the check list) and memorising.
 class _Ways extends StatefulWidget {
-  const _Ways({required this.controller, this.onTab});
+  const _Ways({required this.controller});
   final AppController controller;
-  final ValueChanged<int>? onTab;
 
   @override
   State<_Ways> createState() => _WaysState();
@@ -401,12 +399,13 @@ class _WaysState extends State<_Ways> {
   void initState() {
     super.initState();
     Hifz.instance.loadOnce();
+    Salah.instance.loadOnce();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    Widget way(IconData icon, String name, String? note, VoidCallback onTap,
+    Widget way(IconData icon, String name, String note, VoidCallback onTap,
             {Key? key}) =>
         Expanded(
           child: Tile(
@@ -432,7 +431,7 @@ class _WaysState extends State<_Ways> {
                       style: const TextStyle(
                           fontSize: 15, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
-                  Text(note ?? '',
+                  Text(note,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -447,43 +446,29 @@ class _WaysState extends State<_Ways> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(_side, 0, _side, 12),
       child: ListenableBuilder(
-        listenable: Hifz.instance,
+        listenable: Listenable.merge([Hifz.instance, Salah.instance]),
         builder: (context, _) {
-          final due = Hifz.instance.dueOn(c.wird.dayAgo(0)).length;
-          return Column(
+          final today = c.wird.dayAgo(0);
+          final due = Hifz.instance.dueOn(today).length;
+          final prayed = Salah.instance.prayedOn(today);
+          return Row(
             children: [
-              Row(
-                children: [
-                  way(Icons.menu_book_rounded, context.t('Quran'),
-                      context.t('Ad-Duri · Hafs'), () => widget.onTab?.call(1),
-                      key: const Key('wayQuran')),
-                  const SizedBox(width: 12),
-                  way(Icons.nights_stay_outlined, context.t('Adhkar'),
-                      context.t('Morning and evening'),
-                      () => widget.onTab?.call(2)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  way(
-                      Icons.event_note_outlined,
-                      context.t('Memorising'),
-                      due > 0
-                          ? context.t('Review today: {0}', [
-                              context.t(due == 1 ? '{0} ayah' : '{0} ayat',
-                                  [due])
-                            ])
-                          : Hifz.instance.surahs.isEmpty
-                              ? context.t('Start memorising')
-                              : context.t('Nothing to review today'),
-                      () => openHifz(context, c)),
-                  const SizedBox(width: 12),
-                  way(Icons.explore_outlined, context.t('Qibla'),
-                      context.t('Direction of the Kaaba'),
-                      () => openQibla(context)),
-                ],
-              ),
+              way(Icons.check_circle_outline, context.t('Prayers'),
+                  context.t('{0} of 5 today', [prayed]),
+                  () => openSalah(context),
+                  key: const Key('wayPrayers')),
+              const SizedBox(width: 12),
+              way(
+                  Icons.event_note_outlined,
+                  context.t('Memorising'),
+                  due > 0
+                      ? context.t('Review today: {0}', [
+                          context.t(due == 1 ? '{0} ayah' : '{0} ayat', [due])
+                        ])
+                      : Hifz.instance.surahs.isEmpty
+                          ? context.t('Start memorising')
+                          : context.t('Nothing to review today'),
+                  () => openHifz(context, c)),
             ],
           );
         },
@@ -577,145 +562,6 @@ class _LastRead extends StatelessWidget {
   }
 }
 
-/// What is done today: the plan, the prayers and the adhkar.
-class _Today extends StatefulWidget {
-  const _Today({required this.controller});
-  final AppController controller;
-
-  @override
-  State<_Today> createState() => _TodayState();
-}
-
-class _TodayState extends State<_Today> {
-  final _groups = loadAdhkar();
-
-  @override
-  void initState() {
-    super.initState();
-    AdhkarProgress.instance.load();
-    Salah.instance.loadOnce();
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<List<AdhkarGroup>>(
-        future: _groups,
-        builder: (context, snap) => ListenableBuilder(
-          listenable:
-              Listenable.merge([AdhkarProgress.instance, Salah.instance]),
-          builder: (context, _) => _content(context, snap.data),
-        ),
-      );
-
-  void _openQuran() {
-    final c = widget.controller;
-    if (!c.wird.isSet) {
-      showWirdGoal(context, c);
-    } else if (c.wird.isOpen) {
-      _readPlan(context, c);
-    } else {
-      openReader(context, c, sura: c.position.sura, aya: c.position.aya);
-    }
-  }
-
-  Widget _content(BuildContext context, List<AdhkarGroup>? groups) {
-    final w = widget.controller.wird;
-    AdhkarGroup? group(String id) =>
-        groups?.where((g) => g.id == id).firstOrNull;
-    double said(AdhkarGroup? g) => g == null ? 0 : g.finished / g.items.length;
-    void Function()? open(AdhkarGroup? g) =>
-        g == null ? null : () => openAdhkar(context, g);
-
-    final prayed = Salah.instance.prayedOn(w.dayAgo(0));
-    final morning = group('morning'), evening = group('evening');
-    final parts = [
-      (
-        context.t('Quran'),
-        w.doneToday ? 1.0 : (w.isSet ? w.progress : 0.0),
-        null,
-        _openQuran
-      ),
-      (
-        context.t('Prayers'),
-        prayed / 5,
-        '$prayed / 5',
-        () => openSalah(context)
-      ),
-      (context.t('Morning adhkar'), said(morning), null, open(morning)),
-      (context.t('Evening adhkar'), said(evening), null, open(evening)),
-    ];
-    const bold = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
-    return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 8),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(_side, 0, _side, 4),
-            child: Row(
-              children: [
-                Expanded(
-                    child: Text(context.t('Today’s progress'), style: bold)),
-                Text(
-                    '${parts.where((p) => p.$2 >= 1).length}'
-                    ' / ${parts.length}',
-                    key: const Key('today'),
-                    style: bold),
-              ],
-            ),
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (name, part, text, open) in parts)
-                Expanded(
-                    child: InkWell(
-                        onTap: open, child: _part(context, name, part, text))),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _part(
-      BuildContext context, String name, double part, String? text) {
-    final scheme = Theme.of(context).colorScheme;
-    final full = part >= 1;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
-      child: Column(
-        children: [
-          SizedBox.square(
-            dimension: 62,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CircularProgressIndicator(
-                  value: part,
-                  strokeWidth: 6,
-                  color: full ? gold : scheme.primary,
-                  backgroundColor: scheme.surfaceContainerHighest,
-                ),
-                Center(
-                  child: full
-                      ? Icon(Icons.check_rounded,
-                          size: 34, color: scheme.onSurface)
-                      : Text(text ?? '${(part * 100).floor()}%',
-                          style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 9),
-          Text(name,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, height: 1.2)),
-        ],
-      ),
-    );
-  }
-}
-
 /// The days until Ramadan, or the day of it; opens the plan, where a khatma
 /// for Ramadan is chosen.
 class _RamadanLine extends StatelessWidget {
@@ -782,95 +628,6 @@ class _Line extends StatelessWidget {
               Icon(Icons.chevron_right, color: scheme.primary),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Days in a row, and this week from Saturday to Friday as in a calendar: a
-/// day that was read has a check mark, today has a gold ring.
-class _Week extends StatelessWidget {
-  const _Week({required this.controller});
-  final AppController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = controller.wird;
-    final scheme = Theme.of(context).colorScheme;
-    final saturday = (w.dayAgo(0).weekday + 1) % 7; // days since then
-    final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_side, 12, _side, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text('${w.streak}',
-                  key: const Key('streak'),
-                  style: const TextStyle(
-                      fontSize: 30, height: 1.1, fontWeight: FontWeight.w700)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(context.t('Day streak'),
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w500)),
-              ),
-              if (w.bestStreak > 0)
-                Text(context.t('Best {0}', [w.bestStreak]), style: muted),
-              const SizedBox(width: 4),
-              Baseline(
-                  baseline: 18,
-                  baselineType: TextBaseline.alphabetic,
-                  child: Icon(Icons.chevron_right, color: scheme.primary)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              for (var i = saturday; i > saturday - 7; i--)
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(context.lang.weekdays[w.dayAgo(i).weekday - 1],
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontWeight:
-                                  i == 0 ? FontWeight.w700 : FontWeight.w400,
-                              color: i == 0
-                                  ? scheme.onSurface
-                                  : scheme.onSurfaceVariant)),
-                      const SizedBox(height: 5),
-                      Container(
-                        width: 38,
-                        height: 38,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: w.doneDaysAgo(i) ? strongColor(context) : null,
-                          border:
-                              i == 0 ? Border.all(color: gold, width: 3) : null,
-                        ),
-                        child: w.doneDaysAgo(i)
-                            ? Icon(Icons.check_rounded, size: 23, color: onBar(context))
-                            : Text('${w.dayAgo(i).day}',
-                                style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: i == 0
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                    color: i < 0
-                                        ? scheme.onSurfaceVariant
-                                        : scheme.onSurface)),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ],
       ),
     );
   }
