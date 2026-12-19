@@ -7,7 +7,7 @@ import 'models/surah.dart';
 
 enum WirdUnit {
   ayah(50),
-  page(40),
+  page(70),
   hizb(10),
   juz(10);
 
@@ -69,6 +69,9 @@ class WirdController extends ChangeNotifier {
     final t = _now();
     return DateTime(t.year, t.month, t.day - n);
   }
+
+  /// The time now (set in tests).
+  DateTime get now => _now();
 
   bool doneDaysAgo(int n) => _days.contains(_key(_daysAgo(n)));
   DateTime dayAgo(int n) => _daysAgo(n);

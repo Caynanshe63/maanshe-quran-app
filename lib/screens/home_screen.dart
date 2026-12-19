@@ -7,6 +7,7 @@ import '../data/daily_dua.dart';
 import '../hifz.dart';
 import '../l10n.dart';
 import '../main.dart';
+import '../ramadan.dart';
 import '../salah.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/prayer_card.dart';
@@ -60,6 +61,20 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: strongColor(context),
                               child: const PrayerCard()),
                           _Plan(controller: c),
+                          if (Ramadan.near(c.wird.dayAgo(0)))
+                            _Card(child: _RamadanLine(controller: c)),
+                          if (c.isNight && !c.mulkReadTonight)
+                            _Card(
+                              child: _Line(
+                                small: context.t('Before sleep'),
+                                title: context.t('Read Surah Al-Mulk'),
+                                arabic: c.surah(67).nameAr,
+                                onTap: () {
+                                  c.markMulk();
+                                  openReader(context, c, sura: 67);
+                                },
+                              ),
+                            ),
                           _Card(child: _HifzLine(controller: c)),
                           _Card(
                               child: InkWell(
@@ -527,9 +542,33 @@ class _HifzLineState extends State<_HifzLine> {
       );
 }
 
+/// The days until Ramadan, or the day of it; opens the plan, where a khatma
+/// for Ramadan is chosen.
+class _RamadanLine extends StatelessWidget {
+  const _RamadanLine({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = controller.wird.dayAgo(0);
+    final day = Ramadan.dayOf(today);
+    return _Line(
+      key: const Key('ramadan'),
+      small: context.t('Khatma in Ramadan'),
+      title: day > 0
+          ? context.t('Day {0} of Ramadan', [day])
+          : context.t('Ramadan in about {0}',
+              [context.lang.days(Ramadan.daysUntil(today))]),
+      arabic: 'رمضان',
+      onTap: () => showWirdGoal(context, controller),
+    );
+  }
+}
+
 class _Line extends StatelessWidget {
   const _Line(
-      {required this.small,
+      {super.key,
+      required this.small,
       required this.title,
       required this.onTap,
       this.arabic});

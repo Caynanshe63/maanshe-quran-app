@@ -7,6 +7,8 @@ external bool _asks();
 external JSPromise<JSBoolean> _start(JSFunction onHeading);
 @JS('mqPhone.compass.stop')
 external void _stop();
+@JS('mqPhone.awake.set')
+external void _awake(bool on);
 @JS('mqPhone.notices.state')
 external JSPromise<JSString> _state();
 @JS('mqPhone.notices.on')
@@ -33,3 +35,6 @@ Future<String> noticesOn(String server, String list, String mark) async =>
 Future<void> noticesOff(String server) => _off(server).toDart;
 Future<void> renewNotices(String server, String list, String mark) =>
     _renew(server, list, mark).toDart;
+
+/// Keeps the screen on while the Quran moves by itself.
+void keepAwake(bool on) => _awake(on);

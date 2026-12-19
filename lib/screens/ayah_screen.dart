@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' show max, min;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ import '../db/app_database.dart';
 import '../main.dart';
 import '../notes.dart';
 import '../models/surah.dart';
+import '../platform/phone.dart';
+import '../widgets/auto_bar.dart';
 import '../widgets/tile.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/quran_ink.dart';
@@ -46,6 +49,12 @@ class AyahScreen extends StatefulWidget {
 class _AyahScreenState extends State<AyahScreen> {
   final _positions = ItemPositionsListener.create();
   final _scroller = ItemScrollController();
+  final _offsets = ScrollOffsetController();
+
+  // Moving by itself: pixels a second at each speed.
+  static const _pixels = [8.0, 12, 17, 23, 30, 39, 50];
+  bool _auto = false; // the bar is shown
+  Timer? _tick; // while it moves
   late Future<List<Ayah>> _ayat;
   Set<int> _marked = {};
   List<Ayah> _loaded = const [];
@@ -82,6 +91,8 @@ class _AyahScreenState extends State<AyahScreen> {
   @override
   void dispose() {
     _positions.itemPositions.removeListener(_onScroll);
+    if (_tick != null) keepAwake(false);
+    _tick?.cancel();
     if (_full) hidePhoneBars(false);
     super.dispose();
   }
@@ -101,6 +112,12 @@ class _AyahScreenState extends State<AyahScreen> {
         .map((p) => p.index)
         .where((i) => i >= 1 && i <= _loaded.length);
     if (visible.isEmpty) return;
+    // At the end it stops.
+    if (_tick != null &&
+        _positions.itemPositions.value.any((p) =>
+            p.index == _loaded.length + 1 && p.itemTrailingEdge <= 1.01)) {
+      _pause();
+    }
     final top = visible.reduce((a, b) => a < b ? a : b);
     final ayah = _loaded[top - 1];
     c.setPosition(ayah.sura, ayah.aya, ayah.page);
@@ -132,6 +149,30 @@ class _AyahScreenState extends State<AyahScreen> {
             : context.t('Bookmark removed')),
         duration: const Duration(seconds: 1),
       ));
+  }
+
+  void _startAuto() {
+    setState(() => _auto = true);
+    _play();
+  }
+
+  void _play() {
+    _tick?.cancel();
+    keepAwake(true);
+    void step() => _offsets.animateScroll(
+        offset: _pixels[c.autoSpeed].toDouble(),
+        duration: const Duration(seconds: 1));
+    step();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => step());
+    setState(() {});
+  }
+
+  void _pause() {
+    if (_tick == null) return;
+    _tick!.cancel();
+    _tick = null;
+    keepAwake(false);
+    if (mounted) setState(() {});
   }
 
   void _setFull(bool on) {
@@ -173,6 +214,12 @@ class _AyahScreenState extends State<AyahScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            key: const Key('auto'),
+            tooltip: context.t('Scroll by itself'),
+            icon: const Icon(Icons.play_circle_outline),
+            onPressed: _auto ? null : _startAuto,
+          ),
           IconButton(
             tooltip: context.t('Search'),
             icon: const Icon(Icons.search),
@@ -230,6 +277,11 @@ class _AyahScreenState extends State<AyahScreen> {
       body: SafeArea(
         top: _full,
         bottom: false,
+        child: Stack(children: [
+        Positioned.fill(
+        child: Listener(
+        // A finger on the page stops it; play goes on.
+        onPointerDown: (_) => _pause(),
         child: FutureBuilder<List<Ayah>>(
         future: _ayat,
         initialData: _read,
@@ -242,12 +294,13 @@ class _AyahScreenState extends State<AyahScreen> {
             listenable: Listenable.merge([c, Notes.instance]),
             builder: (context, _) => ScrollablePositionedList.builder(
               itemScrollController: _scroller,
+              scrollOffsetController: _offsets,
               itemPositionsListener: _positions,
               initialScrollIndex: widget.initialAya <= _minAya
                   ? 0
                   : (widget.initialAya - _minAya + 1).clamp(1, ayat.length),
               itemCount: ayat.length + 2,
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: EdgeInsets.only(bottom: _auto ? 110 : 24),
               itemBuilder: (context, i) {
                 if (i == 0)
                   return _SurahHeader(
@@ -280,6 +333,36 @@ class _AyahScreenState extends State<AyahScreen> {
           );
         },
         ),
+        ),
+        ),
+        if (_auto)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SafeArea(
+              top: false,
+              child: ListenableBuilder(
+                listenable: c,
+                builder: (context, _) => AutoBar(
+                  playing: _tick != null,
+                  speed: c.autoSpeed,
+                  speeds: AppController.autoSpeeds,
+                  onPlay: () => _tick == null ? _play() : _pause(),
+                  onSpeed: (v) {
+                    c.setAutoSpeed(v);
+                    if (_tick != null) {
+                      // the next second goes at the new speed
+                      Future.microtask(_play);
+                    }
+                  },
+                  onClose: () {
+                    _pause();
+                    setState(() => _auto = false);
+                  },
+                ),
+              ),
+            ),
+          ),
+        ]),
       ),
     );
   }

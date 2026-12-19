@@ -53,6 +53,40 @@ class AppController extends ChangeNotifier {
 
   Timer? _saveTimer;
 
+  /// Speed of the Quran moving by itself, 0 (slowest) to [autoSpeeds]-1.
+  int autoSpeed = 2;
+  static const autoSpeeds = 7;
+
+  /// The night on which Al-Mulk was opened from Home.
+  String _mulkNight = '';
+
+  /// Late evening and night, until the end of the night: time for Al-Mulk.
+  bool get isNight {
+    final h = wird.now.hour;
+    return h >= 19 || h < 4;
+  }
+
+  /// The day the night belongs to: after midnight it is still yesterday's.
+  String get _night {
+    final t = wird.now;
+    final d = DateTime(t.year, t.month, t.day - (t.hour < 4 ? 1 : 0));
+    return '${d.year}-${d.month}-${d.day}';
+  }
+
+  bool get mulkReadTonight => _mulkNight == _night;
+
+  Future<void> markMulk() async {
+    _mulkNight = _night;
+    notifyListeners();
+    await _db.setSettings({'mulk_night': _mulkNight});
+  }
+
+  Future<void> setAutoSpeed(int speed) async {
+    autoSpeed = speed.clamp(0, autoSpeeds - 1);
+    notifyListeners();
+    await _db.setSettings({'auto_speed': '$autoSpeed'});
+  }
+
   Future<void> load() async {
     surahs = await _quran.surahs();
     basmala = await _quran.meta('basmala');
@@ -67,6 +101,9 @@ class AppController extends ChangeNotifier {
     pageZoom = (double.tryParse(s['page_zoom'] ?? '') ?? 1)
         .clamp(1, maxPageZoom)
         .toDouble();
+    autoSpeed =
+        (int.tryParse(s['auto_speed'] ?? '') ?? 2).clamp(0, autoSpeeds - 1);
+    _mulkNight = s['mulk_night'] ?? '';
     final sura = int.tryParse(s['last_sura'] ?? '') ?? 1;
     final aya = int.tryParse(s['last_aya'] ?? '') ?? 1;
     final page = int.tryParse(s['last_page'] ?? '') ?? 1;

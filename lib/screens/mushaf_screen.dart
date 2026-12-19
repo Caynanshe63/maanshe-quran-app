@@ -9,6 +9,8 @@ import '../db/app_database.dart';
 import '../main.dart';
 import '../models/surah.dart';
 import '../notes.dart';
+import '../platform/phone.dart';
+import '../widgets/auto_bar.dart';
 import '../widgets/tile.dart';
 import '../widgets/mushaf_page.dart';
 import '../widgets/finish_wird.dart';
@@ -54,7 +56,54 @@ class _MushafScreenState extends State<MushafScreen> {
   double _scale = 1;
   int _fingers = 0;
 
+  // Turning the pages by itself: seconds on a page at each speed.
+  static const _seconds = [240, 180, 140, 110, 90, 70, 55];
+  bool _auto = false; // the bar is shown
+  Timer? _tick; // while it turns
+  final _elapsed = ValueNotifier<double>(0); // of the current page, 0..1
+
   AppController get c => widget.controller;
+
+  void _startAuto() {
+    setState(() => _auto = true);
+    _play();
+  }
+
+  void _play() {
+    _tick?.cancel();
+    keepAwake(true);
+    const every = Duration(milliseconds: 250);
+    _tick = Timer.periodic(every, (_) {
+      _elapsed.value += every.inMilliseconds / 1000 / _seconds[c.autoSpeed];
+      if (_elapsed.value < 1) return;
+      final next = _page + 1;
+      _elapsed.value = 0;
+      if (next <= _max) _goTo(next);
+      // On the last page the bar gives way to the page buttons (and Finish).
+      if (next >= _max) _closeAuto();
+    });
+    setState(() {});
+  }
+
+  void _pause() {
+    if (_tick == null) return;
+    _tick!.cancel();
+    _tick = null;
+    keepAwake(false);
+    if (mounted) setState(() {});
+  }
+
+  void _closeAuto() {
+    _pause();
+    _elapsed.value = 0;
+    setState(() => _auto = false);
+  }
+
+  /// "1:30" on a page.
+  String _perPage(BuildContext context) {
+    final s = _seconds[c.autoSpeed];
+    return context.t('{0} a page', ['${s ~/ 60}:${'${s % 60}'.padLeft(2, '0')}']);
+  }
 
   @override
   void initState() {
@@ -109,6 +158,9 @@ class _MushafScreenState extends State<MushafScreen> {
 
   @override
   void dispose() {
+    if (_tick != null) keepAwake(false);
+    _tick?.cancel();
+    _elapsed.dispose();
     _pager.dispose();
     _view.dispose();
     if (_full) hidePhoneBars(false);
@@ -117,6 +169,7 @@ class _MushafScreenState extends State<MushafScreen> {
 
   Future<void> _onPage(int page, {bool initial = false}) async {
     setState(() => _page = page);
+    _elapsed.value = 0; // a whole time on the new page
     _checkNotes(page);
     // The pages beside it are ready before they are swiped to.
     for (final p in [page + 1, page - 1]) {
@@ -290,7 +343,30 @@ class _MushafScreenState extends State<MushafScreen> {
         ),
       ),
       // Finish stays within reach in full screen.
-      bottomNavigationBar: _full && !(widget.wird && _page == _max)
+      bottomNavigationBar: _auto
+          ? SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Center(
+                  heightFactor: 1,
+                  child: ListenableBuilder(
+                    listenable: c,
+                    builder: (context, _) => AutoBar(
+                      playing: _tick != null,
+                      speed: c.autoSpeed,
+                      speeds: AppController.autoSpeeds,
+                      label: _perPage(context),
+                      progress: _elapsed,
+                      onPlay: () => _tick == null ? _play() : _pause(),
+                      onSpeed: c.setAutoSpeed,
+                      onClose: _closeAuto,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : _full && !(widget.wird && _page == _max)
           ? null
           : SafeArea(
         top: false,
@@ -308,6 +384,12 @@ class _MushafScreenState extends State<MushafScreen> {
                   tooltip: context.t('Next page'),
                   onPressed: _page < _max ? () => _goTo(_page + 1) : null,
                   icon: const Icon(Icons.chevron_left),
+                ),
+                IconButton(
+                  key: const Key('auto'),
+                  tooltip: context.t('Turn pages by itself'),
+                  onPressed: _auto || _page >= _max ? null : _startAuto,
+                  icon: const Icon(Icons.play_circle_outline),
                 ),
                 Expanded(
                   child: TextButton(

@@ -147,5 +147,27 @@
     },
   };
 
-  window.mqPhone = { compass, notices };
+  // The screen stays on while the Quran moves by itself.
+  let lock = null;
+  let wanted = false;
+  async function takeLock() {
+    try {
+      if (wanted && !lock && navigator.wakeLock) {
+        lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => { lock = null; });
+      }
+    } catch (e) { /* not allowed: the screen may dim */ }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') takeLock();
+  });
+  const awake = {
+    set(on) {
+      wanted = on;
+      if (on) takeLock();
+      else if (lock) { lock.release(); lock = null; }
+    },
+  };
+
+  window.mqPhone = { compass, notices, awake };
 })();

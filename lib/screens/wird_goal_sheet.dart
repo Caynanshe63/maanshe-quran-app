@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../data/quran_repository.dart';
 import '../models/surah.dart';
+import '../ramadan.dart';
 import '../wird.dart';
 import 'surah_picker.dart';
 import '../l10n.dart';
@@ -67,6 +68,15 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
     if (mounted) _change(unit: WirdUnit.page, count: (pages / days).ceil());
   }
 
+  /// The pages a day that read the Quran [times] times in what is left of
+  /// Ramadan, from the chosen start.
+  Future<void> _ramadan(int times) async {
+    final pages = await c.wird.daysToEnd(WirdUnit.page, 1, _startId) +
+        (times - 1) * totalPages;
+    final days = Ramadan.daysLeft(c.wird.dayAgo(0));
+    if (mounted) _change(unit: WirdUnit.page, count: (pages / days).ceil());
+  }
+
   void _change({WirdUnit? unit, int? count, Ayah? from}) {
     setState(() {
       if (unit != null && unit != _unit) {
@@ -108,6 +118,15 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
     if (sure != true) return;
     await c.wird.reset();
     if (mounted) Navigator.pop(context);
+  }
+
+  String _ramadanText(BuildContext context) {
+    final today = c.wird.dayAgo(0);
+    final day = Ramadan.dayOf(today);
+    return day > 0
+        ? context.t('Ramadan: {0} left', [context.lang.days(Ramadan.daysLeft(today))])
+        : context.t('Ramadan in about {0}. Choose this on its first day.',
+            [context.lang.days(Ramadan.daysUntil(today))]);
   }
 
   @override
@@ -180,6 +199,25 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
                 ),
             ],
           ),
+          if (Ramadan.near(c.wird.dayAgo(0))) ...[
+            const SizedBox(height: 10),
+            Text(_ramadanText(context),
+                style: TextStyle(color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final n in const [1, 2, 3])
+                  ActionChip(
+                    key: Key('ramadan$n'),
+                    avatar: const Icon(Icons.nightlight_round, size: 18),
+                    label: Text(context.t(
+                        n == 1 ? '{0} khatma' : '{0} khatmas', [n])),
+                    onPressed: () => _ramadan(n),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -193,6 +231,12 @@ class _WirdGoalSheetState extends State<WirdGoalSheet> {
                 Text(context.t('From: {0}', [_place(_from)])),
                 const SizedBox(height: 4),
                 Text(context.t('To: {0}', [_to == null ? '' : _place(_to!)])),
+                if (_unit == WirdUnit.page && _count >= 5) ...[
+                  const SizedBox(height: 4),
+                  Text(context.t('About {0} after each prayer', [
+                    context.lang.amount(WirdUnit.page, (_count / 5).ceil())
+                  ])),
+                ],
                 const SizedBox(height: 4),
                 Text(
                     context.t('Whole Quran: {0}',
