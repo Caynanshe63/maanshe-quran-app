@@ -178,6 +178,9 @@ void main() {
     await settle();
     await tester.tap(find.text('Quran').last);
     await settle();
+    await shot('quran_tab');
+    await tester.tap(find.byKey(const Key('soosi')));
+    await settle();
 
     await tester.runAsync(() => c.setMode(ReadingMode.ayah));
     await settle();

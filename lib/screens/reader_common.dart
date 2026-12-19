@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_controller.dart';
-import '../data/quran_repository.dart';
 import '../models/surah.dart';
+import '../riwaya.dart';
 import '../widgets/quran_ink.dart';
 import 'ayah_screen.dart';
 import 'mushaf_screen.dart';
@@ -30,27 +30,39 @@ Future<void> openReader(
   bool replace = false,
   bool wird = false,
   bool full = false,
+  Riwaya riwaya = Riwaya.soosi,
 }) async {
-  var ayah = await QuranRepository.instance.ayah(sura, aya);
+  // The plan is As-Susi's.
+  if (riwaya != Riwaya.soosi) wird = false;
+  final q = riwaya.quran;
+  if (riwaya == Riwaya.hafs) await c.loadHafs();
+  var ayah = await q.ayah(sura, aya);
   if (ayah != null && wird) ayah = await c.wird.inside(ayah);
   if (ayah == null || !context.mounted) return;
   final at = ayah;
   // Read before the screen opens, so that it opens with its text.
-  final q = QuranRepository.instance;
   await (c.mode == ReadingMode.mushaf ? q.page(at.page) : q.surahAyahs(at.sura));
   if (!context.mounted) return;
-  c.setPosition(at.sura, at.aya, at.page);
+  c.setPositionOf(riwaya, at.sura, at.aya, at.page);
   final route = MaterialPageRoute<void>(
     settings: Place.route(wird ? Place.plan : Place.reader),
-    builder: (_) => c.mode == ReadingMode.mushaf
-        ? MushafScreen(
-            controller: c, initialPage: at.page, wird: wird, full: full)
-        : AyahScreen(
-            controller: c,
-            sura: at.sura,
-            initialAya: at.aya,
-            wird: wird,
-            full: full),
+    builder: (_) => RiwayaScope(
+      riwaya: riwaya,
+      child: c.mode == ReadingMode.mushaf
+          ? MushafScreen(
+              controller: c,
+              initialPage: at.page,
+              wird: wird,
+              full: full,
+              riwaya: riwaya)
+          : AyahScreen(
+              controller: c,
+              sura: at.sura,
+              initialAya: at.aya,
+              wird: wird,
+              full: full,
+              riwaya: riwaya),
+    ),
   );
   if (replace) {
     await Navigator.of(context).pushReplacement(route);

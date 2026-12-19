@@ -8,6 +8,10 @@ import 'package:sqflite/sqflite.dart';
 import '../models/surah.dart';
 import 'arabic.dart';
 
+/// One place where the two readings differ: the words of each, and the ayah
+/// they are in (the two count the ayat differently).
+typedef Difference = ({int soosiAya, String soosi, int hafsAya, String hafs});
+
 const int totalPages = 604;
 const int totalAyat = 6217;
 
@@ -16,13 +20,21 @@ const int totalAyat = 6217;
 /// It is copied out of the app bundle once and then opened read-only, so the
 /// Quran works fully offline.
 class QuranRepository {
-  QuranRepository._();
-  static final QuranRepository instance = QuranRepository._();
+  QuranRepository._(this._asset, this._fileName);
 
-  static const _asset = 'assets/quran/quran.db';
+  /// As-Susi: the riwaya of the plan, memorising and bookmarks.
+  static final QuranRepository instance =
+      QuranRepository._('assets/quran/quran.db', 'quran_kfgqpc_soosi_v1.db');
 
-  /// Change this name whenever quran.db is rebuilt, so the new copy is used.
-  static const _fileName = 'quran_kfgqpc_soosi_v1.db';
+  /// Hafs, from the KFGQPC Hafs data (assets/quran/hafs.db), opened when it
+  /// is first read.
+  static final QuranRepository hafs =
+      QuranRepository._('assets/quran/hafs.db', 'quran_kfgqpc_hafs_v1.db');
+
+  final String _asset;
+
+  /// Change the name whenever the file is rebuilt, so the new copy is used.
+  final String _fileName;
 
   Database? _db;
   final _pageCache = <int, List<MushafLine>>{};
@@ -144,6 +156,28 @@ class QuranRepository {
         whereArgs: [page, page],
         orderBy: 'id');
     return rows.map(Ayah.fromMap).toList();
+  }
+
+  /// Where the As-Susi and Hafs texts differ in surah [sura] (Hafs data only).
+  Future<List<Difference>> differences(int sura) async {
+    final rows = await (await db).query('differences',
+        where: 'sura = ?', whereArgs: [sura], orderBy: 'id');
+    return [
+      for (final r in rows)
+        (
+          soosiAya: r['soosi_aya'] as int,
+          soosi: r['soosi'] as String,
+          hafsAya: r['hafs_aya'] as int,
+          hafs: r['hafs'] as String,
+        ),
+    ];
+  }
+
+  /// How many places differ in each surah (Hafs data only).
+  Future<Map<int, int>> differenceCounts() async {
+    final rows = await (await db).rawQuery(
+        'SELECT sura, COUNT(*) AS n FROM differences GROUP BY sura');
+    return {for (final r in rows) r['sura'] as int: r['n'] as int};
   }
 
   /// Search the Quran text. Matches are found on the normalised `search`

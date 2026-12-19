@@ -49,6 +49,29 @@ KFGQPC numbers both Abu 'Amr narrations (As-Susi and Ad-Duri) with **6217 ayat**
 No verified digital text with the Basri numbering was found, so the app uses the official KFGQPC
 numbering rather than re-numbering it by hand.
 
+### Second riwaya: Hafs from 'Asim
+The Quran tab offers **Abu 'Amr · As-Susi** (the main riwaya: plan, bookmarks, notes, search),
+**Hafs from 'Asim**, and learning to read Arabic.
+
+| | |
+|---|---|
+| Text | **KFGQPC Hafs Uthmanic Data v0.18 (update 10.0)**, King Fahd Complex, same mirror (`hafs/`) |
+| Font | **KFGQPC Uthmanic Hafs v18** (`assets/fonts/hafs.18.ttf`, sha256 `a0636e68…7f9cbec3a`) |
+| Source file | `data_source/kfgqpc_hafs/hafsData_v18.json`, sha256 `5d8bb917…f20ba140` (identical from GitHub raw and jsDelivr) |
+
+`python tool/build_quran_db.py hafs` builds `assets/quran/hafs.db` with the same checks (sha256,
+114 surahs, **6236 ayat**, order, no empty ayah, basmala from 27:30), text unedited.
+**The Hafs data has no line breaks** (only the first and last line of each ayah), so Hafs pages
+show exactly the ayat of each printed page as flowing text fitted to the page, not the printed
+lines. (Computing the breaks reproduced only ~52% of the known As-Susi lines, so it was not used.)
+
+`tool/build_differences.py` (run after every Hafs build) aligns both texts word by word per surah
+(difflib; signs that only mark pauses or wasl are ignored for the comparison) and stores
+**4724 places in 105 surahs** in `hafs.db` table `differences(sura, soosi_aya, soosi, hafs_aya,
+hafs)`, shown in *Where they differ*. The words shown are copied from the two KFGQPC texts.
+Hafs keeps its own last place (`hafs_sura/aya/page` settings); plan, bookmarks, notes and search
+stay with As-Susi.
+
 ## Data layout (SQLite)
 `assets/quran/quran.db` (read-only, copied to the device on first start):
 

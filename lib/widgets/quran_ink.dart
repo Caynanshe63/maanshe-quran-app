@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../main.dart' show arabicUiFont, quranFont;
+import '../riwaya.dart';
 
 /// How thick the Quran and adhkar letters are drawn.
 enum InkWeight {
@@ -37,7 +38,7 @@ TextStyle quranStyle(BuildContext context,
     {required double size, required Color color, double? height}) {
   final d = size * QuranInk.of(context).spread;
   return TextStyle(
-    fontFamily: quranFont,
+    fontFamily: RiwayaScope.of(context).font,
     fontSize: size,
     color: color,
     height: height,

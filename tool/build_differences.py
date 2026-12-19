@@ -1,0 +1,110 @@
+"""Find where the As-Susi and Hafs texts differ, word by word, and write the
+places into assets/quran/hafs.db (table `differences`).
+
+Both texts are the official KFGQPC data, unchanged. They are compared surah
+by surah: the words are lined up (difflib) on a key that leaves out what is
+only a difference of encoding or of recitation signs, not of the words:
+- the alif of wasl, written with strokes and dots in the As-Susi data and as
+  U+0671 in the Hafs data (the app shows both the same way);
+- small signs above and below the line (stops, small letters of madd, the
+  small meem), the maddah sign, the tatweel and the joiner;
+- the order of the marks on a letter (Unicode NFD).
+What remains are differences in letters, vowels, shadda and sukun: the
+readings themselves (e.g. 2:9 يُخَٰدِعُونَ / يَخۡدَعُونَ, the dropped hamza of
+As-Susi, his idgham kabir). Ayah numbers are not compared: the two count the
+ayat differently.
+
+Run after tool/build_quran_db.py and tool/build_quran_db.py hafs:
+      python -I tool/build_differences.py
+"""
+import difflib
+import re
+import sqlite3
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOOSI = ROOT / "assets" / "quran" / "quran.db"
+HAFS = ROOT / "assets" / "quran" / "hafs.db"
+
+# The same as showWasl() in lib/data/arabic.dart.
+_WASL_DOTTED = re.compile("ا[َُِ][۪۬۟]")
+_WASL_INNER = re.compile("َاَ|ِا(?:ِ|(?=[ء-ي]))")
+
+
+def show_wasl(t: str) -> str:
+    t = t.replace("ۤ", "")
+    t = _WASL_DOTTED.sub("ٱ", t)
+    return _WASL_INNER.sub(lambda m: m[0][0] + "ٱ", t)
+
+
+_SIGNS = re.compile("[ۖ-۠ۢ-ۭٓـ‍]")
+_NUMBER = re.compile("[٠-٩]")
+
+
+def key(w: str) -> str:
+    w = w.replace("ْ", "ۡ")  # sukun: one shape in each font
+    return unicodedata.normalize("NFD", _SIGNS.sub("", w))
+
+
+def words(db, sura: int, soosi: bool) -> list[tuple[int, str]]:
+    out = []
+    for aya, text in db.execute(
+            "SELECT aya, text FROM ayahs WHERE sura = ? ORDER BY aya", (sura,)):
+        if soosi:
+            text = show_wasl(text)
+        for w in re.split("[  ]+", text):
+            # ayah numbers and the signs of hizb and prostration are not words
+            if not w or _NUMBER.search(w) or w in ("۞", "۩"):
+                continue
+            out.append((aya, w))
+    return out
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    s = sqlite3.connect(SOOSI)
+    h = sqlite3.connect(HAFS)
+    rows = []
+    for sura in range(1, 115):
+        a, b = words(s, sura, True), words(h, sura, False)
+        if not a or not b:
+            print(f"surah {sura} has no words")
+            return 1
+        m = difflib.SequenceMatcher(
+            None, [key(w) for _, w in a], [key(w) for _, w in b], autojunk=False)
+        for op, i1, i2, j1, j2 in m.get_opcodes():
+            if op == "equal":
+                continue
+            rows.append((
+                sura,
+                a[i1][0] if i1 < i2 else a[max(i1 - 1, 0)][0],
+                " ".join(w for _, w in a[i1:i2]),
+                b[j1][0] if j1 < j2 else b[max(j1 - 1, 0)][0],
+                " ".join(w for _, w in b[j1:j2]),
+            ))
+    # Every word of both texts is either the same or in a difference.
+    h.executescript("""
+        DROP TABLE IF EXISTS differences;
+        CREATE TABLE differences(id INTEGER PRIMARY KEY, sura INTEGER NOT NULL,
+          soosi_aya INTEGER NOT NULL, soosi TEXT NOT NULL,
+          hafs_aya INTEGER NOT NULL, hafs TEXT NOT NULL);
+        CREATE INDEX idx_differences_sura ON differences(sura);
+    """)
+    h.executemany(
+        "INSERT INTO differences(sura, soosi_aya, soosi, hafs_aya, hafs) VALUES(?,?,?,?,?)",
+        rows)
+    h.commit()
+    h.execute("VACUUM")
+    h.close()
+    per = {}
+    for r in rows:
+        per[r[0]] = per.get(r[0], 0) + 1
+    print(f"OK  {len(rows)} places differ in {len(per)} surahs "
+          f"(Al-Fatihah {per.get(1, 0)}, Al-Baqarah {per.get(2, 0)})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

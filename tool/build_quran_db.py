@@ -1,4 +1,5 @@
-"""Build assets/quran/quran.db from the official KFGQPC As-Susi (Soosi) data.
+"""Build the Quran databases from the official KFGQPC data:
+assets/quran/quran.db (As-Susi, the default) and assets/quran/hafs.db (Hafs).
 
 Source: King Fahd Glorious Quran Printing Complex, "KFGQPC Soosi Uthmanic Data"
 v0.9/1.0 (data_source/kfgqpc_soosi/SoosiData09.json). The Quran text is copied
@@ -6,7 +7,11 @@ byte-for-byte; this script only validates it, splits it into the mushaf's
 15 lines (the source marks line breaks with a double space) and adds a
 normalised search column. Nothing is typed by hand.
 
-Run:  python -I tool/build_quran_db.py
+Hafs: "KFGQPC Hafs Uthmanic Data" v0.18 (data_source/kfgqpc_hafs/), from the
+same mirror; identical from GitHub raw and jsDelivr.
+
+Run:  python -I tool/build_quran_db.py          (As-Susi)
+      python -I tool/build_quran_db.py hafs     (Hafs)
 """
 import hashlib
 import json
@@ -17,9 +22,35 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "data_source" / "kfgqpc_soosi" / "SoosiData09.json"
-OUT = ROOT / "assets" / "quran" / "quran.db"
-EXPECTED_SHA256 = "81af638398efa88308803c06a961d7019daf2e87e822b8acae24df05a82aa81b"
+RIWAYAT = {
+    "soosi": dict(
+        src=ROOT / "data_source" / "kfgqpc_soosi" / "SoosiData09.json",
+        out=ROOT / "assets" / "quran" / "quran.db",
+        sha="81af638398efa88308803c06a961d7019daf2e87e822b8acae24df05a82aa81b",
+        ayat=6217,
+        source="KFGQPC Soosi Uthmanic Data v0.9 (update 1.0), King Fahd Glorious Quran Printing Complex",
+        narration="As-Susi from Abu Amr (رواية السوسي عن أبي عمرو)",
+        count="KFGQPC numbering for Abu Amr (6217 ayat; Al-Baqarah = 285)",
+        pdf_pages=True,
+        line_breaks=True,
+    ),
+    "hafs": dict(
+        src=ROOT / "data_source" / "kfgqpc_hafs" / "hafsData_v18.json",
+        out=ROOT / "assets" / "quran" / "hafs.db",
+        sha="5d8bb91726e482839d0057633cb1973031e4d706fa9604eea5e08892f20ba140",
+        ayat=6236,
+        source="KFGQPC Hafs Uthmanic Data v0.18 (update 10.0), King Fahd Glorious Quran Printing Complex",
+        narration="Hafs from Asim (رواية حفص عن عاصم)",
+        count="Kufan count (6236 ayat; Al-Baqarah = 286)",
+        pdf_pages=False,
+        # The data has no line breaks inside a page (no ayah goes on to the
+        # next page, so the content of every page is exact). The app lets the
+        # words of a page flow; see mushaf_lines below.
+        line_breaks=False,
+    ),
+}
+R = RIWAYAT[sys.argv[1] if len(sys.argv) > 1 else "soosi"]
+SRC, OUT, EXPECTED_SHA256 = R["src"], R["out"], R["sha"]
 LINES_PER_PAGE = 15
 TOTAL_PAGES = 604
 
@@ -61,11 +92,17 @@ def main() -> int:
     sha = hashlib.sha256(raw).hexdigest()
     if sha != EXPECTED_SHA256:
         fail(f"source sha256 {sha} != expected {EXPECTED_SHA256}")
-    rows = json.loads(raw.decode("utf-8"))
+    rows = json.loads(raw.decode("utf-8-sig"))
+    # The Hafs data says "sora" where the As-Susi data says "sura".
+    for r in rows:
+        if "sora" in r:
+            r["sura_no"] = r.pop("sora")
+        for k in [k for k in r if k.startswith("sora_")]:
+            r["sura_" + k[5:]] = r.pop(k)
 
     # ------------------------------------------------------------ order checks
-    if len(rows) != 6217:
-        fail(f"expected 6217 ayat, got {len(rows)}")
+    if len(rows) != R["ayat"]:
+        fail(f"expected {R['ayat']} ayat, got {len(rows)}")
     prev_s, prev_a = 0, 0
     for r in rows:
         s, a = r["sura_no"], r["aya_no"]
@@ -97,7 +134,10 @@ def main() -> int:
             span = [(p0, ln) for ln in range(ls, LINES_PER_PAGE + 1)] + [
                 (p1, ln) for ln in range(1, le + 1)
             ]
-        if len(segs) != len(span):
+        if not R["line_breaks"]:
+            segs = [text]
+            span = span[:1]
+        elif len(segs) != len(span):
             fail(f"{r['sura_no']}:{r['aya_no']} has {len(segs)} segments for {len(span)} lines")
             continue
         for key, seg in zip(span, segs):
@@ -126,7 +166,7 @@ def main() -> int:
     for num, ar, en, page in seed:
         num, page = int(num), int(page)
         st = starts[num]
-        if st["page"] != page:
+        if R["pdf_pages"] and st["page"] != page:
             fail(f"surah {num}: PDF start page {page} != KFGQPC {st['page']}")
         count = sum(1 for a in ayahs if a["sura"] == num)
         surahs.append(dict(number=num, name_ar=ar, name_en=en, name_uthmani=uth_names[num],
@@ -143,7 +183,9 @@ def main() -> int:
     headers: dict[tuple[int, int], tuple[str, int]] = {}
     for num, st in starts.items():
         p, ln = st["page"], st["line_start"]
-        wanted = ["title"] if num == 9 else ["title", "basmala"]
+        # Hafs counts the basmala of Al-Fatihah as its first ayah.
+        own = num == 1 and not R["pdf_pages"]
+        wanted = ["title"] if num == 9 or own else ["title", "basmala"]
         slots = []
         for k in range(len(wanted), 0, -1):
             pp, ll = p, ln - k
@@ -156,7 +198,7 @@ def main() -> int:
             headers[key] = (kind, num)
 
     # every page: lines must be contiguous with no unexplained gaps
-    for p in range(1, TOTAL_PAGES + 1):
+    for p in range(1, TOTAL_PAGES + 1 if R["line_breaks"] else 1):
         used = sorted(ln for (pp, ln) in list(lines) + list(headers) if pp == p)
         if not used:
             fail(f"page {p} is empty")
@@ -198,23 +240,36 @@ def main() -> int:
         """
     )
     db.executemany("INSERT INTO meta VALUES(?,?)", [
-        ("source", "KFGQPC Soosi Uthmanic Data v0.9 (update 1.0), King Fahd Glorious Quran Printing Complex"),
-        ("narration", "As-Susi from Abu Amr (رواية السوسي عن أبي عمرو)"),
-        ("ayah_count_system", "KFGQPC numbering for Abu Amr (6217 ayat; Al-Baqarah = 285)"),
+        ("source", R["source"]),
+        ("narration", R["narration"]),
+        ("ayah_count_system", R["count"]),
         ("source_sha256", sha),
         ("basmala", basmala),
-    ])
+    ] + ([] if R["line_breaks"] else [("line_breaks", "flowing")]))
     db.executemany("INSERT INTO surahs VALUES(:number,:name_ar,:name_en,:name_uthmani,:page,:ayah_count)", surahs)
     db.executemany(
         "INSERT INTO ayahs VALUES(:id,:sura,:aya,:juz,:page,:page_end,:line_start,:line_end,:text,:search)",
         ayahs,
     )
     ml = []
-    for (p, ln), segs in lines.items():
-        s, a = line_ayat[(p, ln)][0]
-        ml.append((p, ln, "ayah", s, a, " ".join(segs)))
-    for (p, ln), (kind, num) in headers.items():
-        ml.append((p, ln, kind, num, 0, basmala if kind == "basmala" else uth_names[num]))
+    if R["line_breaks"]:
+        for (p, ln), segs in lines.items():
+            s, a = line_ayat[(p, ln)][0]
+            ml.append((p, ln, "ayah", s, a, " ".join(segs)))
+        for (p, ln), (kind, num) in headers.items():
+            ml.append((p, ln, kind, num, 0, basmala if kind == "basmala" else uth_names[num]))
+    else:
+        # One row per ayah, ordered by its first line; "line" is then
+        # 10 x the printed line, plus the place among ayat starting there.
+        k = defaultdict(int)
+        for a in ayahs:
+            key = (a["page"], a["line_start"])
+            if k[key] > 8:
+                fail(f"too many ayat start on {key}")
+            ml.append((a["page"], a["line_start"] * 10 + 1 + k[key], "ayah", a["sura"], a["aya"], a["text"]))
+            k[key] += 1
+        for (p, ln), (kind, num) in headers.items():
+            ml.append((p, ln * 10, kind, num, 0, basmala if kind == "basmala" else uth_names[num]))
     db.executemany("INSERT INTO mushaf_lines VALUES(?,?,?,?,?,?)", sorted(ml))
     db.commit()
     db.execute("VACUUM")
@@ -222,7 +277,8 @@ def main() -> int:
 
     print(f"OK  source sha256 {sha}")
     print(f"    {len(surahs)} surahs, {len(ayahs)} ayat, {len(ml)} mushaf lines on {TOTAL_PAGES} pages")
-    print(f"    all 114 surah start pages match the As-Susi PDF mapping")
+    if R["pdf_pages"]:
+        print(f"    all 114 surah start pages match the As-Susi PDF mapping")
     print(f"    basmala (from 27:30): {basmala}")
     print(f"    wrote {OUT} ({OUT.stat().st_size:,} bytes)")
     return 0

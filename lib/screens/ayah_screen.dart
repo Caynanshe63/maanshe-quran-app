@@ -5,13 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../app_controller.dart';
-import '../data/arabic.dart';
 import '../data/quran_repository.dart';
 import '../db/app_database.dart';
-import '../main.dart';
 import '../notes.dart';
 import '../models/surah.dart';
 import '../platform/phone.dart';
+import '../riwaya.dart';
 import '../widgets/auto_bar.dart';
 import '../widgets/tile.dart';
 import '../widgets/finish_wird.dart';
@@ -34,9 +33,11 @@ class AyahScreen extends StatefulWidget {
     required this.sura,
     this.initialAya = 1,
     this.wird = false,
-      this.full = false,
+    this.full = false,
+    this.riwaya = Riwaya.soosi,
   });
   final AppController controller;
+  final Riwaya riwaya;
   final int sura;
   final int initialAya;
   final bool wird;
@@ -66,7 +67,9 @@ class _AyahScreenState extends State<AyahScreen> {
   late int _minAya = 1, _maxAya = surah.ayahCount;
 
   AppController get c => widget.controller;
-  Surah get surah => c.surah(widget.sura);
+  Surah get surah => c.surahOf(widget.riwaya, widget.sura);
+  bool get _soosi => widget.riwaya == Riwaya.soosi;
+  QuranRepository get _quran => widget.riwaya.quran;
 
   @override
   void initState() {
@@ -79,9 +82,9 @@ class _AyahScreenState extends State<AyahScreen> {
       if (widget.sura == from.sura) _minAya = from.aya;
       if (widget.sura == to.sura) _maxAya = to.aya;
     }
-    final read = QuranRepository.instance.readSurah(widget.sura);
+    final read = _quran.readSurah(widget.sura);
     if (read != null) _loaded = _read = read.sublist(_minAya - 1, _maxAya);
-    _ayat = QuranRepository.instance.surahAyahs(widget.sura).then(
+    _ayat = _quran.surahAyahs(widget.sura).then(
         (a) => _loaded = a.sublist(_minAya - 1, _maxAya));
     _loadBookmarks();
     Notes.instance.loadOnce();
@@ -98,6 +101,7 @@ class _AyahScreenState extends State<AyahScreen> {
   }
 
   Future<void> _loadBookmarks() async {
+    if (!_soosi) return; // bookmarks belong to As-Susi's ayat
     final all = await AppDatabase.instance.bookmarks();
     if (!mounted) return;
     setState(() => _marked =
@@ -120,7 +124,7 @@ class _AyahScreenState extends State<AyahScreen> {
     }
     final top = visible.reduce((a, b) => a < b ? a : b);
     final ayah = _loaded[top - 1];
-    c.setPosition(ayah.sura, ayah.aya, ayah.page);
+    c.setPositionOf(widget.riwaya, ayah.sura, ayah.aya, ayah.page);
     if (!widget.wird) return;
     // An ayah counts as seen once its end is on the screen.
     final ends = _positions.itemPositions.value
@@ -183,7 +187,11 @@ class _AyahScreenState extends State<AyahScreen> {
 
   void _openSurah(int number) {
     if (number < _minSura || number > _maxSura) return;
-    openReader(context, c, sura: number, replace: true, wird: widget.wird);
+    openReader(context, c,
+        sura: number,
+        replace: true,
+        wird: widget.wird,
+        riwaya: widget.riwaya);
   }
 
   @override
@@ -198,7 +206,8 @@ class _AyahScreenState extends State<AyahScreen> {
           onTap: widget.wird
               ? null
               : () async {
-                  final n = await pickSurah(context, c);
+                  final n =
+                      await pickSurah(context, c, riwaya: widget.riwaya);
                   if (n != null) _openSurah(n);
                 },
           child: Row(
@@ -220,6 +229,7 @@ class _AyahScreenState extends State<AyahScreen> {
             icon: const Icon(Icons.play_circle_outline),
             onPressed: _auto ? null : _startAuto,
           ),
+          if (_soosi)
           IconButton(
             tooltip: context.t('Search'),
             icon: const Icon(Icons.search),
@@ -251,8 +261,9 @@ class _AyahScreenState extends State<AyahScreen> {
                 case 'aya':
                   askNumber(context,
                           title: context.t('Go to ayah'),
-                          initial: c.position.sura == widget.sura
-                              ? c.position.aya
+                          initial: c.positionOf(widget.riwaya).sura ==
+                                  widget.sura
+                              ? c.positionOf(widget.riwaya).aya
                               : _minAya,
                           min: _minAya,
                           max: _maxAya)
@@ -304,7 +315,9 @@ class _AyahScreenState extends State<AyahScreen> {
               itemBuilder: (context, i) {
                 if (i == 0)
                   return _SurahHeader(
-                      surah: surah, basmala: _minAya == 1 ? c.basmala : '');
+                      surah: surah,
+                      basmala:
+                          _minAya == 1 ? c.basmalaOf(widget.riwaya) : '');
                 if (i == ayat.length + 1) {
                   return _Footer(
                     sura: widget.sura,
@@ -324,9 +337,11 @@ class _AyahScreenState extends State<AyahScreen> {
                   bookmarked: _marked.contains(a.aya),
                   highlighted:
                       widget.initialAya > 1 && widget.initialAya == a.aya,
-                  onLongPress: () => _toggleBookmark(a),
-                  note: Notes.instance.of(a.sura, a.aya),
-                  onNote: () => editNote(context, c, a.sura, a.aya),
+                  onLongPress: _soosi ? () => _toggleBookmark(a) : null,
+                  note: _soosi ? Notes.instance.of(a.sura, a.aya) : null,
+                  onNote: _soosi
+                      ? () => editNote(context, c, a.sura, a.aya)
+                      : null,
                 );
               },
             ),
@@ -393,7 +408,7 @@ class _SurahHeader extends StatelessWidget {
               Text('سُورَةُ ${surah.nameUthmani}',
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
-                      fontFamily: quranFont,
+                      fontFamily: RiwayaScope.of(context).font,
                       fontSize: 28,
                       color: scheme.primary)),
               Text(
@@ -406,7 +421,7 @@ class _SurahHeader extends StatelessWidget {
           if (surah.hasBasmalaHeader && basmala.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 14),
-              child: Text(showWasl(basmala),
+              child: Text(RiwayaScope.of(context).show(basmala),
                   textDirection: TextDirection.rtl,
                   style: quranStyle(context,
                       size: 28, color: scheme.onSurface)),
@@ -432,9 +447,9 @@ class _AyahTile extends StatelessWidget {
   final double fontSize;
   final bool bookmarked;
   final bool highlighted;
-  final VoidCallback onLongPress;
+  final VoidCallback? onLongPress;
   final String? note;
-  final VoidCallback onNote;
+  final VoidCallback? onNote; // none: no notes here
 
   @override
   Widget build(BuildContext context) {
@@ -470,7 +485,7 @@ class _AyahTile extends StatelessWidget {
                 const Spacer(),
                 if (bookmarked)
                   Icon(Icons.bookmark, size: 18, color: scheme.primary),
-                if (note == null)
+                if (note == null && onNote != null)
                   IconButton(
                     tooltip: context.t('Note'),
                     visualDensity: VisualDensity.compact,
@@ -483,7 +498,8 @@ class _AyahTile extends StatelessWidget {
             const SizedBox(height: 10),
             LayoutBuilder(
               builder: (context, box) => Text.rich(
-                quranSpan(showWasl(ayah.text), quranStyle(context,
+                quranSpan(RiwayaScope.of(context).show(ayah.text),
+                    quranStyle(context,
                     // The widest word is 5 times the size and must not break.
                     size: min(fontSize, max(18, box.maxWidth / 5.05)),
                     color: scheme.onSurface,

@@ -2,9 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../data/arabic.dart';
-import '../main.dart' show quranFont;
 import '../models/surah.dart';
+import '../riwaya.dart';
 import 'quran_ink.dart';
 
 /// Renders one mushaf page from its digital lines (no images / PDF).
@@ -15,6 +14,9 @@ import 'quran_ink.dart';
 ///
 /// With [zoom] above 1 the text is that much larger: the words of the page
 /// flow into as many lines as they need and the page scrolls.
+///
+/// A Hafs page has no printed lines in its data (see [Riwaya.printedLines]):
+/// its words flow, in the size that fills the page.
 class MushafPage extends StatelessWidget {
   const MushafPage({
     super.key,
@@ -22,12 +24,14 @@ class MushafPage extends StatelessWidget {
     required this.lines,
     this.textColor,
     this.zoom = 1,
+    this.riwaya = Riwaya.soosi,
   });
 
   final int pageNumber;
   final List<MushafLine> lines;
   final Color? textColor;
   final double zoom;
+  final Riwaya riwaya;
 
   static const _base = 20.0;
   static const _rows = 15;
@@ -38,11 +42,14 @@ class MushafPage extends StatelessWidget {
 
   List<Size> get _lineSizes => _sizes[pageNumber] ??= [
         for (final l in lines)
-          l.kind == LineKind.ayah ? _measure(_words(l)) : Size.zero,
+          l.kind == LineKind.ayah ? _measure(_words(l), riwaya.font) : Size.zero,
       ];
 
-  static String _words(MushafLine l) =>
-      showWasl(l.text).split(' ').where((w) => w.isNotEmpty).join(' ');
+  String _words(MushafLine l) =>
+      riwaya.show(l.text).split(' ').where((w) => w.isNotEmpty).join(' ');
+
+  /// Font size that makes a flowing page fill its box, by page and box.
+  static final _fitted = <String, double>{};
 
   /// Word space of the font, and the smallest one used (shares of the size).
   static const _space = .22, _minSpace = .12;
@@ -56,6 +63,15 @@ class MushafPage extends StatelessWidget {
 
     return LayoutBuilder(builder: (context, box) {
       final width = box.maxWidth;
+      if (!riwaya.printedLines) {
+        final fs = zoom > 1
+            ? width / 16 * zoom
+            : _fit(context, width, box.maxHeight, accent, opening);
+        return _flowing(
+            quranStyle(context, size: fs, color: color, height: 1), width,
+            accent, opening,
+            scroll: zoom > 1, height: box.maxHeight);
+      }
       final rows = opening ? math.max(lines.length, 8) : _rows;
       final lineH = box.maxHeight / rows;
 
@@ -108,14 +124,83 @@ class MushafPage extends StatelessWidget {
     });
   }
 
+  /// The words of the page at size [fs], as [_flowing] lays them out: their
+  /// height.
+  double _height(BuildContext context, double fs, double width, Color accent,
+      bool opening) {
+    final style = quranStyle(context, size: fs, color: Colors.black, height: 1);
+    var h = 0.0;
+    for (final (text, header) in _blocks()) {
+      if (header) {
+        // the title box or basmala, with the space around it in [_flowing]
+        h += fs * 2.6;
+        continue;
+      }
+      final tp = TextPainter(
+        text: quranSpan(text, style.copyWith(height: _flowHeight), accent),
+        textDirection: TextDirection.rtl,
+        textAlign: opening ? TextAlign.center : TextAlign.justify,
+      )..layout(maxWidth: width);
+      h += tp.height;
+      tp.dispose();
+    }
+    return h;
+  }
+
+  /// The largest size at which the page fits its box, found by halving.
+  double _fit(BuildContext context, double width, double height, Color accent,
+      bool opening) {
+    final key = '${riwaya.name}/$pageNumber/${width.round()}x${height.round()}'
+        '/${QuranInk.of(context).name}';
+    final known = _fitted[key];
+    if (known != null) return known;
+    var lo = 8.0, hi = width / (opening ? 9 : 11);
+    for (var i = 0; i < 9; i++) {
+      final mid = (lo + hi) / 2;
+      if (_height(context, mid, width, accent, opening) <= height) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return _fitted[key] = lo;
+  }
+
+  static const _flowHeight = 1.9;
+
+  /// The text between two headers as one block, and each header: (text, is
+  /// it a header).
+  List<(String, bool)> _blocks() {
+    final out = <(String, bool)>[];
+    final words = <String>[];
+    void flush() {
+      if (words.isEmpty) return;
+      out.add((words.join(' '), false));
+      words.clear();
+    }
+
+    for (final l in lines) {
+      if (l.kind == LineKind.ayah) {
+        words.add(riwaya.show(l.text).trim());
+        continue;
+      }
+      flush();
+      out.add((l.text, true));
+    }
+    flush();
+    return out;
+  }
+
   /// The larger view: the ayah lines between two headers become one text.
-  Widget _flowing(TextStyle style, double width, Color accent, bool opening) {
+  /// Hafs pages are always shown so; at size 1 without scrolling.
+  Widget _flowing(TextStyle style, double width, Color accent, bool opening,
+      {bool scroll = true, double height = 0}) {
     final children = <Widget>[];
     final words = <String>[];
     void flush() {
       if (words.isEmpty) return;
       children.add(Text.rich(
-        quranSpan(words.join(' '), style.copyWith(height: 1.9), accent),
+        quranSpan(words.join(' '), style.copyWith(height: _flowHeight), accent),
         textAlign: opening ? TextAlign.center : TextAlign.justify,
       ));
       words.clear();
@@ -123,7 +208,7 @@ class MushafPage extends StatelessWidget {
 
     for (final l in lines) {
       if (l.kind == LineKind.ayah) {
-        words.add(showWasl(l.text).trim());
+        words.add(riwaya.show(l.text).trim());
         continue;
       }
       flush();
@@ -137,23 +222,31 @@ class MushafPage extends StatelessWidget {
       ));
     }
     flush();
+    final column = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+    // At size 1 the page was sized to fit; should a phone draw it a little
+    // taller, it can still be moved rather than be cut.
     return Directionality(
       textDirection: TextDirection.rtl,
       child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
+        physics: scroll ? null : const ClampingScrollPhysics(),
+        child: scroll
+            ? column
+            : ConstrainedBox(
+                constraints: BoxConstraints(minHeight: height),
+                child: column),
       ),
     );
   }
 
-  static Size _measure(String text) {
+  static Size _measure(String text, String family) {
     final tp = TextPainter(
       text: TextSpan(
           text: text,
-          style: const TextStyle(
-              fontFamily: quranFont, fontSize: _base, height: 1)),
+          style: TextStyle(fontFamily: family, fontSize: _base, height: 1)),
       textDirection: TextDirection.rtl,
       maxLines: 1,
     )..layout();
@@ -187,13 +280,13 @@ class MushafPage extends StatelessWidget {
           ),
         );
       case LineKind.basmala:
-        return Text(showWasl(l.text),
+        return Text(riwaya.show(l.text),
             style: style, overflow: TextOverflow.visible, softWrap: false);
       case LineKind.ayah:
         // Mushaf lines are full width; only a genuinely short line (rare)
         // is centred instead of being stretched.
         if (opening || natural < width * .55) {
-          return Text.rich(quranSpan(showWasl(l.text), style, accent),
+          return Text.rich(quranSpan(riwaya.show(l.text), style, accent),
               overflow: TextOverflow.visible,
               softWrap: false,
               textAlign: TextAlign.center);

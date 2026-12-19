@@ -10,6 +10,7 @@ import '../main.dart';
 import '../models/surah.dart';
 import '../notes.dart';
 import '../platform/phone.dart';
+import '../riwaya.dart';
 import '../widgets/auto_bar.dart';
 import '../widgets/tile.dart';
 import '../widgets/mushaf_page.dart';
@@ -29,9 +30,11 @@ class MushafScreen extends StatefulWidget {
       required this.controller,
       required this.initialPage,
       this.wird = false,
-      this.full = false});
+      this.full = false,
+      this.riwaya = Riwaya.soosi});
   final AppController controller;
   final int initialPage;
+  final Riwaya riwaya;
   final bool wird;
   final bool full; // starts in full screen
 
@@ -40,7 +43,8 @@ class MushafScreen extends StatefulWidget {
 }
 
 class _MushafScreenState extends State<MushafScreen> {
-  final _quran = QuranRepository.instance;
+  late final _quran = widget.riwaya.quran;
+  bool get _soosi => widget.riwaya == Riwaya.soosi;
   late final PageController _pager;
   // First and last page offered. Kept here: finishing moves the wird on.
   int _min = 1, _max = totalPages;
@@ -177,7 +181,7 @@ class _MushafScreenState extends State<MushafScreen> {
     }
     if (!initial) _zoomTo(1);
     final first = await _quran.firstAyahOnPage(page);
-    final marked =
+    final marked = _soosi &&
         await AppDatabase.instance.isBookmarked(first.sura, first.aya);
     if (!mounted || _page != page) return;
     setState(() {
@@ -185,9 +189,9 @@ class _MushafScreenState extends State<MushafScreen> {
       _bookmarked = marked;
     });
     // Keep the exact ayah when the page was opened for it.
-    final pos = c.position;
+    final pos = c.positionOf(widget.riwaya);
     if (!(initial && pos.page == page)) {
-      c.setPosition(first.sura, first.aya, page);
+      c.setPositionOf(widget.riwaya, first.sura, first.aya, page);
     }
     if (widget.wird) {
       c.wird.seen(c.position.sura, c.position.aya, page: page);
@@ -197,6 +201,7 @@ class _MushafScreenState extends State<MushafScreen> {
   bool _hasNotes = false; // to an ayah of this page
 
   Future<void> _checkNotes(int page) async {
+    if (!_soosi) return; // notes belong to As-Susi's ayat
     await Notes.instance.loadOnce();
     final ayat = await _quran.ayahsOnPage(page);
     if (!mounted || _page != page) return;
@@ -273,8 +278,8 @@ class _MushafScreenState extends State<MushafScreen> {
                     : null,
                 itemCount: _max - _min + 1,
                 onPageChanged: (i) => _onPage(_min + i),
-                itemBuilder: (context, i) =>
-                    _PageItem(controller: c, page: _min + i),
+                itemBuilder: (context, i) => _PageItem(
+                    controller: c, page: _min + i, riwaya: widget.riwaya),
               ),
             );
           },
@@ -283,7 +288,8 @@ class _MushafScreenState extends State<MushafScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final surah = c.surah(_first?.sura ?? c.surahForPage(_page).number);
+    final surah = c.surahOf(widget.riwaya,
+        _first?.sura ?? (_soosi ? c.surahForPage(_page).number : 1));
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -292,6 +298,7 @@ class _MushafScreenState extends State<MushafScreen> {
         title: Text('${surah.nameEn} · ${surah.nameAr}',
             overflow: TextOverflow.ellipsis),
         actions: [
+          if (_soosi) ...[
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: context.t('Search'),
@@ -315,6 +322,7 @@ class _MushafScreenState extends State<MushafScreen> {
               _checkNotes(_page);
             },
           ),
+          ],
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: context.t('Text size'),
@@ -514,9 +522,11 @@ Future<void> _showDisplay(BuildContext context, AppController c,
     );
 
 class _PageItem extends StatefulWidget {
-  const _PageItem({required this.controller, required this.page});
+  const _PageItem(
+      {required this.controller, required this.page, required this.riwaya});
   final AppController controller;
   final int page;
+  final Riwaya riwaya;
 
   @override
   State<_PageItem> createState() => _PageItemState();
@@ -525,7 +535,8 @@ class _PageItem extends StatefulWidget {
 class _PageItemState extends State<_PageItem> {
   AppController get controller => widget.controller;
   int get page => widget.page;
-  late final _lines = QuranRepository.instance.page(page);
+  late final _quran = widget.riwaya.quran;
+  late final _lines = _quran.page(page);
 
   // The same widget while nothing on it changes: the page is then not laid
   // out again each time another page becomes the current one.
@@ -533,14 +544,17 @@ class _PageItemState extends State<_PageItem> {
   MushafPage _page(List<MushafLine> lines) => _shown?.zoom == controller.pageZoom
       ? _shown!
       : _shown = MushafPage(
-          pageNumber: page, lines: lines, zoom: controller.pageZoom);
+          pageNumber: page,
+          lines: lines,
+          zoom: controller.pageZoom,
+          riwaya: widget.riwaya);
 
   @override
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return FutureBuilder<List<MushafLine>>(
       future: _lines,
-      initialData: QuranRepository.instance.readPage(page),
+      initialData: _quran.readPage(page),
       builder: (context, snap) {
         final lines = snap.data;
         if (lines == null) {

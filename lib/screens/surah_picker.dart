@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../models/surah.dart';
+import '../riwaya.dart';
 import '../l10n.dart';
 import '../widgets/tile.dart';
 
 /// Bottom sheet listing all 114 surahs; returns the chosen number.
-Future<int?> pickSurah(BuildContext context, AppController c) {
+Future<int?> pickSurah(BuildContext context, AppController c,
+    {Riwaya riwaya = Riwaya.soosi}) {
   return showModalBottomSheet<int>(
     context: context,
     isScrollControlled: true,
@@ -16,7 +18,7 @@ Future<int?> pickSurah(BuildContext context, AppController c) {
       initialChildSize: .75,
       maxChildSize: .95,
       builder: (ctx, scroll) => SurahList(
-        surahs: c.surahs,
+        surahs: c.surahsOf(riwaya),
         scrollController: scroll,
         onPick: (s) => Navigator.pop(ctx, s.number),
       ),

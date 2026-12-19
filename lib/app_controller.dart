@@ -7,6 +7,7 @@ import 'db/app_database.dart';
 import 'l10n.dart';
 import 'models/surah.dart';
 import 'platform/startup_language.dart';
+import 'riwaya.dart';
 import 'widgets/quran_ink.dart';
 import 'wird.dart';
 
@@ -142,6 +143,50 @@ class AppController extends ChangeNotifier {
 
   Surah surah(int number) => surahs[number - 1];
 
+  // ---- Hafs: its own surahs (other ayah counts) and its own last place ----
+
+  List<Surah> hafsSurahs = const [];
+  String hafsBasmala = '';
+  ReadingPosition hafsPosition = const ReadingPosition(1, 1, 1);
+
+  /// Opens the Hafs data once.
+  Future<void> loadHafs() async {
+    if (hafsSurahs.isNotEmpty) return;
+    final q = Riwaya.hafs.quran;
+    hafsSurahs = await q.surahs();
+    hafsBasmala = await q.meta('basmala');
+    final s = await _db.allSettings();
+    hafsPosition = ReadingPosition(
+        (int.tryParse(s['hafs_sura'] ?? '') ?? 1).clamp(1, 114),
+        (int.tryParse(s['hafs_aya'] ?? '') ?? 1).clamp(1, 286),
+        (int.tryParse(s['hafs_page'] ?? '') ?? 1).clamp(1, totalPages));
+  }
+
+  List<Surah> surahsOf(Riwaya r) => r == Riwaya.hafs ? hafsSurahs : surahs;
+  Surah surahOf(Riwaya r, int number) => surahsOf(r)[number - 1];
+  String basmalaOf(Riwaya r) => r == Riwaya.hafs ? hafsBasmala : basmala;
+  ReadingPosition positionOf(Riwaya r) =>
+      r == Riwaya.hafs ? hafsPosition : position;
+
+  /// The place read now, in the riwaya [r]. Only As-Susi's is the "last
+  /// read" of Home and the plan.
+  void setPositionOf(Riwaya r, int sura, int aya, int page) {
+    if (r == Riwaya.soosi) return setPosition(sura, aya, page);
+    if (hafsPosition.sura == sura &&
+        hafsPosition.aya == aya &&
+        hafsPosition.page == page) {
+      return;
+    }
+    hafsPosition = ReadingPosition(sura, aya, page);
+    _hafsTimer?.cancel();
+    _hafsTimer = Timer(const Duration(milliseconds: 600), () {
+      _db.setSettings(
+          {'hafs_sura': '$sura', 'hafs_aya': '$aya', 'hafs_page': '$page'});
+    });
+  }
+
+  Timer? _hafsTimer;
+
   Surah surahForPage(int page) =>
       surahs.lastWhere((s) => s.page <= page, orElse: () => surahs.first);
 
@@ -201,6 +246,7 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _hafsTimer?.cancel();
     dark.dispose();
     lang.dispose();
     ink.dispose();

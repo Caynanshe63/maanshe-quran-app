@@ -199,6 +199,8 @@ void main() {
     // a note written in the mushaf is under the ayah and in the list
     await tester.tap(find.text('Quran').last);
     await settle();
+    await tester.tap(find.byKey(const Key('soosi')));
+    await settle();
     await tester.tap(find.text('Al-Fatihah'));
     await settle();
     await tester.tap(find.byTooltip('Notes'));
@@ -219,6 +221,8 @@ void main() {
     await settle();
     expect(find.text('Read slowly'), findsOneWidget);
     await tester.pageBack();
+    await settle();
+    await tester.pageBack(); // the surah list, then the Quran tab
     await settle();
     await tester.tap(find.text('Bookmarks').last);
     await settle();
