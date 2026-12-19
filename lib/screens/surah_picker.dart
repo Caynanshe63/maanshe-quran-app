@@ -8,7 +8,7 @@ import '../widgets/tile.dart';
 
 /// Bottom sheet listing all 114 surahs; returns the chosen number.
 Future<int?> pickSurah(BuildContext context, AppController c,
-    {Riwaya riwaya = Riwaya.soosi}) {
+    {Riwaya riwaya = Riwaya.doori}) {
   return showModalBottomSheet<int>(
     context: context,
     isScrollControlled: true,

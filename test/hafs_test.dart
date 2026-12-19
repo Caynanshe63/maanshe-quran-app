@@ -13,7 +13,7 @@ import 'package:maanshe_quran/screens/mushaf_screen.dart';
 import 'package:maanshe_quran/widgets/mushaf_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-/// Hafs beside As-Susi: its own bundled data, its own reader place, and the
+/// Hafs beside Ad-Duri: its own bundled data, its own reader place, and the
 /// places where the two differ.
 void main() {
   final hafs = QuranRepository.hafs;
@@ -23,7 +23,7 @@ void main() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     for (final (family, path) in [
-      (quranFont, 'assets/fonts/soosi.9.ttf'),
+      (quranFont, 'assets/fonts/doori.9.ttf'),
       ('Hafs', 'assets/fonts/hafs.18.ttf'),
     ]) {
       await (FontLoader(family)
@@ -53,22 +53,22 @@ void main() {
     expect((await hafs.ayah(2, 286))!.page, 49);
   });
 
-  test('As-Susi stays as it was', () async {
+  test('Ad-Duri: 6217 ayat as numbered for Abu ‘Amr', () async {
     final surahs = await QuranRepository.instance.surahs();
     expect(surahs.fold<int>(0, (a, s) => a + s.ayahCount), 6217);
   });
 
   test('the differences are there, and show leaves Hafs untouched', () async {
     final counts = await hafs.differenceCounts();
-    expect(counts.values.fold(0, (a, b) => a + b), 4724);
+    expect(counts.values.fold(0, (a, b) => a + b), 2865);
     expect(counts[1], 2);
     final fatiha = await hafs.differences(1);
-    // مَلِك / مَالِك: ayah 2 in As-Susi, ayah 3 in Hafs.
-    expect((fatiha[1].soosiAya, fatiha[1].hafsAya), (2, 3));
+    // مَلِك / مَٰلِك: ayah 3 in Ad-Duri, ayah 4 in Hafs.
+    expect((fatiha[1].dooriAya, fatiha[1].hafsAya), (3, 4));
     expect(fatiha[1].hafs, contains('\u0670'));
     final text = (await hafs.ayah(1, 2))!.text;
     expect(Riwaya.hafs.show(text), text);
-    expect(Riwaya.soosi.show('ٱ'), showWasl('ٱ'));
+    expect(Riwaya.doori.show('ٱ'), showWasl('ٱ'));
   });
 
   testWidgets('Quran tab: Hafs opens its own mushaf and keeps its own place',
@@ -94,7 +94,7 @@ void main() {
 
     await tester.tap(find.text('Quran').last);
     await settle();
-    expect(find.byKey(const Key('soosi')), findsOneWidget);
+    expect(find.byKey(const Key('doori')), findsOneWidget);
     expect(find.byKey(const Key('learn')), findsOneWidget);
     await tester.tap(find.byKey(const Key('hafs')));
     await settle();
@@ -108,7 +108,7 @@ void main() {
         Riwaya.hafs);
     expect(find.byTooltip('Bookmark'), findsNothing);
     expect(c.hafsPosition.sura, 67);
-    expect(c.position.sura, 2, reason: 'As-Susi keeps its place');
+    expect(c.position.sura, 2, reason: 'Ad-Duri keeps its place');
     expect(tester.takeException(), isNull);
     await tester.pageBack();
     await settle();
@@ -119,8 +119,8 @@ void main() {
     await settle();
     await tester.tap(find.byKey(const Key('diff1')));
     await settle();
-    expect(find.text('1:3'), findsOneWidget); // Hafs ayah of مالك
-    expect(find.text('1:2'), findsWidgets);
+    expect(find.text('1:4'), findsOneWidget); // Hafs ayah of مالك
+    expect(find.text('1:3'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

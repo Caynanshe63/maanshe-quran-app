@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-/// A dua from the Quran (As-Susi text, [sura] and [aya] set) or from Hisn
+/// A dua from the Quran (Ad-Duri text, [sura] and [aya] set) or from Hisn
 /// al-Muslim. Built by tool/build_adhkar.py.
 class DailyDua {
   DailyDua.fromJson(Map<String, dynamic> j)

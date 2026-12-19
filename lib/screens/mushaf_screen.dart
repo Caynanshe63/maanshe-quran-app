@@ -31,7 +31,7 @@ class MushafScreen extends StatefulWidget {
       required this.initialPage,
       this.wird = false,
       this.full = false,
-      this.riwaya = Riwaya.soosi});
+      this.riwaya = Riwaya.doori});
   final AppController controller;
   final int initialPage;
   final Riwaya riwaya;
@@ -44,7 +44,7 @@ class MushafScreen extends StatefulWidget {
 
 class _MushafScreenState extends State<MushafScreen> {
   late final _quran = widget.riwaya.quran;
-  bool get _soosi => widget.riwaya == Riwaya.soosi;
+  bool get _main => widget.riwaya == Riwaya.doori;
   late final PageController _pager;
   // First and last page offered. Kept here: finishing moves the wird on.
   int _min = 1, _max = totalPages;
@@ -181,7 +181,7 @@ class _MushafScreenState extends State<MushafScreen> {
     }
     if (!initial) _zoomTo(1);
     final first = await _quran.firstAyahOnPage(page);
-    final marked = _soosi &&
+    final marked = _main &&
         await AppDatabase.instance.isBookmarked(first.sura, first.aya);
     if (!mounted || _page != page) return;
     setState(() {
@@ -201,7 +201,7 @@ class _MushafScreenState extends State<MushafScreen> {
   bool _hasNotes = false; // to an ayah of this page
 
   Future<void> _checkNotes(int page) async {
-    if (!_soosi) return; // notes belong to As-Susi's ayat
+    if (!_main) return; // notes belong to Ad-Duri's ayat
     await Notes.instance.loadOnce();
     final ayat = await _quran.ayahsOnPage(page);
     if (!mounted || _page != page) return;
@@ -289,7 +289,7 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   Widget build(BuildContext context) {
     final surah = c.surahOf(widget.riwaya,
-        _first?.sura ?? (_soosi ? c.surahForPage(_page).number : 1));
+        _first?.sura ?? (_main ? c.surahForPage(_page).number : 1));
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -298,7 +298,7 @@ class _MushafScreenState extends State<MushafScreen> {
         title: Text('${surah.nameEn} · ${surah.nameAr}',
             overflow: TextOverflow.ellipsis),
         actions: [
-          if (_soosi) ...[
+          if (_main) ...[
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: context.t('Search'),

@@ -17,7 +17,7 @@ import '../widgets/tile.dart';
 import 'tasbih_screen.dart';
 
 /// Adhkar from Hisn al-Muslim (assets/adhkar/adhkar.json, built by
-/// tool/build_adhkar.py; its Quran passages are the As-Susi text).
+/// tool/build_adhkar.py; its Quran passages are the Ad-Duri text).
 class AdhkarGroup {
   AdhkarGroup.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,

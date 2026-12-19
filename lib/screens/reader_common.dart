@@ -30,10 +30,10 @@ Future<void> openReader(
   bool replace = false,
   bool wird = false,
   bool full = false,
-  Riwaya riwaya = Riwaya.soosi,
+  Riwaya riwaya = Riwaya.doori,
 }) async {
-  // The plan is As-Susi's.
-  if (riwaya != Riwaya.soosi) wird = false;
+  // The plan is Ad-Duri's.
+  if (riwaya != Riwaya.doori) wird = false;
   final q = riwaya.quran;
   if (riwaya == Riwaya.hafs) await c.loadHafs();
   var ayah = await q.ayah(sura, aya);

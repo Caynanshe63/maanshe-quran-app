@@ -213,7 +213,7 @@ void main() {
     expect(words[2].startsWith('الل'), isTrue);
   });
 
-  test('Hisn al-Muslim is complete and quotes the As-Susi text', () async {
+  test('Hisn al-Muslim is complete and quotes the Ad-Duri text', () async {
     final book = _read('hisn');
     expect(book.length, 132);
     expect([for (final g in book) for (final d in g.items) d.id]..sort(),

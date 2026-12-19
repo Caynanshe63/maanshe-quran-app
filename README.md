@@ -1,13 +1,16 @@
 # Maanshe Quran (Flutter + SQLite)
 
-Offline Quran reader, **riwayat As-Susi 'an Abi 'Amr (رواية السوسي عن أبي عمرو)**,
-rendered as real Arabic text (no PDF or page images).
+Offline Quran reader, **riwayat Ad-Duri 'an Abi 'Amr (رواية الدوري عن أبي عمرو)**, with
+**Hafs 'an 'Asim** as a second riwaya, rendered as real Arabic text (no PDF or page images).
+Until December 2026 the main riwaya was As-Susi 'an Abi 'Amr; at the owner's request Ad-Duri
+replaced it (same numbering and pages, so bookmarks, plan and notes carry over).
 Successor of the PWA https://maanshe-quran.netlify.app/ (repo `Caynanshe63/maanshe-quran`).
 
 ## Features
 - **Two reading modes**, chosen in the settings:
-  - **Mushaf**: 604 pages × 15 lines (8 on the two opening pages), justified like a
-    printed mushaf, surah title frames and basmala. Right-to-left page swipe, next/previous
+  - **Mushaf**: 604 pages, each with exactly the ayat of the printed page, surah title
+    frames and basmala. The KFGQPC Ad-Duri and Hafs data do not mark where each line breaks,
+    so the words of a page flow and are fitted to the screen (not the printed 15 lines). Right-to-left page swipe, next/previous
     buttons, go to page, surah + juz + page shown.
   - **Ayah by Ayah**: one surah at a time, every ayah in its own section with its
     number, page and juz. Lazy list (fast even for Al-Baqarah), surah picker, previous/next
@@ -24,13 +27,29 @@ Successor of the PWA https://maanshe-quran.netlify.app/ (repo `Caynanshe63/maans
 - 100% offline: the Quran text, font and search index ship inside the app.
 
 ## Quran text: source and verification
+
+### Ad-Duri (main riwaya)
+| | |
+|---|---|
+| Text | **KFGQPC Doori Uthmanic Data v0.9 (update 1.0)**, King Fahd Complex, mirror `thetruetruth/quran-data-kfgqpc` (`doori/`) |
+| Font | **KFGQPC Doori Uthmanic v0.9** (`assets/fonts/doori.9.ttf`, sha256 `8a3c14c5…5c7bf746`) |
+| Source file | `data_source/kfgqpc_doori/DooriData_v09.json`, sha256 `169b949d…1dc90d7d` (identical from GitHub raw and jsDelivr at commit `e35e7b59`) |
+
+`python tool/build_quran_db.py doori` writes `assets/quran/doori.db` with the same checks as below
+(6217 ayat, order, **all 114 surah start pages equal the Abu 'Amr PDF**). Its page and line
+fields equal the As-Susi data for every ayah. The only line breaks in its text are the 5 ayat
+that go on to the next page; those are split there, one part on each page. Ad-Duri readings
+are checked in tests (e.g. `يُؤۡمِنُونَ` with hamza, `فِيهِۛ هُدٗى` without idgham kabir).
+The adhkar, daily duas and Hisn al-Muslim quote the Ad-Duri text (`tool/build_adhkar.py`).
+
+### As-Susi (former main riwaya, kept as a source)
 | | |
 |---|---|
 | Text | **KFGQPC Soosi Uthmanic Data v0.9 (update 1.0)**, King Fahd Glorious Quran Printing Complex ([qurancomplex.gov.sa/techquran/dev](https://qurancomplex.gov.sa/en/techquran/dev/)), via the mirror `thetruetruth/quran-data-kfgqpc` |
 | Font | **KFGQPC SOOSI Uthmanic Script v0.09** (`assets/fonts/soosi.9.ttf`) |
 | Source file | `data_source/kfgqpc_soosi/SoosiData09.json`, sha256 `81af6383…5a82aa81b` (identical from GitHub raw and jsDelivr) |
 
-`tool/build_quran_db.py` builds `assets/quran/quran.db` from that file **without editing
+`tool/build_quran_db.py soosi` builds `assets/quran/quran.db` (no longer shipped) from that file **without editing
 the text**, and fails if any check fails:
 - sha256 of the source; 114 surahs; 6217 ayat; surah and ayah order without gaps; no empty ayah
 - every ayah splits into exactly the number of mushaf lines its `line_start/line_end` says
@@ -50,8 +69,8 @@ No verified digital text with the Basri numbering was found, so the app uses the
 numbering rather than re-numbering it by hand.
 
 ### Second riwaya: Hafs from 'Asim
-The Quran tab offers **Abu 'Amr · As-Susi** (the main riwaya: plan, bookmarks, notes, search),
-**Hafs from 'Asim**, and learning to read Arabic.
+The Quran tab offers four cards: **Abu 'Amr · Ad-Duri** (the main riwaya: plan, bookmarks, notes, search),
+**Hafs from 'Asim**, learning to read Arabic, and where the two riwayat differ.
 
 | | |
 |---|---|
@@ -67,13 +86,13 @@ lines. (Computing the breaks reproduced only ~52% of the known As-Susi lines, so
 
 `tool/build_differences.py` (run after every Hafs build) aligns both texts word by word per surah
 (difflib; signs that only mark pauses or wasl are ignored for the comparison) and stores
-**4724 places in 105 surahs** in `hafs.db` table `differences(sura, soosi_aya, soosi, hafs_aya,
+**2865 places in 102 surahs** (Ad-Duri vs Hafs) in `hafs.db` table `differences(sura, doori_aya, doori, hafs_aya,
 hafs)`, shown in *Where they differ*. The words shown are copied from the two KFGQPC texts.
 Hafs keeps its own last place (`hafs_sura/aya/page` settings); plan, bookmarks, notes and search
-stay with As-Susi.
+stay with Ad-Duri. (The Hafs copy on the phone is `quran_kfgqpc_hafs_v2.db`: v1 compared with As-Susi.)
 
 ## Data layout (SQLite)
-`assets/quran/quran.db` (read-only, copied to the device on first start):
+`assets/quran/doori.db` and `hafs.db` (read-only, copied to the device on first start):
 
 | table | columns |
 |---|---|
@@ -94,7 +113,7 @@ lib/data/arabic.dart          search normalisation (same rules as the Python bui
 lib/db/app_database.dart      bookmarks + settings
 lib/widgets/mushaf_page.dart  renders one 15-line page from text
 lib/screens/                  home, mushaf, ayah, search, bookmarks, surah picker
-tool/build_quran_db.py        builds + validates quran.db
+tool/build_quran_db.py        builds + validates doori.db / hafs.db (and the old quran.db)
 test/                         data, search, flow and rendering tests
 ```
 
@@ -106,7 +125,7 @@ flutter test                      # 41 tests: data, search, flow, rendering (wri
 flutter run                       # phone/emulator
 flutter build apk --release       # build/app/outputs/flutter-apk/app-release.apk
 ```
-To rebuild the Quran DB: `python tool/build_quran_db.py`, then change `_fileName` in
+To rebuild a Quran DB: `python tool/build_quran_db.py doori` (or `hafs`), then change `_fileName` in
 `lib/data/quran_repository.dart` so installed apps pick up the new copy.
 
 ### iOS
@@ -136,8 +155,8 @@ Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Andro
 - `lib/wird.dart`: the goal (ayat, pages, hizb or juz per day), where each part starts and ends, and
   the streak. Days are stored in `wird_days` of `maanshe_user.db`. Hizb starts: `lib/data/hizb.dart`.
 - `assets/adhkar/adhkar.json` is built by `tool/build_adhkar.py` from `data_source/hisn_almuslim/`
-  (Hisn al-Muslim, hisnmuslim.com API). Its Hafs quotations are replaced by the As-Susi text of
-  `quran.db`. Three vowel misprints of the source are corrected (`MISPRINTS`).
+  (Hisn al-Muslim, hisnmuslim.com API). Its Hafs quotations are replaced by the Ad-Duri text of
+  `doori.db`. Three vowel misprints of the source are corrected (`MISPRINTS`).
 
 - `lib/adhkar_progress.dart`: today's adhkar counts, one JSON value in `settings` (`adhkar_today`).
   The tasbih counter uses `tasbih_count` and `tasbih_target`.
@@ -152,6 +171,6 @@ Icons: edit `tool/app_icon.svg`, then run `python tool/gen_icons.py` (web, Andro
 Somali (default) and English, interface only: `lib/l10n.dart`; download messages in `web/offline.js`.
 The Quran and the adhkar text are never translated.
 
-The alif of wasl is shown as ٱ, like in the As-Susi PDF (`showWasl` in `lib/data/arabic.dart`); `quran.db`
+The alif of wasl is shown as ٱ, like in the Abu 'Amr PDF (`showWasl` in `lib/data/arabic.dart`); `doori.db`
 keeps the original KFGQPC spelling. The line over the words of prostration is
 not shown either (the PDF has only ۩). The dot of an eased hamza stays: it is part of the reading and is in the PDF.

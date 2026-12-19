@@ -34,7 +34,7 @@ class AyahScreen extends StatefulWidget {
     this.initialAya = 1,
     this.wird = false,
     this.full = false,
-    this.riwaya = Riwaya.soosi,
+    this.riwaya = Riwaya.doori,
   });
   final AppController controller;
   final Riwaya riwaya;
@@ -68,7 +68,7 @@ class _AyahScreenState extends State<AyahScreen> {
 
   AppController get c => widget.controller;
   Surah get surah => c.surahOf(widget.riwaya, widget.sura);
-  bool get _soosi => widget.riwaya == Riwaya.soosi;
+  bool get _main => widget.riwaya == Riwaya.doori;
   QuranRepository get _quran => widget.riwaya.quran;
 
   @override
@@ -101,7 +101,7 @@ class _AyahScreenState extends State<AyahScreen> {
   }
 
   Future<void> _loadBookmarks() async {
-    if (!_soosi) return; // bookmarks belong to As-Susi's ayat
+    if (!_main) return; // bookmarks belong to Ad-Duri's ayat
     final all = await AppDatabase.instance.bookmarks();
     if (!mounted) return;
     setState(() => _marked =
@@ -229,7 +229,7 @@ class _AyahScreenState extends State<AyahScreen> {
             icon: const Icon(Icons.play_circle_outline),
             onPressed: _auto ? null : _startAuto,
           ),
-          if (_soosi)
+          if (_main)
           IconButton(
             tooltip: context.t('Search'),
             icon: const Icon(Icons.search),
@@ -337,9 +337,9 @@ class _AyahScreenState extends State<AyahScreen> {
                   bookmarked: _marked.contains(a.aya),
                   highlighted:
                       widget.initialAya > 1 && widget.initialAya == a.aya,
-                  onLongPress: _soosi ? () => _toggleBookmark(a) : null,
-                  note: _soosi ? Notes.instance.of(a.sura, a.aya) : null,
-                  onNote: _soosi
+                  onLongPress: _main ? () => _toggleBookmark(a) : null,
+                  note: _main ? Notes.instance.of(a.sura, a.aya) : null,
+                  onNote: _main
                       ? () => editNote(context, c, a.sura, a.aya)
                       : null,
                 );

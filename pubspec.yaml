@@ -23,7 +23,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/quran/quran.db
+    - assets/quran/doori.db
     - assets/quran/hafs.db
     - assets/icons/icon-512.png
     - assets/adhkar/adhkar.json
@@ -33,9 +33,9 @@ flutter:
     - assets/prayer/cities.txt
   fonts:
     # KFGQPC SOOSI Uthmanic Script v0.09 — King Fahd Glorious Quran Printing Complex
-    - family: Soosi
+    - family: Doori
       fonts:
-        - asset: assets/fonts/soosi.9.ttf
+        - asset: assets/fonts/doori.9.ttf
     # KFGQPC Uthmanic Script HAFS v18 — King Fahd Glorious Quran Printing Complex
     - family: Hafs
       fonts:

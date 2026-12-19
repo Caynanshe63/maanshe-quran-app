@@ -168,10 +168,10 @@ class AppController extends ChangeNotifier {
   ReadingPosition positionOf(Riwaya r) =>
       r == Riwaya.hafs ? hafsPosition : position;
 
-  /// The place read now, in the riwaya [r]. Only As-Susi's is the "last
+  /// The place read now, in the riwaya [r]. Only Ad-Duri's is the "last
   /// read" of Home and the plan.
   void setPositionOf(Riwaya r, int sura, int aya, int page) {
-    if (r == Riwaya.soosi) return setPosition(sura, aya, page);
+    if (r == Riwaya.doori) return setPosition(sura, aya, page);
     if (hafsPosition.sura == sura &&
         hafsPosition.aya == aya &&
         hafsPosition.page == page) {

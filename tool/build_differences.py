@@ -25,7 +25,7 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOOSI = ROOT / "assets" / "quran" / "quran.db"
+SOOSI = ROOT / "assets" / "quran" / "doori.db"  # Ad-Duri (Abu 'Amr)
 HAFS = ROOT / "assets" / "quran" / "hafs.db"
 
 # The same as showWasl() in lib/data/arabic.dart.
@@ -88,12 +88,12 @@ def main() -> int:
     h.executescript("""
         DROP TABLE IF EXISTS differences;
         CREATE TABLE differences(id INTEGER PRIMARY KEY, sura INTEGER NOT NULL,
-          soosi_aya INTEGER NOT NULL, soosi TEXT NOT NULL,
+          doori_aya INTEGER NOT NULL, doori TEXT NOT NULL,
           hafs_aya INTEGER NOT NULL, hafs TEXT NOT NULL);
         CREATE INDEX idx_differences_sura ON differences(sura);
     """)
     h.executemany(
-        "INSERT INTO differences(sura, soosi_aya, soosi, hafs_aya, hafs) VALUES(?,?,?,?,?)",
+        "INSERT INTO differences(sura, doori_aya, doori, hafs_aya, hafs) VALUES(?,?,?,?,?)",
         rows)
     h.commit()
     h.execute("VACUUM")

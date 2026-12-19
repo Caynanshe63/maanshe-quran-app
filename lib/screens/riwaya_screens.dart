@@ -35,8 +35,8 @@ class _RiwayaSurahsScreenState extends State<RiwayaSurahsScreen> {
       appBar: AppBar(
         title: Text(context.t(r.name)),
         actions: [
-          // Search reads As-Susi's text only.
-          if (r == Riwaya.soosi)
+          // Search reads Ad-Duri's text only.
+          if (r == Riwaya.doori)
             IconButton(
               tooltip: context.t('Search the Quran'),
               icon: const Icon(Icons.search),
@@ -98,7 +98,7 @@ class _RiwayaSurahsScreenState extends State<RiwayaSurahsScreen> {
   }
 }
 
-/// Where As-Susi and Hafs are written differently: the surahs first.
+/// Where Ad-Duri and Hafs are written differently: the surahs first.
 class DifferencesScreen extends StatefulWidget {
   const DifferencesScreen({super.key, required this.controller});
   final AppController controller;
@@ -134,7 +134,7 @@ class _DifferencesScreenState extends State<DifferencesScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: Text(
                   context.t(
-                      'Words written or read differently in As-Susi and Hafs: {0} places in {1} surahs. Tap a surah to see them.',
+                      'Words written or read differently in Ad-Duri and Hafs: {0} places in {1} surahs. Tap a surah to see them.',
                       [total, counts.length]),
                   style:
                       TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
@@ -204,7 +204,7 @@ class _SurahDifferences extends StatelessWidget {
                                   fontWeight: FontWeight.w600,
                                   color: scheme.onSurfaceVariant))),
                       Expanded(
-                          child: Text(context.t(Riwaya.soosi.name),
+                          child: Text(context.t(Riwaya.doori.name),
                               textAlign: TextAlign.end,
                               style: TextStyle(
                                   fontSize: 13,
@@ -236,10 +236,10 @@ class _SurahDifferences extends StatelessWidget {
                       Expanded(
                           child: _Side(
                               controller: c,
-                              riwaya: Riwaya.soosi,
+                              riwaya: Riwaya.doori,
                               sura: surah.number,
-                              aya: d.soosiAya,
-                              text: d.soosi)),
+                              aya: d.dooriAya,
+                              text: d.doori)),
                     ],
                   ),
                 ),
@@ -268,7 +268,7 @@ class _Side extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final soosi = riwaya == Riwaya.soosi;
+    final main = riwaya == Riwaya.doori;
     return InkWell(
       onTap: () =>
           openReader(context, controller, sura: sura, aya: aya, riwaya: riwaya),
@@ -279,7 +279,7 @@ class _Side extends StatelessWidget {
             Text('$sura:$aya',
                 style: TextStyle(
                     fontSize: 12,
-                    color: soosi ? accent(context) : scheme.onSurfaceVariant)),
+                    color: main ? accent(context) : scheme.onSurfaceVariant)),
             const SizedBox(height: 2),
             RiwayaScope(
               riwaya: riwaya,

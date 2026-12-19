@@ -56,8 +56,8 @@ SystemUiOverlayStyle barStyle(Brightness b) => (b == Brightness.dark
         : SystemUiOverlayStyle.dark)
     .copyWith(statusBarColor: barColor(b));
 
-/// Font family of the KFGQPC As-Susi Uthmanic font (assets/fonts/soosi.9.ttf).
-const quranFont = 'Soosi';
+/// Font family of the KFGQPC Ad-Duri Uthmanic font (assets/fonts/doori.9.ttf).
+const quranFont = 'Doori';
 
 /// Arabic outside the Quran text: surah names, menus, search box.
 const arabicUiFont = 'ArabicUi';

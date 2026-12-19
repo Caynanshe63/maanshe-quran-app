@@ -24,7 +24,7 @@ class MushafPage extends StatelessWidget {
     required this.lines,
     this.textColor,
     this.zoom = 1,
-    this.riwaya = Riwaya.soosi,
+    this.riwaya = Riwaya.doori,
   });
 
   final int pageNumber;

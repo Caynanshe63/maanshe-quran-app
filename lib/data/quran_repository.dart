@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -10,26 +11,26 @@ import 'arabic.dart';
 
 /// One place where the two readings differ: the words of each, and the ayah
 /// they are in (the two count the ayat differently).
-typedef Difference = ({int soosiAya, String soosi, int hafsAya, String hafs});
+typedef Difference = ({int dooriAya, String doori, int hafsAya, String hafs});
 
 const int totalPages = 604;
 const int totalAyat = 6217;
 
-/// Read-only access to the bundled Quran database (assets/quran/quran.db),
-/// built by tool/build_quran_db.py from the official KFGQPC As-Susi data.
+/// Read-only access to a bundled Quran database (assets/quran/doori.db or
+/// hafs.db), built by tool/build_quran_db.py from the official KFGQPC data.
 /// It is copied out of the app bundle once and then opened read-only, so the
 /// Quran works fully offline.
 class QuranRepository {
   QuranRepository._(this._asset, this._fileName);
 
-  /// As-Susi: the riwaya of the plan, memorising and bookmarks.
+  /// Ad-Duri: the riwaya of the plan, memorising and bookmarks.
   static final QuranRepository instance =
-      QuranRepository._('assets/quran/quran.db', 'quran_kfgqpc_soosi_v1.db');
+      QuranRepository._('assets/quran/doori.db', 'quran_kfgqpc_doori_v1.db');
 
   /// Hafs, from the KFGQPC Hafs data (assets/quran/hafs.db), opened when it
   /// is first read.
   static final QuranRepository hafs =
-      QuranRepository._('assets/quran/hafs.db', 'quran_kfgqpc_hafs_v1.db');
+      QuranRepository._('assets/quran/hafs.db', 'quran_kfgqpc_hafs_v2.db');
 
   final String _asset;
 
@@ -42,7 +43,24 @@ class QuranRepository {
 
   Future<Database> get db async => _db ??= await _open();
 
+  /// Copies left by earlier versions: As-Susi (replaced by Ad-Duri) and
+  /// the first Hafs copy, whose differences were with As-Susi.
+  static const _old = ['quran_kfgqpc_soosi_v1.db', 'quran_kfgqpc_hafs_v1.db'];
+  static bool _cleaned = false;
+
+  Future<void> _clean() async {
+    if (_cleaned) return;
+    _cleaned = true;
+    for (final f in _old) {
+      try {
+        final path = kIsWeb ? f : p.join(await getDatabasesPath(), f);
+        if (await databaseExists(path)) await deleteDatabase(path);
+      } catch (_) {} // only space is lost
+    }
+  }
+
   Future<Database> _open() async {
+    unawaited(_clean());
     if (kIsWeb) {
       // Browser storage: write the bundled bytes once, then reuse them.
       if (!await databaseExists(_fileName)) {
@@ -158,15 +176,15 @@ class QuranRepository {
     return rows.map(Ayah.fromMap).toList();
   }
 
-  /// Where the As-Susi and Hafs texts differ in surah [sura] (Hafs data only).
+  /// Where the Ad-Duri and Hafs texts differ in surah [sura] (Hafs data only).
   Future<List<Difference>> differences(int sura) async {
     final rows = await (await db).query('differences',
         where: 'sura = ?', whereArgs: [sura], orderBy: 'id');
     return [
       for (final r in rows)
         (
-          soosiAya: r['soosi_aya'] as int,
-          soosi: r['soosi'] as String,
+          dooriAya: r['doori_aya'] as int,
+          doori: r['doori'] as String,
           hafsAya: r['hafs_aya'] as int,
           hafs: r['hafs'] as String,
         ),

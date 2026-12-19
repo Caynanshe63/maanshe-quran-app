@@ -8,6 +8,7 @@ import 'package:maanshe_quran/data/arabic.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
+import 'package:maanshe_quran/models/surah.dart';
 import 'package:maanshe_quran/screens/ayah_screen.dart';
 import 'package:maanshe_quran/screens/mushaf_screen.dart';
 import 'package:maanshe_quran/screens/search_screen.dart';
@@ -15,7 +16,7 @@ import 'package:maanshe_quran/widgets/mushaf_page.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-/// End-to-end checks against the real bundled quran.db (copied from the
+/// End-to-end checks against the real bundled doori.db (copied from the
 /// asset bundle exactly as on a phone) — no network involved.
 void main() {
   final repo = QuranRepository.instance;
@@ -26,13 +27,13 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     // start from a clean install
     final dir = await getDatabasesPath();
-    for (final f in ['quran_kfgqpc_soosi_v1.db', 'maanshe_user.db']) {
+    for (final f in ['quran_kfgqpc_doori_v1.db', 'maanshe_user.db']) {
       final file = File(p.join(dir, f));
       if (file.existsSync()) file.deleteSync();
     }
     final font = FontLoader(quranFont)
       ..addFont(Future.value(ByteData.sublistView(
-          File('assets/fonts/soosi.9.ttf').readAsBytesSync())));
+          File('assets/fonts/doori.9.ttf').readAsBytesSync())));
     await font.load();
   });
 
@@ -54,23 +55,33 @@ void main() {
       }
     });
 
-    test('mushaf pages have 15 lines (8 on the opening pages)', () async {
+    test('every mushaf page has its ayat, in order', () async {
+      var last = (0, 0);
       for (var page = 1; page <= totalPages; page++) {
         final lines = await repo.page(page);
-        expect(lines.length, page <= 2 ? 8 : 15, reason: 'page $page');
+        final ayat = lines.where((l) => l.kind == LineKind.ayah).toList();
+        expect(ayat, isNotEmpty, reason: 'page $page');
+        for (final l in ayat) {
+          final here = (l.sura, l.aya);
+          // An ayah going on to the next page has a part on each.
+          expect(l.sura > last.$1 || (l.sura == last.$1 && l.aya >= last.$2),
+              isTrue,
+              reason: 'page $page ${l.sura}:${l.aya}');
+          last = here;
+        }
       }
     });
 
-    test('As-Susi readings are present (not a Hafs text)', () async {
-      // 1:3 — As-Susi reads "malik" (no dagger alif); Hafs reads "maalik" (مَٰلِكِ)
+    test('Ad-Duri readings are present (not Hafs, not As-Susi)', () async {
+      expect(await repo.meta('narration'), contains('Ad-Duri'));
+      // 1:3 — Abu 'Amr reads "malik" (no dagger alif); Hafs reads مَٰلِكِ
       final fatiha3 = (await repo.ayah(1, 3))!.text.split(' ').first;
       expect(fatiha3.contains('ٰ'), isFalse);
       expect(fatiha3.replaceAll(RegExp('[ً-ٟ]'), ''), 'ملك');
-      // 2:2 — As-Susi drops the hamza: يُومِنُونَ (Hafs: يُؤۡمِنُونَ)
-      final baqarah2 = (await repo.ayah(2, 2))!.text;
-      expect(baqarah2.contains('ؤ'), isFalse);
-      expect(baqarah2.replaceAll(RegExp('[ً-ٟۡ]'), ''),
-          contains('يومنون'));
+      // 2:2 — Ad-Duri keeps the hamza (As-Susi: يُومِنُونَ)
+      expect((await repo.ayah(2, 2))!.text, contains('ؤ'));
+      // 2:1 — no idgham kabir as in As-Susi (فِيهۛ هُّدٗى)
+      expect((await repo.ayah(2, 1))!.text, contains('فِيهِۛ هُدٗى'));
     });
 
     test('a page starting mid-ayah reports that ayah', () async {
@@ -116,7 +127,7 @@ void main() {
       // open Al-Kahf from the surah list (search it first)
       await tester.tap(find.text('Quran').last);
       await settle(tester);
-      await tester.tap(find.byKey(const Key('soosi')));
+      await tester.tap(find.byKey(const Key('doori')));
       await settle(tester);
       await tester.enterText(find.byType(TextField).first, 'kahf');
       await settle(tester);

@@ -26,7 +26,7 @@ void main() {
   setUpAll(() async {
     final font = FontLoader(quranFont)
       ..addFont(Future.value(ByteData.sublistView(
-          File('assets/fonts/soosi.9.ttf').readAsBytesSync())));
+          File('assets/fonts/doori.9.ttf').readAsBytesSync())));
     await font.load();
     Directory('build/render').createSync(recursive: true);
   });

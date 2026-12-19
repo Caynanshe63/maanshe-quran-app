@@ -11,7 +11,7 @@ import 'reader_common.dart';
 import '../l10n.dart';
 import '../main.dart';
 
-/// Searches the local As-Susi text (works offline).
+/// Searches the local Ad-Duri text (works offline).
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key, required this.controller});
   final AppController controller;

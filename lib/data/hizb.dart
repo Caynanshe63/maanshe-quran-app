@@ -1,5 +1,5 @@
 /// First ayah (surah, ayah) of each of the 60 hizbs, in the numbering of the
-/// KFGQPC As-Susi mushaf. The first hizb of a juz starts with the juz; the
+/// KFGQPC Abu 'Amr mushaf (As-Susi and Ad-Duri share its pages). The first hizb of a juz starts with the juz; the
 /// second starts at the 9th of the 16 division marks of the juz (the mark is
 /// omitted in the text where a surah begins). Compared with Tanzil's list of
 /// the Hafs editions every start is the same or within a few ayat; where they

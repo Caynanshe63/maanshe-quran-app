@@ -28,7 +28,7 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? r'C:\src\flutter';
     final mf = '$flutterRoot/bin/cache/artifacts/material_fonts';
-    await loadFont(quranFont, 'assets/fonts/soosi.9.ttf');
+    await loadFont(quranFont, 'assets/fonts/doori.9.ttf');
     await loadFont(arabicUiFont, 'assets/fonts/amiri-bold-arabic.ttf');
     await loadFont('MaterialIcons', '$mf/materialicons-regular.otf');
     // test-only stand-in for the phone's UI font (has Latin + Arabic)
@@ -179,7 +179,7 @@ void main() {
     await tester.tap(find.text('Quran').last);
     await settle();
     await shot('quran_tab');
-    await tester.tap(find.byKey(const Key('soosi')));
+    await tester.tap(find.byKey(const Key('doori')));
     await settle();
 
     await tester.runAsync(() => c.setMode(ReadingMode.ayah));

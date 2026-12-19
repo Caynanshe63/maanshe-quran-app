@@ -200,7 +200,7 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   title: Text(context.t('Quran text')),
                   subtitle: Text(context.t(
-                      'As-Susi from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex')),
+                      'Ad-Duri from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex')),
                 ),
                 ListTile(
                   title: Text(context.t('Adhkar')),

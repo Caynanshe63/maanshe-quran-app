@@ -437,8 +437,8 @@ const somali = {
   'This is not a whole copy. Copy it again in the old app.':
       'Qoraalku ma dhamma. Mar kale ka soo koobi garee app-ka hore.',
   'Quran text': 'Qoraalka Quraanka',
-  'As-Susi from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex':
-      'Riwaayadda As-Susi ee Abu ‘Amr, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
+  'Ad-Duri from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex':
+      'Riwaayadda Ad-Duuri ee Abu Camr, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
   'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua':
       'Hisn al-Muslim, Sa‘id al-Qahtani (hisnmuslim.com). Wax dheeraad ah: lifewithallah.com/dhikr-dua',
   'Before sleep': 'Hurdada ka hor',
@@ -469,13 +469,13 @@ const somali = {
   'Set a daily plan and the juz fill up as you read.':
       'Samee qorshe maalinle ah, juz-yaduna way buuxsamayaan markaad akhrido.',
   'Learn to read Arabic': 'Baro akhriska Carabiga',
-  'Abu ‘Amr · As-Susi': 'Abu Camr · As-Suusi',
+  'Abu ‘Amr · Ad-Duri': 'Abu Camr · Ad-Duuri',
   'Hafs from ‘Asim': 'Xafs · Caasim',
-  'The riwaya of this app · plan, bookmarks': 'Riwaayadda app-ka · qorshe, calaamado',
+  'Plan, bookmarks, notes': 'Qorshe, calaamado, qoraallo',
   'The most widely read riwaya': 'Riwaayadda ugu badan ee la akhriyo',
   'Where they differ': 'Meelaha ay ku kala duwan yihiin',
-  'As-Susi and Hafs side by side': 'As-Suusi iyo Xafs dhinac dhinac',
-  'Words written or read differently in As-Susi and Hafs: {0} places in {1} surahs. Tap a surah to see them.': 'Erayada si kale loogu qoray ama loo akhriyo As-Suusi iyo Xafs: {0} meelood oo ku jira {1} suuradood. Suurad taabo si aad u aragto.',
+  'Ad-Duri and Hafs side by side': 'Ad-Duuri iyo Xafs dhinac dhinac',
+  'Words written or read differently in Ad-Duri and Hafs: {0} places in {1} surahs. Tap a surah to see them.': 'Erayada si kale loogu qoray ama loo akhriyo Ad-Duuri iyo Xafs: {0} meelood oo ku jira {1} suuradood. Suurad taabo si aad u aragto.',
   'No difference': 'Kala duwanaansho ma leh',
   '{0} places': '{0} meelood',
   'Letters, vowels, practice': 'Xarfaha, xarakaadka, layli',

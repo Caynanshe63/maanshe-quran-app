@@ -48,6 +48,20 @@ RIWAYAT = {
         # words of a page flow; see mushaf_lines below.
         line_breaks=False,
     ),
+    "doori": dict(
+        src=ROOT / "data_source" / "kfgqpc_doori" / "DooriData_v09.json",
+        out=ROOT / "assets" / "quran" / "doori.db",
+        sha="169b949d6cedd93ddb21728c16057d5ac7faf673ac10e0f213bb5dec1dc90d7d",
+        ayat=6217,
+        source="KFGQPC Doori Uthmanic Data v0.9 (update 1.0), King Fahd Glorious Quran Printing Complex",
+        narration="Ad-Duri from Abu Amr (رواية الدوري عن أبي عمرو)",
+        count="KFGQPC numbering for Abu Amr (6217 ayat; Al-Baqarah = 285)",
+        # Same pages and lines as As-Susi (checked), so the PDF start pages hold.
+        pdf_pages=True,
+        # Only the 5 ayat that go on to the next page mark that break (two
+        # spaces); other line breaks are not in the data. Pages flow.
+        line_breaks=False,
+    ),
 }
 R = RIWAYAT[sys.argv[1] if len(sys.argv) > 1 else "soosi"]
 SRC, OUT, EXPECTED_SHA256 = R["src"], R["out"], R["sha"]
@@ -135,8 +149,16 @@ def main() -> int:
                 (p1, ln) for ln in range(1, le + 1)
             ]
         if not R["line_breaks"]:
-            segs = [text]
-            span = span[:1]
+            # An ayah going on to the next page is split where the data
+            # marks it, one part on each page.
+            if p0 != p1:
+                if len(segs) != 2:
+                    fail(f"{r['sura_no']}:{r['aya_no']} spans pages {pages} but has {len(segs)} parts")
+                    continue
+                span = [(p0, ls), (p1, 1)]
+            else:
+                segs = [text]
+                span = span[:1]
         elif len(segs) != len(span):
             fail(f"{r['sura_no']}:{r['aya_no']} has {len(segs)} segments for {len(span)} lines")
             continue
@@ -262,12 +284,12 @@ def main() -> int:
         # One row per ayah, ordered by its first line; "line" is then
         # 10 x the printed line, plus the place among ayat starting there.
         k = defaultdict(int)
-        for a in ayahs:
-            key = (a["page"], a["line_start"])
-            if k[key] > 8:
-                fail(f"too many ayat start on {key}")
-            ml.append((a["page"], a["line_start"] * 10 + 1 + k[key], "ayah", a["sura"], a["aya"], a["text"]))
-            k[key] += 1
+        for (p, ln), segs in sorted(lines.items()):
+            for seg, (s, a) in zip(segs, line_ayat[(p, ln)]):
+                if k[(p, ln)] > 8:
+                    fail(f"too many ayat start on {(p, ln)}")
+                ml.append((p, ln * 10 + 1 + k[(p, ln)], "ayah", s, a, seg))
+                k[(p, ln)] += 1
         for (p, ln), (kind, num) in headers.items():
             ml.append((p, ln * 10, kind, num, 0, basmala if kind == "basmala" else uth_names[num]))
     db.executemany("INSERT INTO mushaf_lines VALUES(?,?,?,?,?,?)", sorted(ml))

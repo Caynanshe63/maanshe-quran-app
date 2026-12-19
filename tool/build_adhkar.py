@@ -5,7 +5,7 @@ Source: Hisn al-Muslim (Sa'id al-Qahtani), API of https://www.hisnmuslim.com
 (except the vowel misprints listed in MISPRINTS); only the surrounding brackets are turned into separate parts.
 
 The source quotes the Quran in the Hafs reading. Those passages are replaced
-by the As-Susi text of assets/quran/quran.db, so the app has one reading.
+by the Ad-Duri text of assets/quran/doori.db, so the app has one reading.
 
 Parts of an item: {"t": dhikr text} {"n": instruction / note} {"q": Quran text}
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data_source" / "hisn_almuslim"
-db = sqlite3.connect(ROOT / "assets/quran/quran.db")
+db = sqlite3.connect(ROOT / "assets/quran/doori.db")
 
 # (id, English, Arabic, source chapters, item ids to leave out)
 GROUPS = [
