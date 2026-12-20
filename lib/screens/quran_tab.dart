@@ -9,8 +9,8 @@ import 'riwaya_screens.dart';
 import 'search_screen.dart';
 import '../l10n.dart';
 
-/// Four cards: the two riwayat, learning to read, and where the riwayat
-/// differ.
+/// The two riwayat as the covers of two mushafs, then learning to read and
+/// where the riwayat differ as two rows.
 class QuranTab extends StatelessWidget {
   const QuranTab({super.key, required this.controller});
   final AppController controller;
@@ -20,42 +20,6 @@ class QuranTab extends StatelessWidget {
     final c = controller;
     void open(Widget screen) => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => screen));
-    final cards = [
-      _Card(
-        key: const Key('doori'),
-        icon: Icons.menu_book_rounded,
-        title: context.t(Riwaya.doori.name),
-        subtitle: context.t('Plan, bookmarks, notes'),
-        arabic: Riwaya.doori.arabic,
-        onTap: () =>
-            open(RiwayaSurahsScreen(controller: c, riwaya: Riwaya.doori)),
-      ),
-      _Card(
-        key: const Key('hafs'),
-        icon: Icons.auto_stories_outlined,
-        title: context.t(Riwaya.hafs.name),
-        subtitle: context.t('The most widely read riwaya'),
-        arabic: Riwaya.hafs.arabic,
-        onTap: () =>
-            open(RiwayaSurahsScreen(controller: c, riwaya: Riwaya.hafs)),
-      ),
-      _Card(
-        key: const Key('learn'),
-        icon: Icons.school_outlined,
-        title: context.t('Learn to read Arabic'),
-        subtitle: context.t('Letters, vowels, practice'),
-        arabic: 'أ ب ت',
-        onTap: () => openLearn(context, c),
-      ),
-      _Card(
-        key: const Key('differences'),
-        icon: Icons.compare_arrows,
-        title: context.t('Where they differ'),
-        subtitle: context.t('Ad-Duri and Hafs side by side'),
-        arabic: 'الفروق',
-        onTap: () => open(DifferencesScreen(controller: c)),
-      ),
-    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(context.t('Quran')),
@@ -67,85 +31,162 @@ class QuranTab extends StatelessWidget {
           ),
         ],
       ),
-      body: LayoutBuilder(
-        builder: (context, box) {
-          // Two cards a row; on a wide screen more.
-          final across = box.maxWidth > 700 ? 4 : 2;
-          return GridView.count(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            crossAxisCount: across,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: .78,
-            children: cards,
-          );
-        },
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _Cover(
+                    key: const Key('doori'),
+                    riwaya: Riwaya.doori,
+                    note: context.t('Plan, bookmarks, notes'),
+                    onTap: () => open(RiwayaSurahsScreen(
+                        controller: c, riwaya: Riwaya.doori)),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _Cover(
+                    key: const Key('hafs'),
+                    riwaya: Riwaya.hafs,
+                    note: context.t('The most widely read riwaya'),
+                    onTap: () => open(
+                        RiwayaSurahsScreen(controller: c, riwaya: Riwaya.hafs)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _Row(
+            key: const Key('learn'),
+            icon: Icons.school_outlined,
+            title: context.t('Learn to read Arabic'),
+            subtitle: context.t('Letters, vowels, practice'),
+            onTap: () => openLearn(context, c),
+          ),
+          const SizedBox(height: 10),
+          _Row(
+            key: const Key('differences'),
+            icon: Icons.compare_arrows,
+            title: context.t('Where they differ'),
+            subtitle: context.t('Ad-Duri and Hafs side by side'),
+            onTap: () => open(DifferencesScreen(controller: c)),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _Card extends StatelessWidget {
-  const _Card(
+/// A riwaya as the cover of a mushaf: deep brown, a thin gold frame, its
+/// Arabic name in the middle.
+class _Cover extends StatelessWidget {
+  const _Cover(
       {super.key,
-      required this.icon,
-      required this.title,
-      required this.subtitle,
-      required this.arabic,
+      required this.riwaya,
+      required this.note,
       required this.onTap});
-  final IconData icon;
-  final String title, subtitle, arabic;
+  final Riwaya riwaya;
+  final String note;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Tile(
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: gold.withValues(alpha: .18),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, size: 22, color: accent(context)),
-                ),
-                const SizedBox(height: 12),
-                Text(title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 16,
-                        height: 1.2,
-                        fontWeight: FontWeight.w700,
-                        color: onBar(context))),
-                const SizedBox(height: 4),
-                Text(subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        TextStyle(fontSize: 13, color: onBarSoft(context))),
-                const Spacer(),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Text(arabic,
-                      maxLines: 2,
-                      textAlign: TextAlign.right,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                          fontFamily: arabicUiFont,
-                          fontSize: 17,
-                          height: 1.4,
-                          color: accent(context))),
-                ),
-              ],
+        color: deepCard(context),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: gold.withValues(alpha: .55)),
+              borderRadius: BorderRadius.circular(10),
             ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 22, 10, 14),
+              child: Column(
+                children: [
+                  Text(riwaya.arabic,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                          fontFamily: arabicUiFont,
+                          fontSize: 21,
+                          height: 1.5,
+                          color: gold)),
+                  const SizedBox(height: 14),
+                  Container(
+                      width: 28, height: 1, color: gold.withValues(alpha: .55)),
+                  const SizedBox(height: 12),
+                  Text(context.t(riwaya.name),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                          color: onDeep)),
+                  const SizedBox(height: 4),
+                  Text(note,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 12, height: 1.3, color: onDeepSoft)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _Row extends StatelessWidget {
+  const _Row(
+      {super.key,
+      required this.icon,
+      required this.title,
+      required this.subtitle,
+      required this.onTap});
+  final IconData icon;
+  final String title, subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tile(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: gold.withValues(alpha: .2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 23, color: accent(context)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: onBar(context))),
+                    const SizedBox(height: 2),
+                    Text(subtitle,
+                        style:
+                            TextStyle(fontSize: 13, color: onBarSoft(context))),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: onBarSoft(context)),
+            ],
           ),
         ),
       );

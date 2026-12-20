@@ -42,7 +42,7 @@ List<Cluster> clusters(String s) {
     var imala = false;
     while (i < runes.length && _isMark(runes[i])) {
       final m = runes[i++];
-      if (m == 0x06EA) imala = true; // Ad-Duri's sign below
+      if (m == 0x06EA || m == 0x06ED) imala = true; // Ad-Duri's signs below
       if (_ignored(m)) continue;
       marks.add(m == 0x0652 ? 0x06E1 : m); // sukun: one shape in each font
     }
@@ -77,17 +77,19 @@ Compared compare(String a, String b) {
   // read lightly) is not shown as a difference, at the owner's request; those
   // words write ي for ى, and ا for إ.
   bool same(Cluster p, Cluster q) {
-    if (p.base == q.base && p.marks == q.marks) return true;
+    final bases = {p.base, q.base};
+    final ya = bases.containsAll(['ي', 'ى']);
+    if ((p.base == q.base || ya) && p.marks == q.marks) return true;
     if (p.imala == q.imala) return false;
     final (d, h) = p.imala ? (p, q) : (q, p);
-    final bases = {d.base, h.base};
     if (d.base != h.base &&
-        !(bases.containsAll(['\u064A', '\u0649']) ||
-            bases.containsAll(['\u0627', '\u0625']))) {
+        !(ya || bases.containsAll(['\u0627', '\u0625']))) {
       return false;
     }
-    return [for (final v in ['\u064E', '\u0650']) h.marks.replaceFirst(v, '')]
-        .contains(d.marks);
+    return [
+      h.marks,
+      for (final v in ['\u064E', '\u0650']) h.marks.replaceFirst(v, ''),
+    ].contains(d.marks);
   }
   // longest common subsequence of clusters
   final n = x.length, m = y.length;
@@ -112,11 +114,19 @@ Compared compare(String a, String b) {
     }
   }
   String letters(List<Cluster> c) =>
-      c.map((e) => e.base).where((b) => b != ' ').join();
+      c.map((e) => e.base == '\u0649' ? '\u064A' : e.base)
+          .where((b) => b != ' ')
+          .join(); // ى and ي: one letter here
   bool none(List<Cluster> c, List<bool> d) =>
       ![for (var k = 0; k < c.length; k++) d[k] && c[k].base != ' ']
           .contains(true);
-  final apart = none(x, da) && none(y, db);
+  // A space only one of them has; with nothing else different: apart.
+  bool space(List<Cluster> c, List<bool> d) =>
+      [for (var k = 0; k < c.length; k++) d[k] && c[k].base == ' ']
+          .contains(true);
+  final apart = none(x, da) &&
+      none(y, db) &&
+      (space(x, da) || space(y, db));
   final change = apart
       ? Change.apart
       : letters(x) == letters(y)

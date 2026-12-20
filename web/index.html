@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Maanshe Quran — offline Quran reader, As-Susi narration">
-  <meta name="theme-color" content="#121413">
+  <meta name="theme-color" content="#17130F">
 
   <!-- iPhone home-screen app -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -18,31 +18,31 @@
   <title>Maanshe Quran</title>
   <link rel="manifest" href="manifest.json">
   <style>
-    html, body { margin: 0; height: 100%; background: #f5f0e6; }
+    html, body { margin: 0; height: 100%; background: #FAF5EC; }
     #splash { position: fixed; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; color: #221e19; text-align: center;
       font: 15px -apple-system, system-ui, sans-serif; }
     #splash img { width: 112px; height: 112px; border-radius: 26px; background: #14695c; }
     #splash b { font-size: 21px; margin: 18px 0 22px; }
     #bar { width: 220px; height: 8px; border-radius: 4px; background: #e2d9c8; overflow: hidden; }
-    #fill { width: 0; height: 100%; border-radius: 4px; background: #2c5a4b; transition: width .3s; }
+    #fill { width: 0; height: 100%; border-radius: 4px; background: #8A5A2B; transition: width .3s; }
     #msg { margin-top: 12px; min-height: 40px; line-height: 20px; color: #6e665a; }
-    html.dark, html.dark body { background: #121413; }
-    .dark #splash { color: #eee9df; }
-    .dark #bar { background: #2c302d; }
-    .dark #fill { background: #d9a85b; }
-    .dark #msg { color: #a8a194; }
+    html.dark, html.dark body { background: #17130F; }
+    .dark #splash { color: #F2E8D9; }
+    .dark #bar { background: #32291F; }
+    .dark #fill { background: #D4A373; }
+    .dark #msg { color: #B5A690; }
     #update { position: fixed; z-index: 9; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; padding: 24px; text-align: center; touch-action: none;
-      background: #f5f0e6; color: #221e19; font: 16px/1.45 -apple-system, system-ui, sans-serif; }
+      background: #FAF5EC; color: #221e19; font: 16px/1.45 -apple-system, system-ui, sans-serif; }
     #update img { width: 96px; height: 96px; border-radius: 22px; }
     #update b { font-size: 24px; margin: 22px 0 8px; }
     #update p { max-width: 300px; margin: 0 0 26px; color: #6e665a; }
     #update button { min-width: 240px; min-height: 54px; border: 0; border-radius: 16px;
-      background: #2c5a4b; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; }
-    .dark #update { background: #121413; color: #eee9df; }
-    .dark #update p { color: #a8a194; }
-    .dark #update button { background: #d9a85b; color: #1a1408; }
+      background: #8A5A2B; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; }
+    .dark #update { background: #17130F; color: #F2E8D9; }
+    .dark #update p { color: #B5A690; }
+    .dark #update button { background: #D4A373; color: #2B1A0C; }
     #loading { visibility: hidden; display: flex; flex-direction: column; align-items: center; }
   </style>
 </head>

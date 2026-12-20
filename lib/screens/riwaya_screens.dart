@@ -349,9 +349,10 @@ class _Side extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final main = riwaya == Riwaya.doori;
+    // what differs: amber at night, a red-brown ink by day
     final mark = Theme.of(context).brightness == Brightness.dark
-        ? gold
-        : const Color(0xFFB5651D);
+        ? const Color(0xFFF2A65A)
+        : const Color(0xFFB03A2E);
     return InkWell(
       onTap: () =>
           openReader(context, controller, sura: sura, aya: aya, riwaya: riwaya),

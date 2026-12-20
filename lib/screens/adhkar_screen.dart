@@ -14,6 +14,7 @@ import '../widgets/celebration.dart';
 import '../widgets/pill_tabs.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
+import 'hisn_screen.dart';
 import 'tasbih_screen.dart';
 
 /// Adhkar from Hisn al-Muslim (assets/adhkar/adhkar.json, built by
@@ -240,9 +241,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             group: g,
             onTap: () => openAdhkar(context, g)),
     ];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      children: [
+    return MoreDuas(
+      above: [
         for (var i = 0; i < tiles.length; i += 2)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -277,9 +277,13 @@ class _DailyList extends StatelessWidget {
     76: 'Al-Ikhlas, Al-Falaq, An-Nas',
   };
 
-  Future<void> _count(BuildContext context, Dhikr d) async {
+  /// One tap: said, however many times it is (also 100), with a tick. A tap
+  /// on the tick takes it back.
+  Future<void> _count(BuildContext context, Dhikr d,
+      {bool undo = false}) async {
     HapticFeedback.selectionClick();
-    await AdhkarProgress.instance.count(group.id, d.id, d.repeat);
+    await AdhkarProgress.instance.finish(group.id, d.id, undo: undo);
+    if (undo) return;
     if (!group.isDone || !context.mounted) return;
     final again = await celebrateAdhkar(
         context, context.lang.adhkarGroup(group.id, group.en));
@@ -389,20 +393,20 @@ class _DailyList extends StatelessWidget {
                 style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
             const SizedBox(width: 12),
             Semantics(
-              button: !done,
+              button: true,
               checked: done,
               label: context.t('Count'),
               child: Material(
                 key: Key('count ${d.id}'),
-                color: done ? strongColor(context) : scheme.primary,
+                color: done ? gold : scheme.primary,
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: done ? null : () => _count(context, d),
+                  onTap: () => _count(context, d, undo: done),
                   child: SizedBox.square(
                     dimension: 52,
                     child: Icon(done ? Icons.check_rounded : Icons.add,
-                        size: 28, color: done ? onBar(context) : scheme.onPrimary),
+                        size: 28, color: done ? onGold : scheme.onPrimary),
                   ),
                 ),
               ),

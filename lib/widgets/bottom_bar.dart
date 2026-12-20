@@ -41,7 +41,7 @@ class BottomBar extends StatelessWidget {
   Widget _item(BuildContext context, int i, IconData icon, String name) {
     final on = i == selected;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final color = on ? (dark ? gold : brandGreen) : onBarSoft(context);
+    final color = on ? (dark ? gold : brand) : onBarSoft(context);
     return Semantics(
       button: true,
       selected: on,

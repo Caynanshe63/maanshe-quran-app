@@ -21,9 +21,10 @@ import 'wird_goal_sheet.dart';
 
 const _side = 16.0; // margin of the page, and inside a card
 
-/// Home, kept short: a greeting, the last place read, the plan with the days
-/// in a row, prayers and memorising, the prayer times and a dua. What has a
-/// tab of its own (Quran, Adhkar) is not repeated here.
+/// Home, kept short: a greeting, one large card with the last place read,
+/// then cards in pairs (the plan and the days in a row, prayers and
+/// memorising), the prayer times and a dua. What has a tab of its own
+/// (Quran, Adhkar) is not repeated here.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
   final AppController controller;
@@ -59,7 +60,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           _Greeting(controller: c),
                           _LastRead(controller: c),
-                          _Plan(controller: c),
+                          _Pair(
+                            first: _Plan(controller: c),
+                            second: _Streak(controller: c),
+                          ),
                           _Ways(controller: c),
                           _Card(
                               color: strongColor(context),
@@ -182,8 +186,47 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// Two cards side by side, of the same height.
+class _Pair extends StatelessWidget {
+  const _Pair({required this.first, required this.second});
+  final Widget first, second;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(_side, 0, _side, 12),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: first),
+              const SizedBox(width: 12),
+              Expanded(child: second),
+            ],
+          ),
+        ),
+      );
+}
+
+/// A small round sign at the top of a half card.
+class _Badge extends StatelessWidget {
+  const _Badge(this.icon, {this.color});
+  final IconData icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: gold.withValues(alpha: .2),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, size: 23, color: color ?? accent(context)),
+      );
+}
+
 /// Today's part, or the next one once today is done: a ring with how much
-/// is read, the days in a row, and Read and Done.
+/// is read, the part, and Read and Done.
 class _Plan extends StatelessWidget {
   const _Plan({required this.controller});
   final AppController controller;
@@ -194,31 +237,30 @@ class _Plan extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = c.wird;
     final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
-    final muted = TextStyle(fontSize: 13, color: scheme.onSurfaceVariant);
+    final muted = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
     final open = w.isSet && w.isOpen;
     final done = w.isSet && !open;
     final part = !w.isSet ? 0.0 : (open ? w.progress : 1.0);
 
     final ring = SizedBox.square(
-      dimension: 60,
+      dimension: 46,
       child: Stack(
         fit: StackFit.expand,
         children: [
           CircularProgressIndicator(
             value: part,
-            strokeWidth: 6,
+            strokeWidth: 5,
             strokeCap: StrokeCap.round,
-            color: done ? gold : (dark ? gold : brandGreen),
+            color: accent(context),
             backgroundColor: scheme.surfaceContainerHighest,
           ),
           Center(
             child: done
                 ? Icon(Icons.check_rounded,
-                    key: const Key('tick'), size: 32, color: accent(context))
+                    key: const Key('tick'), size: 26, color: accent(context))
                 : Text('${(part * 100).floor()}%',
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700)),
+                        fontSize: 12, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -243,109 +285,115 @@ class _Plan extends StatelessWidget {
       ].join(' · ');
     }
 
-    final streak = InkWell(
-      onTap: () => openHistory(context, c),
-      borderRadius: BorderRadius.circular(12),
+    return Tile(
+      onTap: !w.isSet
+          ? () => showWirdGoal(context, c)
+          : open
+              ? () => _readPlan(context, c)
+              : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.local_fire_department_rounded,
-                    color: Color(0xFFE8833A), size: 24),
-                Text('${w.streak}',
-                    key: const Key('streak'),
-                    style: const TextStyle(
-                        fontSize: 19, fontWeight: FontWeight.w700)),
-              ],
-            ),
-            Text(context.t('Day streak'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 11, color: scheme.onSurfaceVariant)),
+            ring,
+            const SizedBox(height: 10),
+            Text(small,
+                style: done
+                    ? TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: accent(context))
+                    : muted),
+            const SizedBox(height: 2),
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 15, height: 1.25, fontWeight: FontWeight.w700)),
+            if (pages != null) ...[
+              const SizedBox(height: 2),
+              Text(pages, style: muted),
+            ],
+            if (open) ...[
+              const Spacer(),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 6)),
+                        onPressed: () => _readPlan(context, c),
+                        child: Text(context.t('Read'))),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    key: const Key('tick'),
+                    tooltip: context.t('Done'),
+                    style: IconButton.styleFrom(
+                        minimumSize: const Size(44, 40),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        backgroundColor: gold,
+                        foregroundColor: onGold),
+                    onPressed: () => completeWird(context, c),
+                    icon: const Icon(Icons.check_rounded, size: 24),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+}
 
-    return _Card(
-      child: InkWell(
-        onTap: w.isSet ? null : () => showWirdGoal(context, c),
-        child: Padding(
-          padding: const EdgeInsets.all(_side),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  ring,
-                  const SizedBox(width: 14),
+/// The days in a row the plan was read; opens the history.
+class _Streak extends StatelessWidget {
+  const _Streak({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = controller.wird;
+    final scheme = Theme.of(context).colorScheme;
+    return Tile(
+      onTap: () => openHistory(context, controller),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _Badge(Icons.local_fire_department_rounded,
+                color: Color(0xFFE07B39)),
+            const SizedBox(height: 10),
+            Text(context.t('Day streak'),
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+            Text('${w.streak}',
+                key: const Key('streak'),
+                style: const TextStyle(
+                    fontSize: 30, height: 1.2, fontWeight: FontWeight.w700)),
+            const Spacer(),
+            Row(
+              children: [
+                // the last seven days: filled when the plan was read
+                for (var i = 6; i >= 0; i--)
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(small,
-                            style: done
-                                ? TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: accent(context))
-                                : muted),
-                        const SizedBox(height: 2),
-                        Text(title,
-                            style: TextStyle(
-                                fontSize: open ? 18 : 16,
-                                height: 1.25,
-                                fontWeight: FontWeight.w700)),
-                        if (pages != null) ...[
-                          const SizedBox(height: 2),
-                          Text(pages, style: muted),
-                        ],
-                      ],
-                    ),
-                  ),
-                  Container(
-                      width: 1,
-                      height: 44,
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                      color: scheme.outlineVariant),
-                  streak,
-                ],
-              ),
-              if (open) ...[
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 48)),
-                          onPressed: () => _readPlan(context, c),
-                          child: Text(context.t('Read'))),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const Key('tick'),
-                        style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            backgroundColor: gold,
-                            foregroundColor: onGold),
-                        onPressed: () => completeWird(context, c),
-                        icon: const Icon(Icons.check_rounded, size: 26),
-                        label: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(context.t('Done'))),
+                    child: Container(
+                      height: 6,
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      decoration: BoxDecoration(
+                        color: w.doneOn(w.dayAgo(i))
+                            ? accent(context)
+                            : scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(3),
                       ),
                     ),
-                  ],
-                ),
+                  ),
               ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -412,28 +460,20 @@ class _WaysState extends State<_Ways> {
             onTap: onTap,
             child: Padding(
               key: key,
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: gold.withValues(alpha: .18),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(icon, size: 24, color: accent(context)),
-                  ),
+                  _Badge(icon),
                   const SizedBox(height: 10),
                   Text(name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w600)),
+                          fontSize: 15, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text(note,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2,
                       style: TextStyle(
                           fontSize: 12,
                           color:
@@ -451,9 +491,13 @@ class _WaysState extends State<_Ways> {
           final today = c.wird.dayAgo(0);
           final due = Hifz.instance.dueOn(today).length;
           final prayed = Salah.instance.prayedOn(today);
-          return Row(
+          return IntrinsicHeight(
+              child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              way(Icons.check_circle_outline, context.t('Prayers'),
+              way(
+                  Icons.check_circle_outline,
+                  context.t('Prayers'),
                   context.t('{0} of 5 today', [prayed]),
                   () => openSalah(context),
                   key: const Key('wayPrayers')),
@@ -470,7 +514,7 @@ class _WaysState extends State<_Ways> {
                           : context.t('Nothing to review today'),
                   () => openHifz(context, c)),
             ],
-          );
+          ));
         },
       ),
     );
@@ -483,7 +527,8 @@ Future<void> _readPlan(BuildContext context, AppController c) async {
   await openReader(context, c, sura: a.sura, aya: a.aya, wird: true);
 }
 
-/// The last place read: a green card, how far in the mushaf, and Continue.
+/// The last place read: one large deep brown card, the surah's name in the
+/// middle, how far in the mushaf, and Continue.
 class _LastRead extends StatelessWidget {
   const _LastRead({required this.controller});
   final AppController controller;
@@ -497,60 +542,61 @@ class _LastRead extends StatelessWidget {
       child: InkWell(
         onTap: read,
         child: Padding(
-          padding: const EdgeInsets.all(_side),
+          padding: const EdgeInsets.fromLTRB(_side + 4, 18, _side + 4, _side),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
+                  const Icon(Icons.bookmark_rounded, size: 18, color: gold),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(context.t('Last read'),
                         style:
                             const TextStyle(fontSize: 14, color: onDeepSoft)),
                   ),
-                  Text(context.t('page {0}', [pos.page]),
-                      style: const TextStyle(fontSize: 13, color: onDeepSoft)),
                 ],
               ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                        '${c.surah(pos.sura).nameEn} ${pos.sura}:${pos.aya}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                            color: onDeep)),
-                  ),
-                  Text(c.surah(pos.sura).nameAr,
-                      textDirection: TextDirection.rtl,
-                      style: const TextStyle(
-                          fontFamily: arabicUiFont,
-                          fontSize: 21,
-                          color: gold)),
-                ],
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              Text(c.surah(pos.sura).nameAr,
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.rtl,
+                  style: const TextStyle(
+                      fontFamily: arabicUiFont,
+                      fontSize: 38,
+                      height: 1.4,
+                      color: gold)),
+              Text('${c.surah(pos.sura).nameEn} · ${pos.sura}:${pos.aya}',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: onDeep)),
+              const SizedBox(height: 16),
               ClipRRect(
                 borderRadius: BorderRadius.circular(3),
                 child: LinearProgressIndicator(
                   value: pos.page / 604,
-                  minHeight: 5,
+                  minHeight: 6,
                   color: gold,
-                  backgroundColor: Colors.white.withValues(alpha: .18),
+                  backgroundColor: Colors.white.withValues(alpha: .16),
                 ),
               ),
-              const SizedBox(height: 14),
-              FilledButton(
+              const SizedBox(height: 6),
+              Text('${context.t('page {0}', [pos.page])} / 604',
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(fontSize: 12, color: onDeepSoft)),
+              const SizedBox(height: 12),
+              FilledButton.icon(
                 style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(46),
+                    minimumSize: const Size.fromHeight(48),
                     backgroundColor: gold,
                     foregroundColor: onGold),
                 onPressed: read,
-                child: Text(context.t('Continue'),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(context.t('Continue'),
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w700)),
               ),

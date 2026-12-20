@@ -378,6 +378,7 @@ const somali = {
   'Tasbih': 'Tasbiix',
   'Hisn al-Muslim': 'Xisnul Muslim',
   'Hisn': 'Xisnul',
+  'More duas': 'Ducooyin kale',
   'Search in Arabic': 'Ku raadi Carabi',
   'Previous dhikr': 'Dikrigii hore',
   'Next dhikr': 'Dikriga xiga',

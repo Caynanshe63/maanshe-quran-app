@@ -64,6 +64,21 @@ class AdhkarProgress extends ChangeNotifier {
     await _save();
   }
 
+  /// Said as often as it should be, at once (the + in the list of the
+  /// morning and the evening), or [undo]: not said yet.
+  Future<void> finish(String group, int id, {bool undo = false}) async {
+    if (_day != _today) {
+      _day = _today;
+      _left = {};
+    }
+    if (undo) {
+      _left[group]?.remove('$id');
+    } else {
+      (_left[group] ??= {})['$id'] = 0;
+    }
+    await _save();
+  }
+
   Future<void> restart(String group) async {
     _left.remove(group);
     await _save();

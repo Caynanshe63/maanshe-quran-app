@@ -45,7 +45,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 context.t('Quran'),
                 context.t('Notes'),
                 context.t('Adhkar'),
-                context.t('Hisn'),
+                context.t('More duas'),
               ],
               selected: _kind.index,
               onSelected: (i) => setState(() => _kind = _Kind.values[i]),

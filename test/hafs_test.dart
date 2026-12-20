@@ -60,12 +60,15 @@ void main() {
 
   test('the differences are there, and show leaves Hafs untouched', () async {
     final counts = await hafs.differenceCounts();
-    expect(counts.values.fold(0, (a, b) => a + b), 2153);
-    expect(counts[1], 2);
+    expect(counts.values.fold(0, (a, b) => a + b), 1582);
+    // Al-Fatihah: only ملك (the basmala is not counted); Al-'Alaq: its
+    // differences are only the sign of taqlil, left out
+    expect(counts[1], 1);
+    expect(counts[96], isNull);
     final fatiha = await hafs.differences(1);
     // مَلِك / مَٰلِك: ayah 3 in Ad-Duri, ayah 4 in Hafs.
-    expect((fatiha[1].dooriAya, fatiha[1].hafsAya), (3, 4));
-    expect(fatiha[1].hafs, contains('\u0670'));
+    expect((fatiha[0].dooriAya, fatiha[0].hafsAya), (3, 4));
+    expect(fatiha[0].hafs, contains('\u0670'));
     final text = (await hafs.ayah(1, 2))!.text;
     expect(Riwaya.hafs.show(text), text);
     expect(Riwaya.doori.show('ٱ'), showWasl('ٱ'));

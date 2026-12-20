@@ -46,7 +46,8 @@ _NUMBER = re.compile("[٠-٩]")
 def key(w: str) -> str:
     w = w.replace("ْ", "ۡ")  # sukun: one shape in each font
     # Imala (Ad-Duri: the sign below in place of the fatha, e.g. ٱلنّ۪اسِ) is
-    # not listed as a difference, at the owner's request.
+    # not listed as a difference, at the owner's request; taqlil (U+06ED, as in
+    # لَيَطۡغۭيٰٓ) is left out by only_imala(): in Hafs U+06ED is the meem of iqlab.
     w = w.replace("\u06EA", "\u064E")
     return unicodedata.normalize("NFD", _SIGNS.sub("", w))
 
@@ -59,11 +60,15 @@ def clusters(t: str) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     for ch in t:
         if _MARK.match(ch):
-            if out and not _SIGNS.match(ch) or ch == "\u06EA":
+            if out and not _SIGNS.match(ch) or ch in _BELOW:
                 out[-1] = (out[-1][0], out[-1][1] + ch)
         else:
             out.append((ch, ""))
     return out
+
+
+# Ad-Duri's signs below a letter: U+06EA imala, U+06ED taqlil (bayna bayna).
+_BELOW = "\u06EA\u06ED"
 
 
 def only_imala(duri: str, hafs: str) -> bool:
@@ -72,15 +77,16 @@ def only_imala(duri: str, hafs: str) -> bool:
     kasra; such places are not listed, at the owner's request. Its imala
     words also write a final ya with dots (ي for ى), and alif for إ."""
     x, y = clusters(duri), clusters(hafs)
-    if not duri or len(x) != len(y) or "\u06EA" not in duri:
+    if not duri or len(x) != len(y) or not any(c in duri for c in _BELOW):
         return False
     for (bx, mx), (by, my) in zip(x, y):
         mx, my = mx.replace("\u0652", "\u06E1"), my.replace("\u0652", "\u06E1")
-        if "\u06EA" in mx:
+        sign = next((c for c in _BELOW if c in mx and c not in my), None)
+        if sign:
             if bx != by and {bx, by} not in ({"\u064A", "\u0649"}, {"\u0627", "\u0625"}):
                 return False
-            rest = sorted(mx.replace("\u06EA", ""))
-            if rest not in (sorted(my.replace(v, "", 1)) for v in ("\u064E", "\u0650")):
+            rest = sorted(mx.replace(sign, ""))
+            if rest not in [sorted(my)] + [sorted(my.replace(v, "", 1)) for v in ("\u064E", "\u0650")]:
                 return False
         elif bx != by and {bx, by} != {"\u064A", "\u0649"} or sorted(mx) != sorted(my):
             return False
@@ -121,6 +127,10 @@ def main() -> int:
                           " ".join(w for _, w in b[j1:j2])):
                 skipped += 1
                 continue
+            # Al-Fatihah: Hafs counts the basmala as its first ayah. Not a
+            # difference of the words, at the owner's request.
+            if sura == 1 and i1 == i2:
+                continue
             rows.append((
                 sura,
                 a[i1][0] if i1 < i2 else a[max(i1 - 1, 0)][0],
@@ -145,7 +155,7 @@ def main() -> int:
     per = {}
     for r in rows:
         per[r[0]] = per.get(r[0], 0) + 1
-    print(f"    {skipped} places with only the imala sign left out")
+    print(f"    {skipped} places with only the imala or taqlil sign left out")
     print(f"OK  {len(rows)} places differ in {len(per)} surahs "
           f"(Al-Fatihah {per.get(1, 0)}, Al-Baqarah {per.get(2, 0)})")
     return 0

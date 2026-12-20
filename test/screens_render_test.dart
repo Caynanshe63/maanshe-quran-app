@@ -10,6 +10,7 @@ import 'package:maanshe_quran/app_controller.dart';
 import 'package:maanshe_quran/dhikr_bookmarks.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
+import 'package:maanshe_quran/screens/hisn_screen.dart';
 import 'package:maanshe_quran/wird.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -144,11 +145,17 @@ void main() {
     await shot('tasbih');
     await tester.pageBack();
     await settle();
-    await tester.tap(find.text('Hisn').last);
+    // the other duas of Hisn al-Muslim are on Others, below the groups
+    final others = find.descendant(
+        of: find.byType(MoreDuas), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byType(TextField), 300,
+        scrollable: others);
     await settle();
     await shot('hisn');
     await tester.enterText(find.byType(TextField), 'المطر');
     await settle();
+    await tester.scrollUntilVisible(find.text('الدعاء إذا نزل المطر'), 200,
+        scrollable: others);
     expect(find.text('الدعاء إذا نزل المطر'), findsOneWidget);
     await tester.tap(find.text('الدعاء إذا نزل المطر'));
     await settle();
@@ -162,7 +169,7 @@ void main() {
     await settle();
     await tester.tap(find.text('Bookmarks').last);
     await settle();
-    await tester.tap(find.text('Hisn').first);
+    await tester.tap(find.text('More duas').first);
     await settle();
     expect(find.text('الدعاء إذا نزل المطر').hitTestable(), findsOneWidget);
     await shot('bookmarks');
@@ -172,6 +179,10 @@ void main() {
     await tester.pageBack();
     await settle();
     await tester.tap(find.text('Adhkar').last);
+    await settle();
+    await tester.enterText(find.byType(TextField), '');
+    await tester.scrollUntilVisible(find.text('Waking up'), -300,
+        scrollable: others);
     await settle();
     await tester.tap(find.text('Waking up').hitTestable());
     await settle();

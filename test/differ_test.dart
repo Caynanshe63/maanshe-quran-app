@@ -20,6 +20,13 @@ void main() {
     expect(r.a.map((p) => p.$1).join(), 'مَٰلِكِ'); // nothing lost
   });
 
+  test('the signs of imala and taqlil are not coloured', () {
+    // Hafs مُوسَىٰٓ, Ad-Duri مُوسۭيٰٓ (taqlil sign, and ي for ى)
+    final r = compare('\u0645\u064F\u0648\u0633\u064E\u0649\u0670\u0653',
+        '\u0645\u064F\u0648\u0633\u06ED\u064A\u0670\u0653');
+    expect(r.a.any((p) => p.$2) || r.b.any((p) => p.$2), isFalse);
+  });
+
   test('another letter, and a word only one has', () {
     expect(compare('قَالَ', 'قُلۡ').change, Change.letters);
     expect(compare('وَمَالِيَ', 'وَمَا لِيَ').change, Change.apart);
@@ -46,6 +53,6 @@ void main() {
     }
     // ignore: avoid_print
     print('differences by kind: $counts');
-    expect(counts.values.fold(0, (a, b) => a + b), 2153);
+    expect(counts.values.fold(0, (a, b) => a + b), 1582);
   });
 }

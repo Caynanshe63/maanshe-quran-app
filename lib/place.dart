@@ -57,7 +57,7 @@ class Place extends NavigatorObserver {
     final screen = _screen(top);
     savePlace(
       jsonEncode({
-        'tab': tab,
+        'tabs': tab, // the five tabs, since Hisn joined Adhkar
         'scroll': scroll,
         'screen': screen,
         'item': item,
@@ -68,16 +68,18 @@ class Place extends NavigatorObserver {
     );
   }
 
+  /// A place saved when there were six tabs (Hisn was the fourth).
+  static const _sixTabs = {0: 0, 1: 1, 2: 2, 3: 2, 4: 3, 5: 4};
+
   /// The place before the new version was loaded, once.
-  ({int tab, double scroll, String? screen, int item, bool full})?
-      restored() {
+  ({int tab, double scroll, String? screen, int item, bool full})? restored() {
     final saved = _before;
     _before = null;
     if (saved == null) return null;
     try {
       final j = jsonDecode(saved) as Map<String, dynamic>;
       return (
-        tab: j['tab'] as int,
+        tab: j['tabs'] as int? ?? _sixTabs[j['tab'] as int] ?? 0,
         scroll: (j['scroll'] as num).toDouble(),
         screen: j['screen'] as String?,
         item: j['item'] as int,

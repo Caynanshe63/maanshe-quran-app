@@ -8,7 +8,6 @@ import '../app_controller.dart';
 import 'adhkar_screen.dart';
 import 'bookmarks_screen.dart';
 import 'hifz_screen.dart';
-import 'hisn_screen.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
 import 'qibla_screen.dart';
@@ -22,7 +21,7 @@ import '../prayer_notices.dart';
 import '../prayer_place.dart';
 import 'reader_common.dart';
 
-/// The six main sections with the navigation bar at the bottom.
+/// The five main sections with the navigation bar at the bottom.
 class MainShell extends StatefulWidget {
   const MainShell({super.key, required this.controller});
   final AppController controller;
@@ -45,8 +44,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       0 => HomeScreen(controller: c),
       1 => QuranTab(controller: c),
       2 => const AdhkarScreen(),
-      3 => const HisnScreen(),
-      4 => BookmarksScreen(controller: c, visit: _bookmarkVisits),
+      3 => BookmarksScreen(controller: c, visit: _bookmarkVisits),
       _ => SettingsScreen(controller: c),
     };
   }
@@ -55,7 +53,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// are there when they are opened.
   void _buildAhead() {
     _ahead = Timer.periodic(const Duration(milliseconds: 700), (timer) {
-      final next = [1, 2, 4, 5, 3].where((i) => !_opened.contains(i));
+      final next = [1, 2, 3, 4].where((i) => !_opened.contains(i));
       if (next.isEmpty) {
         timer.cancel();
       } else if (!_touched && (ModalRoute.isCurrentOf(context) ?? true)) {
@@ -65,7 +63,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   bool _touched = false; // a finger is on the screen
-  final _scrolls = [for (var i = 0; i < 6; i++) ScrollController()];
+  final _scrolls = [for (var i = 0; i < 5; i++) ScrollController()];
 
   @override
   void initState() {
@@ -84,8 +82,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Future<void> _restore() async {
     final was = Place.instance.restored();
     if (was == null) return;
-    final tab = was.tab.clamp(0, 5);
-    if (tab == 4) {
+    final tab = was.tab.clamp(0, 4);
+    if (tab == 3) {
       _bookmarkVisits++;
     } else {
       _scrolls[tab].dispose();
@@ -151,14 +149,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     setState(() {
       _tab = tab;
       _opened.add(tab);
-      if (tab == 4) {
+      if (tab == 3) {
         _bookmarkVisits++; // reload the list
-        _pages.remove(4);
+        _pages.remove(3);
       }
     });
     final s = _scrolls[tab];
     Place.instance
-        .update(tab: tab, scroll: tab != 4 && s.hasClients ? s.offset : 0);
+        .update(tab: tab, scroll: tab != 3 && s.hasClients ? s.offset : 0);
   }
 
   @override
@@ -183,7 +181,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           child: IndexedStack(
             index: _tab,
             children: [
-              for (var i = 0; i < 6; i++)
+              for (var i = 0; i < 5; i++)
                 if (!_opened.contains(i))
                   const SizedBox.shrink()
                 else
@@ -206,7 +204,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           dots: {
             if (widget.controller
                 .backupDue(memorising: Hifz.instance.surahs.isNotEmpty))
-              5,
+              4,
           },
           onSelected: _open,
           items: [
@@ -217,7 +215,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               Icons.wb_twilight,
               context.t('Adhkar')
             ),
-            (Icons.shield_outlined, Icons.shield, context.t('Hisn')),
             (Icons.bookmark_border, Icons.bookmark, context.t('Bookmarks')),
             (Icons.settings_outlined, Icons.settings, context.t('Settings')),
           ],
