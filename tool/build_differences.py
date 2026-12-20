@@ -67,30 +67,54 @@ def clusters(t: str) -> list[tuple[str, str]]:
     return out
 
 
-# Ad-Duri's signs below a letter: U+06EA imala, U+06ED taqlil (bayna bayna).
-_BELOW = "\u06EA\u06ED"
+# Ad-Duri's signs that are not listed as differences, at the owner's request:
+# U+06EA imala, U+06ED taqlil (bayna bayna), below a letter; U+06EC tasheel,
+# a hamza read lightly (اَ۬لَآ for أَلَآ).
+_BELOW = "\u06EA\u06ED\u06EC"
+_TASHEEL = "\u06EC"
+_HAMZA = ({"\u0627", "\u0623"}, {"\u0627", "\u0625"}, {"\u0648", "\u0624"},
+          {"\u064A", "\u0626"}, {"\u0649", "\u0626"})
 
 
 def only_imala(duri: str, hafs: str) -> bool:
-    """True when the two differ only where Ad-Duri has the sign below
-    (U+06EA: imala, or a vowel read lightly) in place of Hafs' fatha or
-    kasra; such places are not listed, at the owner's request. Its imala
-    words also write a final ya with dots (ي for ى), and alif for إ."""
+    """True when the two differ only by those signs: imala or taqlil in place
+    of Hafs' fatha or kasra (those words write ي for ى, and ا for إ), or
+    tasheel on the letter that carries Hafs' hamza (with the alif that comes
+    before it, ءَٰا۬نذَرۡتَهُمۡ)."""
     x, y = clusters(duri), clusters(hafs)
+    if len(x) != len(y) and _TASHEEL in duri:
+        # ءَالِهَةٗ: Ad-Duri writes the hamza and the alif after it as one, اَ۬
+        y = clusters(hafs.replace("\u0621\u064E\u0627", "\u0623\u064E"))
     if not duri or len(x) != len(y) or not any(c in duri for c in _BELOW):
         return False
+    tasheel = _TASHEEL in duri
     for (bx, mx), (by, my) in zip(x, y):
         mx, my = mx.replace("\u0652", "\u06E1"), my.replace("\u0652", "\u06E1")
         sign = next((c for c in _BELOW if c in mx and c not in my), None)
-        if sign:
+        if sign == _TASHEEL:
+            if bx != by and {bx, by} not in _HAMZA:
+                return False
+            # the hamza's vowel is read lightly: written without it
+            rest = sorted(mx.replace(sign, ""))
+            if rest not in ([sorted(my), sorted(my + "\u0670")]
+                            + [sorted(my.replace(v, "", 1)) for v in "\u064E\u064F\u0650"]):
+                return False
+        elif sign:
             if bx != by and {bx, by} not in ({"\u064A", "\u0649"}, {"\u0627", "\u0625"}):
                 return False
             rest = sorted(mx.replace(sign, ""))
             if rest not in [sorted(my)] + [sorted(my.replace(v, "", 1)) for v in ("\u064E", "\u0650")]:
                 return False
-        elif bx != by and {bx, by} != {"\u064A", "\u0649"} or sorted(mx) != sorted(my):
+        elif bx != by and {bx, by} != {"\u064A", "\u0649"}:
+            return False
+        elif sorted(mx) != sorted(my) and not (
+                tasheel and sorted(mx) == sorted(my + "\u0670")):
             return False
     return True
+
+
+# A word that ends in a hamza (with its vowel).
+_HAMZA_END = re.compile("[\u0621\u0623\u0624\u0625\u0626][\u064B-\u0652\u0670\u06EC]*$")
 
 
 def words(db, sura: int, soosi: bool) -> list[tuple[int, str]]:
@@ -113,6 +137,7 @@ def main() -> int:
     h = sqlite3.connect(HAFS)
     rows = []
     skipped = 0
+    with_next = 0
     for sura in range(1, 115):
         a, b = words(s, sura, True), words(h, sura, False)
         if not a or not b:
@@ -131,12 +156,22 @@ def main() -> int:
             # difference of the words, at the owner's request.
             if sura == 1 and i1 == i2:
                 continue
+            duri = " ".join(w for _, w in a[i1:i2])
+            hafs = " ".join(w for _, w in b[j1:j2])
+            # Abu 'Amr leaves out a hamza where two meet (هَٰٓؤُلَآ إِن): the next
+            # word, the same in both, is shown too, at the owner's request.
+            if (duri and _HAMZA_END.search(hafs) and not _HAMZA_END.search(duri)
+                    and i2 < len(a) and j2 < len(b)
+                    and key(a[i2][1]) == key(b[j2][1])):
+                duri += " " + a[i2][1]
+                hafs += " " + b[j2][1]
+                with_next += 1
             rows.append((
                 sura,
                 a[i1][0] if i1 < i2 else a[max(i1 - 1, 0)][0],
-                " ".join(w for _, w in a[i1:i2]),
+                duri,
                 b[j1][0] if j1 < j2 else b[max(j1 - 1, 0)][0],
-                " ".join(w for _, w in b[j1:j2]),
+                hafs,
             ))
     # Every word of both texts is either the same or in a difference.
     h.executescript("""
@@ -155,7 +190,8 @@ def main() -> int:
     per = {}
     for r in rows:
         per[r[0]] = per.get(r[0], 0) + 1
-    print(f"    {skipped} places with only the imala or taqlil sign left out")
+    print(f"    {skipped} places with only the imala, taqlil or tasheel sign left out")
+    print(f"    {with_next} places shown with the next word")
     print(f"OK  {len(rows)} places differ in {len(per)} surahs "
           f"(Al-Fatihah {per.get(1, 0)}, Al-Baqarah {per.get(2, 0)})")
     return 0

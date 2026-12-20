@@ -12,7 +12,13 @@ enum Change {
 }
 
 /// One letter with the marks written on it.
-typedef Cluster = ({String text, String base, String marks, bool imala});
+typedef Cluster = ({
+  String text,
+  String base,
+  String marks,
+  bool imala,
+  bool tasheel,
+});
 
 bool _isMark(int c) =>
     (c >= 0x064B && c <= 0x065F) ||
@@ -39,10 +45,11 @@ List<Cluster> clusters(String s) {
     final start = i;
     final base = runes[i++];
     final marks = <int>[];
-    var imala = false;
+    var imala = false, tasheel = false;
     while (i < runes.length && _isMark(runes[i])) {
       final m = runes[i++];
       if (m == 0x06EA || m == 0x06ED) imala = true; // Ad-Duri's signs below
+      if (m == 0x06EC) tasheel = true; // a hamza or a vowel read lightly
       if (_ignored(m)) continue;
       marks.add(m == 0x0652 ? 0x06E1 : m); // sukun: one shape in each font
     }
@@ -52,10 +59,21 @@ List<Cluster> clusters(String s) {
       base: String.fromCharCode(base),
       marks: String.fromCharCodes(marks),
       imala: imala,
+      tasheel: tasheel,
     ));
   }
   return out;
 }
+
+/// The letter under Ad-Duri's sign of tasheel, and Hafs' hamza on it.
+const _hamza = {
+  '\u0627': {'\u0623', '\u0625'},
+  '\u0648': {'\u0624'},
+  '\u064A': {'\u0626'},
+  '\u0649': {'\u0626'},
+};
+
+String _sorted(String s) => (s.split('')..sort()).join();
 
 /// The two spellings in clusters, with the ones that differ marked.
 typedef Compared = ({
@@ -73,13 +91,26 @@ Compared compare(String a, String b) {
     );
   }
   final x = clusters(a), y = clusters(b);
-  // Ad-Duri's sign below in place of a fatha or kasra (imala, or a vowel
-  // read lightly) is not shown as a difference, at the owner's request; those
-  // words write ي for ى, and ا for إ.
+  // Ad-Duri's signs are not shown as differences, at the owner's request:
+  // below a letter in place of a fatha or kasra (imala, taqlil; those words
+  // write ي for ى, and ا for إ), and tasheel on the letter that carries
+  // Hafs' hamza (اَ۬لَآ for أَلَآ), its vowel read lightly.
   bool same(Cluster p, Cluster q) {
     final bases = {p.base, q.base};
     final ya = bases.containsAll(['ي', 'ى']);
     if ((p.base == q.base || ya) && p.marks == q.marks) return true;
+    if (p.tasheel != q.tasheel) {
+      final (d, h) = p.tasheel ? (p, q) : (q, p);
+      if (d.base != h.base && !(_hamza[d.base]?.contains(h.base) ?? false)) {
+        return false;
+      }
+      return [
+        h.marks,
+        _sorted('${h.marks}\u0670'),
+        for (final v in ['\u064E', '\u064F', '\u0650'])
+          h.marks.replaceFirst(v, ''),
+      ].contains(d.marks);
+    }
     if (p.imala == q.imala) return false;
     final (d, h) = p.imala ? (p, q) : (q, p);
     if (d.base != h.base &&

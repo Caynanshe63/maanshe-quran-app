@@ -27,6 +27,19 @@ void main() {
     expect(r.a.any((p) => p.$2) || r.b.any((p) => p.$2), isFalse);
   });
 
+  test('tasheel is not coloured; a dropped hamza comes with the next word',
+      () async {
+    // Hafs أَلَآ, Ad-Duri اَ۬لَآ
+    final r = compare('\u0623\u064E\u0644\u064E\u0627\u0653',
+        '\u0627\u06EC\u064E\u0644\u064E\u0627\u0653');
+    expect(r.a.any((p) => p.$2) || r.b.any((p) => p.$2), isFalse);
+    final baqarah = await QuranRepository.hafs.differences(2);
+    expect(baqarah.where((d) => d.hafsAya == 13), isEmpty);
+    final d = baqarah.firstWhere((d) => d.hafsAya == 31);
+    expect(d.doori.split(' ').length, 2); // هَٰٓؤُلَآ إِن
+    expect(d.hafs.split(' ').last, d.doori.split(' ').last);
+  });
+
   test('another letter, and a word only one has', () {
     expect(compare('قَالَ', 'قُلۡ').change, Change.letters);
     expect(compare('وَمَالِيَ', 'وَمَا لِيَ').change, Change.apart);
@@ -53,6 +66,6 @@ void main() {
     }
     // ignore: avoid_print
     print('differences by kind: $counts');
-    expect(counts.values.fold(0, (a, b) => a + b), 1582);
+    expect(counts.values.fold(0, (a, b) => a + b), 1522);
   });
 }

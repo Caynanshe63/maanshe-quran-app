@@ -30,7 +30,7 @@ class QuranRepository {
   /// Hafs, from the KFGQPC Hafs data (assets/quran/hafs.db), opened when it
   /// is first read.
   static final QuranRepository hafs =
-      QuranRepository._('assets/quran/hafs.db', 'quran_kfgqpc_hafs_v4.db');
+      QuranRepository._('assets/quran/hafs.db', 'quran_kfgqpc_hafs_v5.db');
 
   final String _asset;
 
@@ -50,6 +50,7 @@ class QuranRepository {
     'quran_kfgqpc_hafs_v1.db',
     'quran_kfgqpc_hafs_v2.db',
     'quran_kfgqpc_hafs_v3.db',
+    'quran_kfgqpc_hafs_v4.db',
   ];
   static bool _cleaned = false;
 
