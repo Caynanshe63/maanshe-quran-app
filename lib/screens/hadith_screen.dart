@@ -1,0 +1,266 @@
+import 'package:flutter/material.dart';
+
+import '../data/hadith.dart';
+import '../l10n.dart';
+import '../main.dart';
+import '../widgets/tile.dart';
+
+void openHadiths(BuildContext context) => Navigator.of(context)
+    .push(MaterialPageRoute<void>(builder: (_) => const HadithScreen()));
+
+void openHadith(BuildContext context, Hadith h) => Navigator.of(context)
+    .push(MaterialPageRoute<void>(builder: (_) => HadithReader(hadith: h)));
+
+/// The Somali hadith of HadeethEnc.com: the main categories, and a search.
+class HadithScreen extends StatefulWidget {
+  const HadithScreen({super.key});
+
+  @override
+  State<HadithScreen> createState() => _HadithScreenState();
+}
+
+class _HadithScreenState extends State<HadithScreen> {
+  final _main = Hadiths.instance.categories();
+  String _query = '';
+  Future<List<Hadith>>? _found;
+
+  void _search(String q) => setState(() {
+        _query = q;
+        _found = q.trim().length < 2 ? null : Hadiths.instance.search(q);
+      });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(context.t('Hadith'))),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          children: [
+            TextField(
+              key: const Key('hadithSearch'),
+              onChanged: _search,
+              decoration: InputDecoration(
+                hintText: context.t('Search hadith'),
+                prefixIcon: const Icon(Icons.search),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_query.trim().length >= 2)
+              _HadithList(future: _found!)
+            else
+              FutureBuilder(
+                future: _main,
+                builder: (context, snap) => Column(
+                  children: [
+                    for (final c in snap.data ?? const <HadithCategory>[])
+                      _CategoryTile(category: c),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 12),
+            const HadithCredit(),
+          ],
+        ),
+      );
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({required this.category});
+  final HadithCategory category;
+
+  @override
+  Widget build(BuildContext context) => Tile(
+        margin: const EdgeInsets.only(bottom: 8),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => _CategoryScreen(category: category))),
+        child: ListTile(
+          title: Text(category.title,
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+          trailing: Icon(Icons.chevron_right,
+              color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      );
+}
+
+/// A category: the ones under it, then its own hadith.
+class _CategoryScreen extends StatelessWidget {
+  const _CategoryScreen({required this.category});
+  final HadithCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final under = Hadiths.instance.categories(category.id);
+    final own = Hadiths.instance.inCategory(category.id);
+    return Scaffold(
+      appBar: AppBar(title: Text(category.title)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        children: [
+          FutureBuilder(
+            future: under,
+            builder: (context, snap) => Column(
+              children: [
+                for (final c in snap.data ?? const <HadithCategory>[])
+                  _CategoryTile(category: c),
+              ],
+            ),
+          ),
+          _HadithList(future: own),
+        ],
+      ),
+    );
+  }
+}
+
+class _HadithList extends StatelessWidget {
+  const _HadithList({required this.future});
+  final Future<List<Hadith>> future;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: future,
+        builder: (context, snap) {
+          final list = snap.data;
+          if (list == null) return const SizedBox.shrink();
+          final scheme = Theme.of(context).colorScheme;
+          return Column(
+            children: [
+              for (final h in list)
+                Tile(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  onTap: () => openHadith(context, h),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(h.title,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  const TextStyle(fontSize: 15, height: 1.35)),
+                        ),
+                        Icon(Icons.chevron_right,
+                            color: scheme.onSurfaceVariant),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+}
+
+/// One hadith: the Arabic, the Somali, the explanation and what it teaches.
+class HadithReader extends StatelessWidget {
+  const HadithReader({super.key, required this.hadith});
+  final Hadith hadith;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = hadith;
+    final scheme = Theme.of(context).colorScheme;
+    Widget heading(String s) => Padding(
+          padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
+          child: Text(s,
+              style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: accent(context))),
+        );
+    const body = TextStyle(fontSize: 16, height: 1.6);
+    return Scaffold(
+      appBar: AppBar(title: Text(context.t('Hadith'))),
+      body: SelectionArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
+          children: [
+            Tile(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(h.arabic,
+                    key: const Key('hadithArabic'),
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.justify,
+                    style: TextStyle(
+                        fontFamily: arabicUiFont,
+                        fontSize: 22,
+                        height: 1.9,
+                        color: scheme.onSurface)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(h.text, style: body),
+            if (h.grade.isNotEmpty || h.attribution.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in [h.grade, h.attribution])
+                    if (s.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: gold.withValues(alpha: .18),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(s,
+                            style: TextStyle(
+                                fontSize: 13, color: accent(context))),
+                      ),
+                ],
+              ),
+            ],
+            if (h.explanation.isNotEmpty) ...[
+              heading(context.t('Explanation')),
+              Text(h.explanation, style: body),
+            ],
+            if (h.lessons.isNotEmpty) ...[
+              heading(context.t('Lessons')),
+              for (final l in h.lessons)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 9, right: 10),
+                        child: Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                                color: accent(context),
+                                shape: BoxShape.circle)),
+                      ),
+                      Expanded(child: Text(l, style: body)),
+                    ],
+                  ),
+                ),
+            ],
+            const SizedBox(height: 24),
+            const HadithCredit(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The source, as HadeethEnc asks; the date stands for a version number.
+class HadithCredit extends StatelessWidget {
+  const HadithCredit({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final day = DateTime.parse(Hadiths.downloaded);
+    return Text(
+      context.t('HadeethEnc.com · downloaded {0}',
+          ['${context.lang.date(day)} ${day.year}']),
+      textAlign: TextAlign.center,
+      style: TextStyle(
+          fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+    );
+  }
+}

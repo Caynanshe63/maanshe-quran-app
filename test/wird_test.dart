@@ -320,7 +320,7 @@ void main() {
     await settle();
     expect(find.text('2:282'), findsNothing);
     expect(find.text('2:283'), findsOneWidget);
-    for (var i = 0; i < 4 && find.text('Finish').evaluate().isEmpty; i++) {
+    for (var i = 0; i < 15 && find.text('Finish').evaluate().isEmpty; i++) {
       await tester.drag(find.byType(Scrollable).last, const Offset(0, -400));
       await settle();
     }

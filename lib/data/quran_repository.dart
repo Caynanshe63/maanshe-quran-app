@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/surah.dart';
 import 'arabic.dart';
+import 'bundled_db.dart';
 
 /// One place where the two readings differ: the words of each, and the ayah
 /// they are in (the two count the ayat differently).
@@ -67,27 +66,7 @@ class QuranRepository {
 
   Future<Database> _open() async {
     unawaited(_clean());
-    if (kIsWeb) {
-      // Browser storage: write the bundled bytes once, then reuse them.
-      if (!await databaseExists(_fileName)) {
-        final data = await rootBundle.load(_asset);
-        await databaseFactory.writeDatabaseBytes(_fileName,
-            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
-      }
-      return openDatabase(_fileName, readOnly: true);
-    }
-    final dir = await getDatabasesPath();
-    final path = p.join(dir, _fileName);
-    if (!await File(path).exists()) {
-      await Directory(dir).create(recursive: true);
-      final data = await rootBundle.load(_asset);
-      final tmp = File('$path.tmp');
-      await tmp.writeAsBytes(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-          flush: true);
-      await tmp.rename(path);
-    }
-    return openDatabase(path, readOnly: true);
+    return openBundled(_asset, _fileName);
   }
 
   Future<List<Surah>> surahs() async {
@@ -124,6 +103,13 @@ class QuranRepository {
     final list = rows.map(Ayah.fromMap).toList();
     if (_surahCache.length > 6) _surahCache.remove(_surahCache.keys.first);
     return _surahCache[sura] = list;
+  }
+
+  /// The ayat that begin on a page.
+  Future<List<Ayah>> pageAyahs(int page) async {
+    final rows = await (await db)
+        .query('ayahs', where: 'page = ?', whereArgs: [page], orderBy: 'id');
+    return rows.map(Ayah.fromMap).toList();
   }
 
   Future<Ayah?> ayah(int sura, int aya) async {

@@ -58,6 +58,15 @@ class AppController extends ChangeNotifier {
   int autoSpeed = 2;
   static const autoSpeeds = 7;
 
+  /// The Somali meaning under each ayah (QuranEnc).
+  bool showMeaning = true;
+
+  Future<void> toggleMeaning() async {
+    showMeaning = !showMeaning;
+    notifyListeners();
+    await _db.setSettings({'show_meaning': showMeaning ? '1' : '0'});
+  }
+
   /// The night on which Al-Mulk was opened from Home.
   String _mulkNight = '';
 
@@ -123,6 +132,7 @@ class AppController extends ChangeNotifier {
     autoSpeed =
         (int.tryParse(s['auto_speed'] ?? '') ?? 2).clamp(0, autoSpeeds - 1);
     _mulkNight = s['mulk_night'] ?? '';
+    showMeaning = s['show_meaning'] != '0';
     backupDay = DateTime.tryParse(s['backup_day'] ?? '');
     final sura = int.tryParse(s['last_sura'] ?? '') ?? 1;
     final aya = int.tryParse(s['last_aya'] ?? '') ?? 1;

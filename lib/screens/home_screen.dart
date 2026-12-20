@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/daily_dua.dart';
+import '../data/hadith.dart';
 import '../hifz.dart';
 import '../l10n.dart';
 import '../main.dart';
@@ -12,6 +13,7 @@ import '../widgets/finish_wird.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
+import 'hadith_screen.dart';
 import 'hifz_screen.dart';
 import 'history_screen.dart';
 import 'reader_common.dart';
@@ -93,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           if (c.wird.dayAgo(0).weekday != DateTime.friday)
                             _DailyDua(controller: c),
+                          _DailyHadith(controller: c),
                         ],
                       ),
               ),
@@ -726,6 +729,70 @@ class _DailyDua extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: muted),
               ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One hadith of HadeethEnc.com, another one each day; opens it, or all.
+class _DailyHadith extends StatelessWidget {
+  const _DailyHadith({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FutureBuilder<Hadith>(
+      future: Hadiths.instance.ofDay(controller.wird.dayAgo(0)),
+      builder: (context, snap) {
+        final h = snap.data;
+        if (h == null) return const SizedBox.shrink();
+        return _Card(
+          child: InkWell(
+            key: const Key('dailyHadith'),
+            onTap: () => openHadith(context, h),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(_side, 14, _side, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.format_quote_rounded,
+                          size: 22, color: accent(context)),
+                      const SizedBox(width: 6),
+                      Text(context.t('Hadith of the day'),
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(h.title,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16, height: 1.5)),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(h.grade,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant)),
+                      ),
+                      TextButton(
+                        onPressed: () => openHadiths(context),
+                        child: Text(context.t('All hadith')),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );

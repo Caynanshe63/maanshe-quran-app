@@ -6,6 +6,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../app_controller.dart';
 import '../data/quran_repository.dart';
+import '../data/translation.dart';
 import '../db/app_database.dart';
 import '../notes.dart';
 import '../models/surah.dart';
@@ -14,6 +15,7 @@ import '../riwaya.dart';
 import '../widgets/auto_bar.dart';
 import '../widgets/tile.dart';
 import '../widgets/finish_wird.dart';
+import '../widgets/meaning_text.dart';
 import '../widgets/quran_ink.dart';
 import 'notes_sheet.dart';
 import 'reader_common.dart';
@@ -60,6 +62,9 @@ class _AyahScreenState extends State<AyahScreen> {
   Set<int> _marked = {};
   List<Ayah> _loaded = const [];
   List<Ayah>? _read; // known before the screen opened
+  /// The Somali meanings, by ayah.
+  late Map<int, List<Meaning>>? _meanings =
+      Translation.instance.readSurah(widget.riwaya, widget.sura);
   late bool _full = widget.full; // without the bars
   // First and last surah and ayah offered. Kept here: finishing moves the
   // wird on.
@@ -88,6 +93,9 @@ class _AyahScreenState extends State<AyahScreen> {
         (a) => _loaded = a.sublist(_minAya - 1, _maxAya));
     _loadBookmarks();
     Notes.instance.loadOnce();
+    Translation.instance.surah(widget.riwaya, widget.sura).then((m) {
+      if (mounted) setState(() => _meanings = m);
+    });
     _positions.itemPositions.addListener(_onScroll);
   }
 
@@ -258,6 +266,8 @@ class _AyahScreenState extends State<AyahScreen> {
                   _setFull(true);
                 case 'dark':
                   c.toggleDark();
+                case 'meaning':
+                  c.toggleMeaning();
                 case 'aya':
                   askNumber(context,
                           title: context.t('Go to ayah'),
@@ -276,6 +286,10 @@ class _AyahScreenState extends State<AyahScreen> {
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'aya', child: Text(context.t('Go to ayah'))),
+              CheckedPopupMenuItem(
+                  value: 'meaning',
+                  checked: c.showMeaning,
+                  child: Text(context.t('Somali translation'))),
               PopupMenuItem(value: 'bigger', child: Text(context.t('Larger text  A+'))),
               PopupMenuItem(value: 'smaller', child: Text(context.t('Smaller text  A−'))),
               PopupMenuItem(value: 'ink', child: Text(context.t('Letter thickness'))),
@@ -320,6 +334,7 @@ class _AyahScreenState extends State<AyahScreen> {
                           _minAya == 1 ? c.basmalaOf(widget.riwaya) : '');
                 if (i == ayat.length + 1) {
                   return _Footer(
+                    credit: c.showMeaning && _meanings != null,
                     sura: widget.sura,
                     first: _minSura,
                     last: _maxSura,
@@ -331,8 +346,16 @@ class _AyahScreenState extends State<AyahScreen> {
                   );
                 }
                 final a = ayat[i - 1];
+                final meanings =
+                    c.showMeaning ? (_meanings ?? const {})[a.aya] : null;
                 return _AyahTile(
                   ayah: a,
+                  meanings: meanings,
+                  // Ad-Duri counts differently: say which Hafs ayah it is
+                  meaningSura: meanings != null &&
+                          meanings.any((m) => m.aya != a.aya)
+                      ? a.sura
+                      : null,
                   fontSize: c.ayahFontSize,
                   bookmarked: _marked.contains(a.aya),
                   highlighted:
@@ -436,6 +459,8 @@ class _SurahHeader extends StatelessWidget {
 class _AyahTile extends StatelessWidget {
   const _AyahTile({
     required this.ayah,
+    this.meanings,
+    this.meaningSura,
     required this.fontSize,
     required this.bookmarked,
     required this.highlighted,
@@ -444,6 +469,8 @@ class _AyahTile extends StatelessWidget {
     required this.onNote,
   });
   final Ayah ayah;
+  final List<Meaning>? meanings;
+  final int? meaningSura;
   final double fontSize;
   final bool bookmarked;
   final bool highlighted;
@@ -510,6 +537,12 @@ class _AyahTile extends StatelessWidget {
                 textAlign: fontSize > 44 ? TextAlign.start : TextAlign.justify,
               ),
             ),
+            if (meanings != null && meanings!.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Divider(height: 1, color: scheme.outlineVariant),
+              const SizedBox(height: 10),
+              MeaningText(meanings!, sura: meaningSura),
+            ],
             if (note != null)
               InkWell(
                 onTap: onNote,
@@ -528,19 +561,21 @@ class _AyahTile extends StatelessWidget {
 
 class _Footer extends StatelessWidget {
   const _Footer(
-      {required this.sura,
+      {this.credit = false,
+      required this.sura,
       required this.first,
       required this.last,
       required this.finish,
       required this.onPrev,
       required this.onNext});
+  final bool credit;
   final int sura, first, last;
   final Widget? finish;
   final VoidCallback onPrev, onNext;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final buttons = Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
       child: Row(
         children: [
@@ -565,6 +600,16 @@ class _Footer extends StatelessWidget {
             ),
         ],
       ),
+    );
+    if (!credit) return buttons;
+    return Column(
+      children: [
+        buttons,
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: MeaningCredit(),
+        ),
+      ],
     );
   }
 }

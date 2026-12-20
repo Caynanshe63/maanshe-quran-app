@@ -25,6 +25,8 @@ flutter:
   assets:
     - assets/quran/doori.db
     - assets/quran/hafs.db
+    - assets/quran/somali_yacob.db
+    - assets/hadith/hadeethenc_so.db
     - assets/icons/icon-512.png
     - assets/adhkar/adhkar.json
     - assets/adhkar/daily.json

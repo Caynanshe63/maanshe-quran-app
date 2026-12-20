@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/quran_repository.dart';
+import '../data/translation.dart';
 import '../db/app_database.dart';
 import '../main.dart';
 import '../models/surah.dart';
@@ -15,6 +16,7 @@ import '../widgets/auto_bar.dart';
 import '../widgets/tile.dart';
 import '../widgets/mushaf_page.dart';
 import '../widgets/finish_wird.dart';
+import '../widgets/meaning_text.dart';
 import 'notes_sheet.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
@@ -324,6 +326,13 @@ class _MushafScreenState extends State<MushafScreen> {
           ),
           ],
           IconButton(
+            key: const Key('meaning'),
+            visualDensity: VisualDensity.compact,
+            tooltip: context.t('Somali translation'),
+            icon: const Icon(Icons.translate),
+            onPressed: () => _showMeanings(context, widget.riwaya, _page),
+          ),
+          IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: context.t('Text size'),
             icon: const Icon(Icons.format_size),
@@ -467,6 +476,70 @@ class _ZoomBar extends StatelessWidget {
     );
   }
 }
+
+/// The Somali meanings of the ayat that begin on [page].
+Future<void> _showMeanings(BuildContext context, Riwaya riwaya, int page) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .6,
+        maxChildSize: .92,
+        builder: (context, scroll) => FutureBuilder(
+          future: () async {
+            final ayat = await riwaya.quran.pageAyahs(page);
+            final bySura = {
+              for (final s in ayat.map((a) => a.sura).toSet())
+                s: await Translation.instance.surah(riwaya, s),
+            };
+            return [
+              for (final a in ayat) (ayah: a, meanings: bySura[a.sura]?[a.aya]),
+            ];
+          }(),
+          builder: (context, snap) {
+            final list = snap.data;
+            if (list == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final scheme = Theme.of(context).colorScheme;
+            return ListView(
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+              children: [
+                Text(context.t('Somali translation'),
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                for (final (:ayah, :meanings) in list)
+                  if (meanings != null && meanings.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('${ayah.sura}:${ayah.aya}',
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: accent(context))),
+                          const SizedBox(height: 4),
+                          MeaningText(meanings,
+                              sura: meanings.any((m) => m.aya != ayah.aya)
+                                  ? ayah.sura
+                                  : null),
+                        ],
+                      ),
+                    ),
+                Divider(color: scheme.outlineVariant),
+                const MeaningCredit(),
+              ],
+            );
+          },
+        ),
+      ),
+    );
 
 /// Text size and dark mode; the page behind stays visible and follows.
 Future<void> _showDisplay(BuildContext context, AppController c,

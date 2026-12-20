@@ -15,6 +15,7 @@ import 'move_data_sheet.dart';
 import 'qibla_screen.dart';
 import 'reader_common.dart';
 import 'wird_goal_sheet.dart';
+import '../data/translation.dart';
 import '../l10n.dart';
 
 /// Once a month: the data lives only in this phone, a copy keeps it safe.
@@ -141,6 +142,13 @@ class SettingsScreen extends StatelessWidget {
               ]),
               heading(context.t('Reading')),
               group([
+                SwitchListTile(
+                  key: const Key('meaningSwitch'),
+                  title: Text(context.t('Somali translation')),
+                  subtitle: Text(context.t('Under each ayah')),
+                  value: c.showMeaning,
+                  onChanged: (_) => c.toggleMeaning(),
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: Text(context.t('Text size (Mushaf)'),
@@ -201,6 +209,17 @@ class SettingsScreen extends StatelessWidget {
                   title: Text(context.t('Quran text')),
                   subtitle: Text(context.t(
                       'Ad-Duri from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex')),
+                ),
+                ListTile(
+                  title: Text(context.t('Somali translation')),
+                  subtitle: Text(context.t(
+                      'Somali translation: Abdullah Hasan Yaqoub · QuranEnc.com · {0}',
+                      [Translation.version])),
+                ),
+                ListTile(
+                  title: Text(context.t('Hadith')),
+                  subtitle: Text(context.t('HadeethEnc.com · downloaded {0}',
+                      ['${context.lang.date(DateTime(2026, 12, 20))} 2026'])),
                 ),
                 ListTile(
                   title: Text(context.t('Adhkar')),

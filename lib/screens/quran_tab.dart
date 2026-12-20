@@ -4,6 +4,7 @@ import '../app_controller.dart';
 import '../main.dart';
 import '../riwaya.dart';
 import '../widgets/tile.dart';
+import 'hadith_screen.dart';
 import 'learn_screen.dart';
 import 'riwaya_screens.dart';
 import 'search_screen.dart';
@@ -75,6 +76,14 @@ class QuranTab extends StatelessWidget {
             title: context.t('Where they differ'),
             subtitle: context.t('Ad-Duri and Hafs side by side'),
             onTap: () => open(DifferencesScreen(controller: c)),
+          ),
+          const SizedBox(height: 10),
+          _Row(
+            key: const Key('hadith'),
+            icon: Icons.format_quote_rounded,
+            title: context.t('Hadith'),
+            subtitle: context.t('Hadith in Somali, explained'),
+            onTap: () => openHadiths(context),
           ),
         ],
       ),

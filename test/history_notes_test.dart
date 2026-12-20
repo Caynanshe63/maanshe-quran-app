@@ -223,6 +223,11 @@ void main() {
     await tester.runAsync(() => c.setMode(ReadingMode.ayah));
     await tester.tap(find.text('Al-Fatihah'));
     await settle();
+    // the Somali meanings make the ayat taller
+    for (var i = 0; i < 10 && find.text('Read slowly').evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
+      await settle();
+    }
     expect(find.text('Read slowly'), findsOneWidget);
     await tester.pageBack();
     await settle();

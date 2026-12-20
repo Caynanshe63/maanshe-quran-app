@@ -94,6 +94,17 @@ still listed places where only Ad-Duri's signs of imala, taqlil or tasheel diffe
 below a letter (U+06EA, U+06ED) in place of Hafs' fatha or kasra, or tasheel (U+06EC) on the letter of Hafs' hamza, with ي for ى or ا for إ, is not counted as a difference. Where Abu 'Amr leaves out a hamza
 because two meet (هَٰٓؤُلَآ إِن), the next word is shown too.)
 
+## Somali translation and hadith
+- **Translation of the meanings** (Somali, Abdullah Hasan Yaqoub, QuranEnc.com, V1.0.27):
+  `data_source/quranenc_somali_yacob/`, built unchanged into `assets/quran/somali_yacob.db` by
+  `tool/build_translation.py`, with which Ad-Duri ayah each Hafs ayah is in. Shown under each ayah
+  (Ayah by Ayah, switch in Settings or the menu) and for the page in the Mushaf (translate button).
+- **Hadith** (Somali, translated and explained, HadeethEnc.com, downloaded 2026-12-20):
+  `data_source/hadeethenc_so/`, copied unchanged to `assets/hadith/hadeethenc_so.db` by
+  `tool/build_hadith.py`. Quran tab > Hadith, and a hadith of the day on Home.
+- Both are offline, unchanged, with the source and version shown, as their terms ask (see the
+  README in each data_source folder). When a source publishes a new version, update it there.
+
 ## Data layout (SQLite)
 `assets/quran/doori.db` and `hafs.db` (read-only, copied to the device on first start):
 
