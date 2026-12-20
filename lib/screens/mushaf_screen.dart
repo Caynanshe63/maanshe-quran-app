@@ -505,7 +505,6 @@ Future<void> _showMeanings(BuildContext context, Riwaya riwaya, int page) =>
             if (list == null) {
               return const Center(child: CircularProgressIndicator());
             }
-            final scheme = Theme.of(context).colorScheme;
             return ListView(
               controller: scroll,
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
@@ -534,8 +533,6 @@ Future<void> _showMeanings(BuildContext context, Riwaya riwaya, int page) =>
                         ],
                       ),
                     ),
-                Divider(color: scheme.outlineVariant),
-                const MeaningCredit(),
               ],
             );
           },

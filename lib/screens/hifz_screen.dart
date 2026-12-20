@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/quran_repository.dart';
+import '../data/translation.dart';
 import '../hifz.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../models/surah.dart';
 import '../place.dart';
+import '../riwaya.dart';
 import '../widgets/pill_tabs.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
@@ -57,31 +59,27 @@ class _HifzScreenState extends State<HifzScreen> {
             final surahs = Hifz.instance.surahs;
             return ListView(
               padding: EdgeInsets.fromLTRB(
-                  16, 16, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
+                  16, 12, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
               children: [
                 if (surahs.isEmpty)
                   _Welcome(onStart: () => _choose(context, c))
                 else ...[
-                  _review(context, due),
+                  _summary(context, surahs),
                   const SizedBox(height: 12),
-                  _numbers(context, surahs),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 14, 0, 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(context.t('My surahs'),
-                              style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.w700)),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _choose(context, c),
-                          icon: const Icon(Icons.add, size: 22),
-                          label: Text(context.t('Add')),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _review(context, due),
+                  const SizedBox(height: 20),
+                  _heading(context, context.t('Surah map')),
+                  _SurahMap(
+                      controller: c,
+                      surahs: surahs,
+                      onTap: (n) => _choose(context, c, sura: n)),
+                  const SizedBox(height: 20),
+                  _heading(context, context.t('My surahs'),
+                      trailing: TextButton.icon(
+                        onPressed: () => _choose(context, c),
+                        icon: const Icon(Icons.add, size: 20),
+                        label: Text(context.t('Add')),
+                      )),
                   for (final MapEntry(key: n, value: s) in surahs.entries)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
@@ -89,6 +87,7 @@ class _HifzScreenState extends State<HifzScreen> {
                         key: Key('surah $n'),
                         onTap: () => _choose(context, c, sura: n),
                         child: _SurahLine(
+                            number: n,
                             surah: c.surah(n),
                             known: s.known,
                             weak: s.weak,
@@ -109,111 +108,228 @@ class _HifzScreenState extends State<HifzScreen> {
         .inDays;
   }
 
-  /// What is to be said today, or that it is done.
-  Widget _review(BuildContext context, List<(int, int)> due) {
-    final names = {for (final a in due) a.$1}.map((n) => c.surah(n).nameEn);
-    return Tile(
-      color: strongColor(context),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: due.isEmpty
-            ? Row(
-                children: [
-                  const _Medal(size: 52),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.t('Nothing to review today'),
-                            style: TextStyle(
-                                fontSize: 19,
-                                color: onBar(context),
-                                fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 2),
-                        Text(context.t('You can memorise something new'),
-                            style: TextStyle(
-                                fontSize: 14, color: onBarSoft(context))),
-                      ],
-                    ),
-                  ),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(context.t('Today’s review'),
-                      style: TextStyle(fontSize: 15, color: onBarSoft(context))),
-                  const SizedBox(height: 2),
-                  Text(_count(context, due.length),
-                      key: const Key('due'),
-                      style: TextStyle(
-                          fontSize: 36,
-                          height: 1.2,
-                          color: onBar(context),
-                          fontWeight: FontWeight.w700)),
-                  Text(names.join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, color: accent(context))),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 54),
-                        backgroundColor: gold,
-                        foregroundColor: onGold),
-                    onPressed: () => _practise(context, c, due),
-                    icon: const Icon(Icons.play_arrow_rounded, size: 28),
-                    label: Text(context.t('Start the review'),
-                        style: const TextStyle(fontSize: 16)),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
+  /// A name in capitals over a part of the page, as in the settings.
+  Widget _heading(BuildContext context, String title, {Widget? trailing}) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 0, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(title.toUpperCase(),
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      letterSpacing: .9,
+                      fontWeight: FontWeight.w800,
+                      color: accent(context))),
+            ),
+            if (trailing != null) trailing,
+          ],
+        ),
+      );
 
-  Widget _numbers(BuildContext context,
+  /// How much of the Quran is known: a large ring, and three numbers.
+  Widget _summary(BuildContext context,
       Map<int, ({int known, int weak, String next})> surahs) {
-    final scheme = Theme.of(context).colorScheme;
+    final known = Hifz.instance.known;
     final whole = surahs.entries
         .where((s) => s.value.known == c.surah(s.key).ayahCount)
         .length;
     final weak = surahs.values.fold(0, (n, s) => n + s.weak);
-    Widget number(String key, int n, String name) => Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+    final part = known / totalAyat;
+    Widget chip(String key, int n, String name) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(14),
+            ),
             child: Column(
               children: [
                 Text('$n',
                     key: Key(key),
                     style: const TextStyle(
-                        fontSize: 24, fontWeight: FontWeight.w700)),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: onDeep)),
                 const SizedBox(height: 2),
                 Text(name,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 13,
-                        height: 1.2,
-                        color: scheme.onSurfaceVariant)),
+                    maxLines: 2,
+                    style: const TextStyle(
+                        fontSize: 11.5, height: 1.2, color: onDeepSoft)),
               ],
             ),
           ),
         );
-    final line = VerticalDivider(width: 1, color: scheme.outlineVariant);
     return Tile(
+      color: deepCard(context),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-        child: IntrinsicHeight(
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                SizedBox.square(
+                  dimension: 104,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CircularProgressIndicator(
+                        value: part == 0 ? 0 : part.clamp(.02, 1.0),
+                        strokeWidth: 9,
+                        strokeCap: StrokeCap.round,
+                        color: gold,
+                        backgroundColor: Colors.white.withValues(alpha: .14),
+                      ),
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                                part >= .1 || part == 0
+                                    ? '${(part * 100).floor()}%'
+                                    : '${(part * 100).toStringAsFixed(1)}%',
+                                style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    color: onDeep)),
+                            Text(context.t('of the Quran'),
+                                style: const TextStyle(
+                                    fontSize: 11, color: onDeepSoft)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(context.t('Your memorising'),
+                          style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: gold)),
+                      const SizedBox(height: 6),
+                      const _Easy(size: 19, centre: false),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                chip('known', known, context.t('ayat known')),
+                const SizedBox(width: 8),
+                chip('whole', whole, context.t('whole surahs')),
+                const SizedBox(width: 8),
+                chip('weak', weak, context.t('mistakes left')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// What is to be said today, or that it is done.
+  Widget _review(BuildContext context, List<(int, int)> due) {
+    final scheme = Theme.of(context).colorScheme;
+    final names = {for (final a in due) a.$1}.map((n) => c.surah(n).nameEn);
+    if (due.isEmpty) {
+      return Tile(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              number('known', Hifz.instance.known, context.t('ayat known')),
-              line,
-              number('whole', whole, context.t('whole surahs')),
-              line,
-              number('weak', weak, context.t('mistakes left')),
+              const _Medal(size: 46),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.t('Nothing to review today'),
+                        style: const TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(context.t('You can memorise something new'),
+                        style: TextStyle(
+                            fontSize: 13, color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
             ],
           ),
+        ),
+      );
+    }
+    return Tile(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const IconBadge(Icons.replay_rounded, size: 46),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(context.t('Today’s review'),
+                          style: TextStyle(
+                              fontSize: 13, color: scheme.onSurfaceVariant)),
+                      Text(_count(context, due.length),
+                          key: const Key('due'),
+                          style: const TextStyle(
+                              fontSize: 24,
+                              height: 1.2,
+                              fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final n in names)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: strongColor(context),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(n,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: accent(context))),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  backgroundColor: gold,
+                  foregroundColor: onGold),
+              onPressed: () => _practise(context, c, due),
+              icon: const Icon(Icons.play_arrow_rounded, size: 26),
+              label: Text(context.t('Start the review'),
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+          ],
         ),
       ),
     );
@@ -237,6 +353,154 @@ class _Medal extends StatelessWidget {
       );
 }
 
+/// All 114 surahs as small squares: the more of a surah is known, the
+/// stronger its colour; a whole one is gold. A square opens its surah.
+class _SurahMap extends StatelessWidget {
+  const _SurahMap(
+      {required this.controller, required this.surahs, required this.onTap});
+  final AppController controller;
+  final Map<int, ({int known, int weak, String next})> surahs;
+  final void Function(int sura) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget legend(Color color, String name) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                    color: color, borderRadius: BorderRadius.circular(3))),
+            const SizedBox(width: 5),
+            Text(name,
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+          ],
+        );
+    return Tile(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(builder: (context, box) {
+              const perRow = 12, gap = 4.0;
+              final size = (box.maxWidth - gap * (perRow - 1)) / perRow;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (var n = 1; n <= 114; n++)
+                    _square(context, n, size),
+                ],
+              );
+            }),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              children: [
+                legend(strongColor(context), context.t('Not started')),
+                legend(accent(context).withValues(alpha: .5),
+                    context.t('Memorising')),
+                legend(gold, context.t('Whole')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _square(BuildContext context, int n, double size) {
+    final s = surahs[n];
+    final all = controller.surah(n).ayahCount;
+    final part = s == null ? 0.0 : s.known / all;
+    final whole = part >= 1;
+    final color = s == null
+        ? strongColor(context)
+        : whole
+            ? gold
+            : accent(context).withValues(alpha: .25 + .6 * part);
+    return Tooltip(
+      message: '${controller.surah(n).nameEn} · ${s?.known ?? 0}/$all',
+      child: InkWell(
+        key: Key('map $n'),
+        borderRadius: BorderRadius.circular(6),
+        onTap: () => onTap(n),
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text('$n',
+              style: TextStyle(
+                  fontSize: size * .34,
+                  fontWeight: FontWeight.w700,
+                  color: s == null
+                      ? Theme.of(context).colorScheme.onSurfaceVariant
+                      : whole
+                          ? onGold
+                          : Colors.white)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Al-Qamar 54:17, "We have made the Quran easy to remember", from the
+/// Ad-Duri text of the app and its Somali translation (not written here).
+class _Easy extends StatelessWidget {
+  const _Easy({required this.size, required this.centre});
+  final double size;
+  final bool centre;
+
+  static final _ayah = QuranRepository.instance.ayah(54, 17);
+  static final _meaning = Translation.instance.surah(Riwaya.doori, 54);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: Future.wait([_ayah, _meaning]),
+        builder: (context, snap) {
+          final ayah = snap.data?[0] as Ayah?;
+          final meaning =
+              (snap.data?[1] as Map<int, List<Meaning>>?)?[17]?.firstOrNull;
+          if (ayah == null) return SizedBox(height: size * 1.7);
+          final align = centre ? TextAlign.center : TextAlign.start;
+          return Column(
+            crossAxisAlignment:
+                centre ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                  quranSpan(
+                      Riwaya.doori.show(ayah.text),
+                      quranStyle(context,
+                          size: size,
+                          height: 1.7,
+                          color: const Color(0xFFF0D3A8)),
+                      gold),
+                  key: const Key('easyAyah'),
+                  textAlign: centre ? TextAlign.center : TextAlign.right,
+                  textDirection: TextDirection.rtl),
+              if (meaning != null)
+                Text(meaning.text,
+                    textAlign: align,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: centre ? 13 : 12,
+                        height: 1.35,
+                        color: onDeepSoft)),
+            ],
+          );
+        },
+      );
+}
+
 /// Before anything is memorised: how it goes, in three steps.
 class _Welcome extends StatelessWidget {
   const _Welcome({required this.onStart});
@@ -244,148 +508,220 @@ class _Welcome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget step(int n, String title, String text) => Padding(
-          padding: const EdgeInsets.only(bottom: 18),
+    final scheme = Theme.of(context).colorScheme;
+    Widget step(int n, IconData icon, String title, String text,
+            {bool last = false}) =>
+        IntrinsicHeight(
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: accent(context), width: 2)),
-                child: Text('$n',
-                    style: TextStyle(
-                        fontSize: 17,
-                        color: accent(context),
-                        fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
+              SizedBox(
+                width: 30,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: TextStyle(
-                            fontSize: 17,
-                            color: onBar(context),
-                            fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text(text,
-                        style: TextStyle(
-                            fontSize: 14, height: 1.4, color: onBarSoft(context))),
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                          color: deepCard(context), shape: BoxShape.circle),
+                      child: Text('$n',
+                          style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: onDeep)),
+                    ),
+                    Expanded(
+                      child: last
+                          ? const SizedBox()
+                          : Container(width: 2, color: strongColor(context)),
+                    ),
                   ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Tile(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        IconBadge(icon),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title,
+                                  style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 2),
+                              Text(text,
+                                  style: TextStyle(
+                                      fontSize: 13.5,
+                                      height: 1.4,
+                                      color: scheme.onSurfaceVariant)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
         );
-    return Tile(
-      color: strongColor(context),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            step(1, context.t('Choose'),
-                context.t('A surah, some ayat of it, or a page.')),
-            step(2, context.t('Say it by heart'),
-                context.t('The ayah is hidden. Tap to see it and compare.')),
-            step(
-                3,
-                context.t('Come back'),
-                context.t(
-                    'What you know returns less often, a mistake returns the same day.')),
-            const SizedBox(height: 2),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 54),
-                  backgroundColor: gold,
-                  foregroundColor: onGold),
-              onPressed: onStart,
-              child: Text(context.t('Memorise a surah or a page'),
-                  style: const TextStyle(fontSize: 16)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Tile(
+          color: deepCard(context),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+            child: Column(
+              children: [
+                const _Easy(size: 26, centre: true),
+                const SizedBox(height: 14),
+                Text(context.t('Start your memorising'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: onDeep)),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 16),
+        step(1, Icons.touch_app_outlined, context.t('Choose'),
+            context.t('A surah, some ayat of it, or a page.')),
+        step(2, Icons.visibility_off_outlined, context.t('Say it by heart'),
+            context.t('The ayah is hidden. Tap to see it and compare.')),
+        step(
+            3,
+            Icons.event_repeat_outlined,
+            context.t('Come back'),
+            context.t(
+                'What you know returns less often, a mistake returns the same day.'),
+            last: true),
+        const SizedBox(height: 6),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 54),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              backgroundColor: gold,
+              foregroundColor: onGold),
+          onPressed: onStart,
+          icon: const Icon(Icons.add_rounded),
+          label: Text(context.t('Memorise a surah or a page'),
+              style:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        ),
+      ],
     );
   }
 }
 
 class _SurahLine extends StatelessWidget {
   const _SurahLine(
-      {required this.surah,
+      {required this.number,
+      required this.surah,
       required this.known,
       required this.weak,
       required this.inDays});
+  final int number;
   final Surah surah;
   final int known, weak, inDays;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
     final part = known / surah.ayahCount;
+    final whole = part >= 1;
     final when = inDays <= 0
         ? context.t('Today')
         : inDays == 1
             ? context.t('Tomorrow')
             : context.t('in {0} days', [inDays]);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-      child: Row(
-        children: [
-          SizedBox.square(
-            dimension: 54,
-            child: part >= 1
-                ? const _Medal(size: 54)
-                : Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      CircularProgressIndicator(
-                        value: part,
-                        strokeWidth: 5,
-                        color: scheme.primary,
-                        backgroundColor: scheme.surfaceContainerHighest,
-                      ),
-                      Center(
-                        child: Text('${(part * 100).floor()}%',
-                            style: const TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.w700)),
-                      ),
-                    ],
-                  ),
+    Widget pill(IconData icon, String text, {bool strong = false}) =>
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: strong ? accent(context) : strongColor(context),
+            borderRadius: BorderRadius.circular(20),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(surah.nameEn,
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                Text(
-                    [
-                      context.t('{0} of {1} ayat', [known, surah.ayahCount]),
-                      if (weak > 0) context.t('{0} with mistakes', [weak]),
-                    ].join(' · '),
-                    style: muted),
-                Text(context.t('Review: {0}', [when]),
-                    style: inDays <= 0
-                        ? muted.copyWith(
-                            color: scheme.primary, fontWeight: FontWeight.w700)
-                        : muted),
-              ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon,
+                  size: 13, color: strong ? scheme.surface : accent(context)),
+              const SizedBox(width: 4),
+              Text(text,
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: strong ? scheme.surface : accent(context))),
+            ],
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              NumberBox('$number', done: whole),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(surah.nameEn,
+                        style: const TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w700)),
+                    Text(context.t('{0} of {1} ayat', [known, surah.ayahCount]),
+                        style: TextStyle(
+                            fontSize: 13, color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(surah.nameAr,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                      fontFamily: arabicUiFont,
+                      fontSize: 24,
+                      color: accent(context))),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: part,
+              minHeight: 7,
+              color: whole ? gold : accent(context),
+              backgroundColor: strongColor(context),
             ),
           ),
-          const SizedBox(width: 10),
-          Text(surah.nameAr,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(fontSize: 23, color: scheme.primary)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              pill(Icons.event_repeat_rounded, context.t('Review: {0}', [when]),
+                  strong: inDays <= 0),
+              if (weak > 0)
+                pill(Icons.error_outline_rounded,
+                    context.t('{0} with mistakes', [weak])),
+            ],
+          ),
         ],
       ),
     );

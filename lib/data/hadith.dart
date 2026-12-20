@@ -77,15 +77,33 @@ class Hadiths {
     ];
   }
 
-  /// The hadith of a category itself (not of the ones under it).
+  /// The hadith of a category itself (not of the ones under it). The site
+  /// puts a few in a category and also in one under it: those are shown
+  /// only there, so that one page does not show them twice.
   Future<List<Hadith>> inCategory(int category) async {
     final rows = await (await _open).rawQuery(
-        'SELECT h.* FROM hadeeths h JOIN category_hadeeth c '
+        'WITH RECURSIVE below(id) AS ('
+        ' SELECT id FROM categories WHERE parent_id = ?'
+        ' UNION SELECT c.id FROM categories c JOIN below b ON c.parent_id = b.id)'
+        ' SELECT h.* FROM hadeeths h JOIN category_hadeeth c '
         'ON c.hadeeth_id = h.id WHERE c.category_id = ? '
+        'AND h.id NOT IN (SELECT hadeeth_id FROM category_hadeeth '
+        'WHERE category_id IN (SELECT id FROM below)) '
         'ORDER BY h.tarteeb, h.id',
-        [category]);
+        [category, category]);
     return rows.map(Hadith.fromMap).toList();
   }
+
+  Set<int>? _sameTitle;
+
+  /// The hadith whose Somali title another one has as well: different
+  /// hadith (other words, another narrator), told apart by their Arabic.
+  Future<Set<int>> sameTitle() async => _sameTitle ??= {
+        for (final r in await (await _open).rawQuery(
+            'SELECT id FROM hadeeths WHERE title IN '
+            '(SELECT title FROM hadeeths GROUP BY title HAVING COUNT(*) > 1)'))
+          r['id'] as int,
+      };
 
   /// Hadith with [words] in the Somali text, the title, the explanation or
   /// the Arabic.

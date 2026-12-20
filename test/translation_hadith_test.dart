@@ -56,4 +56,28 @@ void main() {
         'aayada {\u2067بسم الله الرحمن الرحيم\u2069} ayuu');
     expect(Hadith.isolateArabic('Somali only'), 'Somali only');
   });
+
+  test('no hadith twice on one category page', () async {
+    final h = Hadiths.instance;
+    var hidden = 0;
+    final shown = <int>{};
+    Future<void> walk(int parent) async {
+      for (final c in await h.categories(parent)) {
+        final own = {for (final x in await h.inCategory(c.id)) x.id};
+        shown.addAll(own);
+        hidden += c.count - own.length;
+        for (final sub in await h.categories(c.id)) {
+          final under = {for (final x in await h.inCategory(sub.id)) x.id};
+          expect(own.intersection(under), isEmpty, reason: c.title);
+        }
+        await walk(c.id);
+      }
+    }
+
+    await walk(0);
+    // the site puts these in a category and also below it: shown below
+    expect(hidden, 18);
+    expect(shown.length, 365); // and every hadith is still on a page
+    expect((await h.sameTitle()).length, 6); // three titles, two hadith each
+  });
 }

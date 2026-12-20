@@ -249,8 +249,8 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 ListTile(
                   title: Text(context.t('Hadith')),
-                  subtitle: Text(context.t('HadeethEnc.com · downloaded {0}',
-                      ['${context.lang.date(DateTime(2026, 12, 20))} 2026'])),
+                  subtitle: Text(context.t(
+                      'Hadith in Somali, translated and explained: HadeethEnc.com')),
                 ),
                 ListTile(
                   title: Text(context.t('Adhkar')),

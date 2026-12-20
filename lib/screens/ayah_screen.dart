@@ -625,10 +625,6 @@ class _Footer extends StatelessWidget {
     return Column(
       children: [
         buttons,
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: MeaningCredit(),
-        ),
       ],
     );
   }

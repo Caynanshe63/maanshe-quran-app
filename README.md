@@ -104,8 +104,10 @@ because two meet (هَٰٓؤُلَآ إِن), the next word is shown too.)
 - **Hadith** (Somali, translated and explained, HadeethEnc.com, downloaded 2026-12-20):
   `data_source/hadeethenc_so/`, copied unchanged to `assets/hadith/hadeethenc_so.db` by
   `tool/build_hadith.py`. Quran tab > Hadith, and a hadith of the day on Home.
-- Both are offline, unchanged, with the source and version shown, as their terms ask (see the
-  README in each data_source folder). When a source publishes a new version, update it there.
+- Both are offline and unchanged. At the owner's request the sources are named only in Settings >
+  About (the translation with its version), not on the reading pages, and the hadith without the
+  download date (the site gives no version number; the date is kept in its data_source README).
+  See the terms in the README in each data_source folder. When a source publishes a new version, update it there.
 
 ## Data layout (SQLite)
 `assets/quran/doori.db` and `hafs.db` (read-only, copied to the device on first start):

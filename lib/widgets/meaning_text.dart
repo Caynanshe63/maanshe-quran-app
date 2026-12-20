@@ -42,19 +42,3 @@ class MeaningText extends StatelessWidget {
     );
   }
 }
-
-/// Who translated, from where, which version: QuranEnc asks for it.
-class MeaningCredit extends StatelessWidget {
-  const MeaningCredit({super.key});
-
-  @override
-  Widget build(BuildContext context) => Text(
-        context.t(
-            'Somali translation: Abdullah Hasan Yaqoub · QuranEnc.com · {0}',
-            [Translation.version]),
-        textAlign: TextAlign.center,
-        style: TextStyle(
-            fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurfaceVariant),
-      );
-}

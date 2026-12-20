@@ -458,6 +458,14 @@ const somali = {
   'Hafs from ‘Asim, text and font of the King Fahd Glorious Quran Printing Complex':
       'Riwaayadda Xafs ee Caasim, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
   'Developer': 'Horumariyaha',
+  'Surah map': 'Khariidadda suuradaha',
+  'Not started': 'Lama bilaabin',
+  'Whole': 'Dhammaystiran',
+  'of the Quran': 'Quraanka',
+  'Your memorising': 'Xifdintaada',
+  'Start your memorising': 'Bilow xifdintaada',
+  'Hadith in Somali, translated and explained: HadeethEnc.com':
+      'Xadiisyo Af-Soomaali ah oo la tarjumay laguna sharxay: HadeethEnc.com',
   'Categories': 'Qaybaha',
   'Hadiths': 'Xadiisyada',
   'Ad-Duri and Hafs · works without internet':

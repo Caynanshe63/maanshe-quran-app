@@ -166,6 +166,9 @@ void main() {
     expect(find.text('Nothing to review today'), findsOneWidget);
     expect(number('known'), '7');
     expect(number('whole'), '1');
+    // the list of surahs is below the map of all 114
+    await tester.scrollUntilVisible(find.text('Review: Tomorrow'), 300,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Review: Tomorrow'), findsOneWidget);
 
     // the next day
@@ -173,6 +176,10 @@ void main() {
     c.wird.refreshDay();
     await settle();
     expect(tester.widget<Text>(find.byKey(const Key('due'))).data, '7 ayat');
+    await tester.scrollUntilVisible(find.byKey(const Key('surah 1')), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await settle();
     await tap(find.byKey(const Key('surah 1')));
     await tap(find.text('Take off the list'));
     await tap(find.text('Delete'));

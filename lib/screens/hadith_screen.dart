@@ -56,8 +56,6 @@ class _HadithScreenState extends State<HadithScreen> {
                   ],
                 ),
               ),
-            const SizedBox(height: 12),
-            const HadithCredit(),
           ],
         ),
       );
@@ -170,12 +168,19 @@ class _HadithList extends StatelessWidget {
   const _HadithList({required this.future});
   final Future<List<Hadith>> future;
 
+  /// The first words of the Arabic, to tell apart two with one title.
+  static String _opening(String arabic) {
+    final words = arabic.split(RegExp(r'\s+'));
+    return words.length <= 9 ? arabic : '${words.take(9).join(' ')} …';
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder(
-        future: future,
+        future: Future.wait([future, Hadiths.instance.sameTitle()]),
         builder: (context, snap) {
-          final list = snap.data;
-          if (list == null) return const SizedBox.shrink();
+          if (snap.data == null) return const SizedBox.shrink();
+          final list = snap.data![0] as List<Hadith>;
+          final same = snap.data![1] as Set<int>;
           final scheme = Theme.of(context).colorScheme;
           return Column(
             children: [
@@ -190,11 +195,27 @@ class _HadithList extends StatelessWidget {
                         const IconBadge(Icons.format_quote_rounded, size: 36),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(h.title,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style:
-                                  const TextStyle(fontSize: 17, height: 1.4)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(h.title,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 17, height: 1.4)),
+                              if (same.contains(h.id) && h.arabic.isNotEmpty)
+                                Text(_opening(h.arabic),
+                                    key: Key('opening${h.id}'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textDirection: TextDirection.rtl,
+                                    style: TextStyle(
+                                        fontFamily: arabicUiFont,
+                                        fontSize: 17,
+                                        height: 1.7,
+                                        color: accent(context))),
+                            ],
+                          ),
                         ),
                         Icon(Icons.chevron_right,
                             color: scheme.onSurfaceVariant),
@@ -297,27 +318,9 @@ class HadithReader extends StatelessWidget {
                 ),
             ],
             const SizedBox(height: 24),
-            const HadithCredit(),
           ],
         ),
       ),
-    );
-  }
-}
-
-/// The source, as HadeethEnc asks; the date stands for a version number.
-class HadithCredit extends StatelessWidget {
-  const HadithCredit({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final day = DateTime.parse(Hadiths.downloaded);
-    return Text(
-      context.t('HadeethEnc.com · downloaded {0}',
-          ['${context.lang.date(day)} ${day.year}']),
-      textAlign: TextAlign.center,
-      style: TextStyle(
-          fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
     );
   }
 }
