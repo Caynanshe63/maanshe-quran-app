@@ -183,3 +183,17 @@ Compared compare(String a, String b) {
 
   return (change: change, a: merge(x, da), b: merge(y, db));
 }
+
+
+// ---- words of an ayah, counted as tool/build_differences.py counts them ----
+
+final _word = RegExp('[^ \u00A0]+');
+final _number = RegExp('[\u0660-\u0669]');
+
+/// Where each word of [shown] (an ayah as shown) begins and ends: the n-th
+/// is word n. Ayah numbers and the signs ۞ ۩ are not words.
+List<(int, int)> wordRanges(String shown) => [
+      for (final m in _word.allMatches(shown))
+        if (!_number.hasMatch(m[0]!) && m[0] != '\u06DE' && m[0] != '\u06E9')
+          (m.start, m.end),
+    ];

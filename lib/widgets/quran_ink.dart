@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../differ.dart' show wordRanges;
 import '../main.dart' show arabicUiFont, quranFont;
 import '../riwaya.dart';
 
@@ -60,16 +61,36 @@ final _ayahNumber = RegExp('[٠-٩]+');
 
 /// Quran text with its ayah numbers in the colour [accent]. Only the colour
 /// differs; the text is passed on as it is.
-TextSpan quranSpan(String text, TextStyle style, Color accent) {
+TextSpan quranSpan(String text, TextStyle style, Color accent,
+    {Set<int> marked = const {}, Color? mark}) {
   final number = TextStyle(color: accent, shadows: const []);
   final parts = <TextSpan>[];
-  var at = 0;
-  for (final m in _ayahNumber.allMatches(text)) {
-    if (m.start > at) parts.add(TextSpan(text: text.substring(at, m.start)));
-    parts.add(TextSpan(text: m[0], style: number));
-    at = m.end;
+  void plain(int from, int to) {
+    var at = from;
+    for (final m in _ayahNumber.allMatches(text.substring(from, to))) {
+      final s = from + m.start, e = from + m.end;
+      if (s > at) parts.add(TextSpan(text: text.substring(at, s)));
+      parts.add(TextSpan(text: m[0], style: number));
+      at = e;
+    }
+    if (at < to) parts.add(TextSpan(text: text.substring(at, to)));
   }
-  if (at < text.length) parts.add(TextSpan(text: text.substring(at)));
+
+  var at = 0;
+  if (marked.isNotEmpty && mark != null) {
+    // the words where the two riwayat differ, in another colour (only the
+    // colour: another weight would break the joined letters apart)
+    final ranges = wordRanges(text);
+    for (final w in marked.toList()..sort()) {
+      if (w >= ranges.length) continue;
+      final (s, e) = ranges[w];
+      if (s < at) continue;
+      if (s > at) plain(at, s);
+      parts.add(TextSpan(text: text.substring(s, e), style: TextStyle(color: mark)));
+      at = e;
+    }
+  }
+  plain(at, text.length);
   return TextSpan(style: style, children: parts);
 }
 

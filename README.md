@@ -87,7 +87,9 @@ lines. (Computing the breaks reproduced only ~52% of the known As-Susi lines, so
 `tool/build_differences.py` (run after every Hafs build) aligns both texts word by word per surah
 (difflib; signs that only mark pauses or wasl are ignored for the comparison) and stores
 **1522 places in 96 surahs** (Ad-Duri vs Hafs) in `hafs.db` table `differences(sura, doori_aya, doori, hafs_aya,
-hafs)`, shown in *Where they differ*. The words shown are copied from the two KFGQPC texts.
+hafs, doori_words, hafs_words)` (which words of which ayah), shown in *Where they differ*
+ayah by ayah, the whole ayah of each riwaya with what differs in colour; the reader of each riwaya
+colours the same words (switch in Settings). The words shown are copied from the two KFGQPC texts.
 Hafs keeps its own last place (`hafs_sura/aya/page` settings); plan, bookmarks, notes and search
 stay with Ad-Duri. (The Hafs copy on the phone is `quran_kfgqpc_hafs_v5.db`: v1 compared with As-Susi, v2 to v4
 still listed places where only Ad-Duri's signs of imala, taqlil or tasheel differ, and the basmala of Al-Fatihah. At the owner's request those are left out: the signs

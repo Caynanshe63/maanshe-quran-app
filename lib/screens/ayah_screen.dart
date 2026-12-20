@@ -6,7 +6,9 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../app_controller.dart';
 import '../data/quran_repository.dart';
+import '../data/difference_marks.dart';
 import '../data/translation.dart';
+import '../main.dart' show diffColor;
 import '../db/app_database.dart';
 import '../notes.dart';
 import '../models/surah.dart';
@@ -65,6 +67,9 @@ class _AyahScreenState extends State<AyahScreen> {
   /// The Somali meanings, by ayah.
   late Map<int, List<Meaning>>? _meanings =
       Translation.instance.readSurah(widget.riwaya, widget.sura);
+  /// The words where the riwayat differ, by ayah.
+  late Map<int, Set<int>> _marks =
+      DifferenceMarks.instance.read(widget.riwaya, widget.sura) ?? const {};
   late bool _full = widget.full; // without the bars
   // First and last surah and ayah offered. Kept here: finishing moves the
   // wird on.
@@ -95,6 +100,9 @@ class _AyahScreenState extends State<AyahScreen> {
     Notes.instance.loadOnce();
     Translation.instance.surah(widget.riwaya, widget.sura).then((m) {
       if (mounted) setState(() => _meanings = m);
+    });
+    DifferenceMarks.instance.of(widget.riwaya, widget.sura).then((m) {
+      if (mounted) setState(() => _marks = m);
     });
     _positions.itemPositions.addListener(_onScroll);
   }
@@ -350,6 +358,7 @@ class _AyahScreenState extends State<AyahScreen> {
                     c.showMeaning ? (_meanings ?? const {})[a.aya] : null;
                 return _AyahTile(
                   ayah: a,
+                  marked: c.showDiffs ? _marks[a.aya] ?? const {} : const {},
                   meanings: meanings,
                   // Ad-Duri counts differently: say which Hafs ayah it is
                   meaningSura: meanings != null &&
@@ -459,6 +468,7 @@ class _SurahHeader extends StatelessWidget {
 class _AyahTile extends StatelessWidget {
   const _AyahTile({
     required this.ayah,
+    this.marked = const {},
     this.meanings,
     this.meaningSura,
     required this.fontSize,
@@ -469,6 +479,7 @@ class _AyahTile extends StatelessWidget {
     required this.onNote,
   });
   final Ayah ayah;
+  final Set<int> marked; // words where the riwayat differ
   final List<Meaning>? meanings;
   final int? meaningSura;
   final double fontSize;
@@ -530,7 +541,8 @@ class _AyahTile extends StatelessWidget {
                     // The widest word is 5 times the size and must not break.
                     size: min(fontSize, max(18, box.maxWidth / 5.05)),
                     color: scheme.onSurface,
-                    height: 1.9), scheme.primary),
+                    height: 1.9), scheme.primary,
+                    marked: marked, mark: diffColor(context)),
                 textDirection: TextDirection.rtl,
                 // Few words fit a line of very large text: stretching them
                 // would leave wide gaps.

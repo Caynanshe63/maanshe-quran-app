@@ -143,6 +143,13 @@ class SettingsScreen extends StatelessWidget {
               heading(context.t('Reading')),
               group([
                 SwitchListTile(
+                  key: const Key('diffSwitch'),
+                  title: Text(context.t('Colour where the riwayat differ')),
+                  subtitle: Text(context.t('Ad-Duri and Hafs, while reading')),
+                  value: c.showDiffs,
+                  onChanged: (_) => c.toggleDiffs(),
+                ),
+                SwitchListTile(
                   key: const Key('meaningSwitch'),
                   title: Text(context.t('Somali translation')),
                   subtitle: Text(context.t('Under each ayah')),

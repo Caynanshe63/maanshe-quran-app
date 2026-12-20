@@ -27,7 +27,7 @@ void main() {
     expect(r.a.any((p) => p.$2) || r.b.any((p) => p.$2), isFalse);
   });
 
-  test('tasheel is not coloured; a dropped hamza comes with the next word',
+  test('tasheel is not coloured; a dropped hamza is a place of its own',
       () async {
     // Hafs أَلَآ, Ad-Duri اَ۬لَآ
     final r = compare('\u0623\u064E\u0644\u064E\u0627\u0653',
@@ -36,8 +36,37 @@ void main() {
     final baqarah = await QuranRepository.hafs.differences(2);
     expect(baqarah.where((d) => d.hafsAya == 13), isEmpty);
     final d = baqarah.firstWhere((d) => d.hafsAya == 31);
-    expect(d.doori.split(' ').length, 2); // هَٰٓؤُلَآ إِن
-    expect(d.hafs.split(' ').last, d.doori.split(' ').last);
+    // هَٰٓؤُلَآ / هَٰٓؤُلَآءِ: the whole ayah shows the next word, إِن
+    expect(d.doori.split(' ').length, 1);
+    expect(d.hafsWords, [(31, 11)]); // word 12 of 2:31
+  });
+
+  test('the words of each place are where the reader colours them', () async {
+    for (var sura = 1; sura <= 114; sura++) {
+      final doori = {
+        for (final a in await QuranRepository.instance.surahAyahs(sura))
+          a.aya: Riwaya.doori.show(a.text)
+      };
+      final hafs = {
+        for (final a in await QuranRepository.hafs.surahAyahs(sura))
+          a.aya: Riwaya.hafs.show(a.text)
+      };
+      for (final d in await QuranRepository.hafs.differences(sura)) {
+        for (final (refs, text, ayat) in [
+          (d.dooriWords, Riwaya.doori.show(d.doori), doori),
+          (d.hafsWords, Riwaya.hafs.show(d.hafs), hafs),
+        ]) {
+          final words = [
+            for (final (aya, w) in refs)
+              () {
+                final t = ayat[aya]!, r = wordRanges(t)[w];
+                return t.substring(r.$1, r.$2);
+              }(),
+          ];
+          expect(words.join(' '), text, reason: '$sura: $refs');
+        }
+      }
+    }
   });
 
   test('another letter, and a word only one has', () {

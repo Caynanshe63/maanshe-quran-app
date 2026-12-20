@@ -113,10 +113,6 @@ def only_imala(duri: str, hafs: str) -> bool:
     return True
 
 
-# A word that ends in a hamza (with its vowel).
-_HAMZA_END = re.compile("[\u0621\u0623\u0624\u0625\u0626][\u064B-\u0652\u0670\u06EC]*$")
-
-
 def words(db, sura: int, soosi: bool) -> list[tuple[int, str]]:
     out = []
     for aya, text in db.execute(
@@ -131,18 +127,28 @@ def words(db, sura: int, soosi: bool) -> list[tuple[int, str]]:
     return out
 
 
+def place(ws: list[tuple[int, str]]) -> list[int]:
+    """The place of each word in its ayah, from 0."""
+    out, last, n = [], None, 0
+    for aya, _ in ws:
+        n = n + 1 if aya == last else 0
+        last = aya
+        out.append(n)
+    return out
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     s = sqlite3.connect(SOOSI)
     h = sqlite3.connect(HAFS)
     rows = []
     skipped = 0
-    with_next = 0
     for sura in range(1, 115):
         a, b = words(s, sura, True), words(h, sura, False)
         if not a or not b:
             print(f"surah {sura} has no words")
             return 1
+        ia, ib = place(a), place(b)
         m = difflib.SequenceMatcher(
             None, [key(w) for _, w in a], [key(w) for _, w in b], autojunk=False)
         for op, i1, i2, j1, j2 in m.get_opcodes():
@@ -156,33 +162,29 @@ def main() -> int:
             # difference of the words, at the owner's request.
             if sura == 1 and i1 == i2:
                 continue
-            duri = " ".join(w for _, w in a[i1:i2])
-            hafs = " ".join(w for _, w in b[j1:j2])
-            # Abu 'Amr leaves out a hamza where two meet (هَٰٓؤُلَآ إِن): the next
-            # word, the same in both, is shown too, at the owner's request.
-            if (duri and _HAMZA_END.search(hafs) and not _HAMZA_END.search(duri)
-                    and i2 < len(a) and j2 < len(b)
-                    and key(a[i2][1]) == key(b[j2][1])):
-                duri += " " + a[i2][1]
-                hafs += " " + b[j2][1]
-                with_next += 1
             rows.append((
                 sura,
                 a[i1][0] if i1 < i2 else a[max(i1 - 1, 0)][0],
-                duri,
+                " ".join(w for _, w in a[i1:i2]),
                 b[j1][0] if j1 < j2 else b[max(j1 - 1, 0)][0],
-                hafs,
+                " ".join(w for _, w in b[j1:j2]),
+                # which words: "ayah:word" (counted from 0 in the ayah, as
+                # words() counts), for the reader and the whole ayah
+                ",".join(f"{a[i][0]}:{ia[i]}" for i in range(i1, i2)),
+                ",".join(f"{b[j][0]}:{ib[j]}" for j in range(j1, j2)),
             ))
     # Every word of both texts is either the same or in a difference.
     h.executescript("""
         DROP TABLE IF EXISTS differences;
         CREATE TABLE differences(id INTEGER PRIMARY KEY, sura INTEGER NOT NULL,
           doori_aya INTEGER NOT NULL, doori TEXT NOT NULL,
-          hafs_aya INTEGER NOT NULL, hafs TEXT NOT NULL);
+          hafs_aya INTEGER NOT NULL, hafs TEXT NOT NULL,
+          doori_words TEXT NOT NULL, hafs_words TEXT NOT NULL);
         CREATE INDEX idx_differences_sura ON differences(sura);
     """)
     h.executemany(
-        "INSERT INTO differences(sura, doori_aya, doori, hafs_aya, hafs) VALUES(?,?,?,?,?)",
+        "INSERT INTO differences(sura, doori_aya, doori, hafs_aya, hafs,"
+        " doori_words, hafs_words) VALUES(?,?,?,?,?,?,?)",
         rows)
     h.commit()
     h.execute("VACUUM")
@@ -191,7 +193,6 @@ def main() -> int:
     for r in rows:
         per[r[0]] = per.get(r[0], 0) + 1
     print(f"    {skipped} places with only the imala, taqlil or tasheel sign left out")
-    print(f"    {with_next} places shown with the next word")
     print(f"OK  {len(rows)} places differ in {len(per)} surahs "
           f"(Al-Fatihah {per.get(1, 0)}, Al-Baqarah {per.get(2, 0)})")
     return 0

@@ -8,9 +8,23 @@ import '../models/surah.dart';
 import 'arabic.dart';
 import 'bundled_db.dart';
 
-/// One place where the two readings differ: the words of each, and the ayah
-/// they are in (the two count the ayat differently).
-typedef Difference = ({int dooriAya, String doori, int hafsAya, String hafs});
+/// One place where the two readings differ: the words of each, the ayah
+/// they are in (the two count the ayat differently), and which words of
+/// which ayah they are (ayah, word counted from 0).
+typedef Difference = ({
+  int dooriAya,
+  String doori,
+  int hafsAya,
+  String hafs,
+  List<(int, int)> dooriWords,
+  List<(int, int)> hafsWords,
+});
+
+List<(int, int)> _refs(String s) => [
+      for (final r in s.split(','))
+        if (r.contains(':'))
+          (int.parse(r.split(':')[0]), int.parse(r.split(':')[1])),
+    ];
 
 const int totalPages = 604;
 const int totalAyat = 6217;
@@ -29,7 +43,7 @@ class QuranRepository {
   /// Hafs, from the KFGQPC Hafs data (assets/quran/hafs.db), opened when it
   /// is first read.
   static final QuranRepository hafs =
-      QuranRepository._('assets/quran/hafs.db', 'quran_kfgqpc_hafs_v5.db');
+      QuranRepository._('assets/quran/hafs.db', 'quran_kfgqpc_hafs_v6.db');
 
   final String _asset;
 
@@ -50,6 +64,7 @@ class QuranRepository {
     'quran_kfgqpc_hafs_v2.db',
     'quran_kfgqpc_hafs_v3.db',
     'quran_kfgqpc_hafs_v4.db',
+    'quran_kfgqpc_hafs_v5.db',
   ];
   static bool _cleaned = false;
 
@@ -179,6 +194,8 @@ class QuranRepository {
           doori: r['doori'] as String,
           hafsAya: r['hafs_aya'] as int,
           hafs: r['hafs'] as String,
+          dooriWords: _refs(r['doori_words'] as String),
+          hafsWords: _refs(r['hafs_words'] as String),
         ),
     ];
   }

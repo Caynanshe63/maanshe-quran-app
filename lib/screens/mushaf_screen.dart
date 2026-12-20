@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/quran_repository.dart';
+import '../data/difference_marks.dart';
 import '../data/translation.dart';
 import '../db/app_database.dart';
 import '../main.dart';
@@ -611,16 +612,43 @@ class _PageItemState extends State<_PageItem> {
   late final _quran = widget.riwaya.quran;
   late final _lines = _quran.page(page);
 
+  /// The words where the riwayat differ, by (surah, ayah).
+  Map<(int, int), Set<int>> _marks = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _lines.then((lines) async {
+      final out = <(int, int), Set<int>>{};
+      for (final sura in lines.map((l) => l.sura).toSet()) {
+        final m = await DifferenceMarks.instance.of(widget.riwaya, sura);
+        m.forEach((aya, words) => out[(sura, aya)] = words);
+      }
+      if (mounted && out.isNotEmpty) setState(() => _marks = out);
+    });
+  }
+
   // The same widget while nothing on it changes: the page is then not laid
   // out again each time another page becomes the current one.
   MushafPage? _shown;
-  MushafPage _page(List<MushafLine> lines) => _shown?.zoom == controller.pageZoom
-      ? _shown!
-      : _shown = MushafPage(
-          pageNumber: page,
-          lines: lines,
-          zoom: controller.pageZoom,
-          riwaya: widget.riwaya);
+  MushafPage _page(BuildContext context, List<MushafLine> lines) {
+    final marks = controller.showDiffs ? _marks : const <(int, int), Set<int>>{};
+    final mark = diffColor(context);
+    final s = _shown;
+    if (s != null &&
+        s.zoom == controller.pageZoom &&
+        identical(s.marks, marks) &&
+        s.mark == mark) {
+      return s;
+    }
+    return _shown = MushafPage(
+        pageNumber: page,
+        lines: lines,
+        zoom: controller.pageZoom,
+        riwaya: widget.riwaya,
+        marks: marks,
+        mark: mark);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -644,7 +672,7 @@ class _PageItemState extends State<_PageItem> {
                         const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
                     child: ListenableBuilder(
                       listenable: controller,
-                      builder: (_, __) => _page(lines),
+                      builder: (context, _) => _page(context, lines),
                     ),
                   ),
                 ),

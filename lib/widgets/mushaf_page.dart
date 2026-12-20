@@ -25,6 +25,8 @@ class MushafPage extends StatelessWidget {
     this.textColor,
     this.zoom = 1,
     this.riwaya = Riwaya.doori,
+    this.marks = const {},
+    this.mark,
   });
 
   final int pageNumber;
@@ -32,6 +34,20 @@ class MushafPage extends StatelessWidget {
   final Color? textColor;
   final double zoom;
   final Riwaya riwaya;
+
+  /// The words to colour where the riwayat differ, by (surah, ayah), in
+  /// [mark].
+  final Map<(int, int), Set<int>> marks;
+  final Color? mark;
+
+  /// Ad-Duri ayat split over two pages: their words are not counted from the
+  /// start of the line, so they are not coloured.
+  static const _split = {(2, 218), (4, 44), (14, 27), (24, 36), (24, 42)};
+
+  Set<int> _marked(MushafLine l) =>
+      riwaya == Riwaya.doori && _split.contains((l.sura, l.aya))
+          ? const {}
+          : marks[(l.sura, l.aya)] ?? const {};
 
   static const _base = 20.0;
   static const _rows = 15;
@@ -196,11 +212,18 @@ class MushafPage extends StatelessWidget {
   Widget _flowing(TextStyle style, double width, Color accent, bool opening,
       {bool scroll = true, double height = 0}) {
     final children = <Widget>[];
-    final words = <String>[];
+    final words = <MushafLine>[];
     void flush() {
       if (words.isEmpty) return;
+      // the same text as [_blocks] gives, one ayah after the other
       children.add(Text.rich(
-        quranSpan(words.join(' '), style.copyWith(height: _flowHeight), accent),
+        TextSpan(style: style.copyWith(height: _flowHeight), children: [
+          for (final (i, l) in words.indexed) ...[
+            if (i > 0) const TextSpan(text: ' '),
+            quranSpan(riwaya.show(l.text).trim(), const TextStyle(), accent,
+                marked: _marked(l), mark: mark),
+          ],
+        ]),
         textAlign: opening ? TextAlign.center : TextAlign.justify,
       ));
       words.clear();
@@ -208,7 +231,7 @@ class MushafPage extends StatelessWidget {
 
     for (final l in lines) {
       if (l.kind == LineKind.ayah) {
-        words.add(riwaya.show(l.text).trim());
+        words.add(l);
         continue;
       }
       flush();

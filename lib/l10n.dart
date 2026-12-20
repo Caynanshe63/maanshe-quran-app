@@ -380,6 +380,8 @@ const somali = {
   'Hisn': 'Xisnul',
   'More duas': 'Ducooyin kale',
   'Somali translation': 'Tarjumadda Af-Soomaaliga',
+  'Colour where the riwayat differ': 'Midab u yeel meelaha riwaayaduhu ku kala duwan yihiin',
+  'Ad-Duri and Hafs, while reading': 'Ad-Duuri iyo Xafs, marka la akhrinayo',
   'Under each ayah': 'Aayad kasta hoosteeda',
   'Hafs': 'Xafs',
   'Somali translation: Abdullah Hasan Yaqoub · QuranEnc.com · {0}':

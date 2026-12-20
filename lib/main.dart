@@ -50,6 +50,12 @@ Color deepCard(BuildContext context) =>
 const onDeep = Color(0xFFFBF4E8);
 const onDeepSoft = Color(0xFFE0CFB8);
 
+/// What differs between Ad-Duri and Hafs: amber at night, a red-brown ink
+/// by day.
+Color diffColor(BuildContext context) => _isDark(context)
+    ? const Color(0xFFF2A65A)
+    : const Color(0xFFB03A2E);
+
 /// The page where long text is read: lighter than the other pages.
 Color? readingPage(BuildContext context) =>
     _isDark(context) ? null : const Color(0xFFFFFDF8);

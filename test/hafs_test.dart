@@ -122,8 +122,9 @@ void main() {
     await settle();
     await tester.tap(find.byKey(const Key('diff1')));
     await settle();
-    expect(find.text('1:4'), findsOneWidget); // Hafs ayah of مالك
-    expect(find.text('1:3'), findsOneWidget);
+    // the whole ayah of مالك: 1:4 in Hafs, 1:3 in Ad-Duri
+    expect(find.text('Hafs from ‘Asim · 1:4'), findsOneWidget);
+    expect(find.text('Abu ‘Amr · Ad-Duri · 1:3'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());
