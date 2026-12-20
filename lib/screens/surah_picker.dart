@@ -4,6 +4,7 @@ import '../app_controller.dart';
 import '../models/surah.dart';
 import '../riwaya.dart';
 import '../l10n.dart';
+import '../main.dart' show accent, arabicUiFont;
 import '../widgets/tile.dart';
 
 /// Bottom sheet listing all 114 surahs; returns the chosen number.
@@ -108,21 +109,40 @@ class _SurahListState extends State<SurahList> {
               final s = list[i];
               return Tile(
                   child: ListTile(
-                contentPadding: const EdgeInsets.fromLTRB(10, 2, 14, 2),
+                contentPadding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
                 onTap: () => widget.onPick(s),
                 horizontalTitleGap: 12,
                 leading: NumberBox('${s.number}'),
                 title: Text(s.nameEn,
                     style: const TextStyle(
                         fontSize: 17, fontWeight: FontWeight.w700)),
-                subtitle: Text(
-                    '${context.t('{0} ayat', [s.ayahCount])}'
-                    ' · ${context.t('page {0}', [s.page])}',
-                    style: TextStyle(color: scheme.onSurfaceVariant)),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  // a text, so that a narrow phone wraps it
+                  child: Text.rich(
+                    TextSpan(children: [
+                      WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Icon(Icons.format_list_numbered_rtl_rounded,
+                              size: 14, color: scheme.onSurfaceVariant)),
+                      TextSpan(
+                          text: ' ${context.t('{0} ayat', [s.ayahCount])}   '),
+                      WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Icon(Icons.auto_stories_outlined,
+                              size: 14, color: scheme.onSurfaceVariant)),
+                      TextSpan(text: ' ${context.t('page {0}', [s.page])}'),
+                    ]),
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
                 trailing: Text(
                   s.nameAr,
                   textDirection: TextDirection.rtl,
-                  style: TextStyle(fontSize: 24, color: scheme.primary),
+                  style: TextStyle(
+                      fontFamily: arabicUiFont,
+                      fontSize: 26,
+                      color: accent(context)),
                 ),
               ));
             },

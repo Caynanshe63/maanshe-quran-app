@@ -49,4 +49,11 @@ void main() {
     expect(a.arabic, isNotEmpty);
     expect(a.text, isNotEmpty);
   });
+
+  test('Arabic in a Somali hadith text keeps its order', () {
+    expect(
+        Hadith.isolateArabic('aayada {بسم الله الرحمن الرحيم} ayuu'),
+        'aayada {\u2067بسم الله الرحمن الرحيم\u2069} ayuu');
+    expect(Hadith.isolateArabic('Somali only'), 'Somali only');
+  });
 }

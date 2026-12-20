@@ -9,10 +9,10 @@ import 'bundled_db.dart';
 class Hadith {
   Hadith.fromMap(Map<String, Object?> m)
       : id = m['id'] as int,
-        title = (m['title'] as String? ?? '').trim(),
-        text = (m['hadeeth'] as String? ?? '').trim(),
-        explanation = (m['explanation'] as String? ?? '').trim(),
-        lessons = _list(m['hints'] as String?),
+        title = isolateArabic((m['title'] as String? ?? '').trim()),
+        text = isolateArabic((m['hadeeth'] as String? ?? '').trim()),
+        explanation = isolateArabic((m['explanation'] as String? ?? '').trim()),
+        lessons = [for (final l in _list(m['hints'] as String?)) isolateArabic(l)],
         arabic = (m['hadeeth_ar'] as String? ?? '').trim(),
         grade = (m['grade'] as String? ?? '').trim(),
         attribution = (m['attribution'] as String? ?? '').trim();
@@ -20,6 +20,17 @@ class Hadith {
   final int id;
   final String title, text, explanation, arabic, grade, attribution;
   final List<String> lessons;
+
+  static final _arabic = RegExp(
+      '[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]'
+      '(?:[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF\\s]*'
+      '[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF])?');
+
+  /// Arabic words in a Somali text, each run kept apart as right-to-left
+  /// (between the marks RLI and PDI): else the words around them, and
+  /// brackets, are put in the wrong order.
+  static String isolateArabic(String s) =>
+      s.replaceAllMapped(_arabic, (m) => '\u2067${m[0]}\u2069');
 
   static List<String> _list(String? json) {
     if (json == null || json.isEmpty) return const [];

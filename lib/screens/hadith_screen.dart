@@ -73,8 +73,11 @@ class _CategoryTile extends StatelessWidget {
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => _CategoryScreen(category: category))),
         child: ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          leading: const IconBadge(Icons.auto_stories_rounded),
           title: Text(category.title,
-              style: const TextStyle(fontWeight: FontWeight.w600)),
+              style:
+                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           trailing: Icon(Icons.chevron_right,
               color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
@@ -95,20 +98,72 @@ class _CategoryScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
+          // the categories under this one, then its own hadith, each under
+          // a name of its own so the two are not taken for each other
           FutureBuilder(
             future: under,
-            builder: (context, snap) => Column(
-              children: [
-                for (final c in snap.data ?? const <HadithCategory>[])
-                  _CategoryTile(category: c),
-              ],
-            ),
+            builder: (context, snap) {
+              final list = snap.data ?? const <HadithCategory>[];
+              if (list.isEmpty) return const SizedBox.shrink();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Section(context.t('Categories'), list.length),
+                  for (final c in list) _CategoryTile(category: c),
+                  const SizedBox(height: 10),
+                ],
+              );
+            },
+          ),
+          FutureBuilder(
+            future: own,
+            builder: (context, snap) => (snap.data ?? const []).isEmpty
+                ? const SizedBox.shrink()
+                : _Section(context.t('Hadiths'), snap.data!.length),
           ),
           _HadithList(future: own),
         ],
       ),
     );
   }
+}
+
+/// The name over a part of a category's page, and how many are in it.
+class _Section extends StatelessWidget {
+  const _Section(this.title, this.count);
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+        child: Row(
+          children: [
+            Container(
+                width: 4,
+                height: 18,
+                decoration: BoxDecoration(
+                    color: gold, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 8),
+            Text(title,
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(
+                color: gold.withValues(alpha: .2),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text('$count',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: accent(context))),
+            ),
+          ],
+        ),
+      );
 }
 
 class _HadithList extends StatelessWidget {
@@ -129,15 +184,17 @@ class _HadithList extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 8),
                   onTap: () => openHadith(context, h),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
                     child: Row(
                       children: [
+                        const IconBadge(Icons.format_quote_rounded, size: 36),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Text(h.title,
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style:
-                                  const TextStyle(fontSize: 15, height: 1.35)),
+                                  const TextStyle(fontSize: 17, height: 1.4)),
                         ),
                         Icon(Icons.chevron_right,
                             color: scheme.onSurfaceVariant),
@@ -164,11 +221,11 @@ class HadithReader extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
           child: Text(s,
               style: TextStyle(
-                  fontSize: 17,
+                  fontSize: 19,
                   fontWeight: FontWeight.w700,
                   color: accent(context))),
         );
-    const body = TextStyle(fontSize: 16, height: 1.6);
+    const body = TextStyle(fontSize: 19, height: 1.65);
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Hadith'))),
       body: SelectionArea(
@@ -184,8 +241,8 @@ class HadithReader extends StatelessWidget {
                     textAlign: TextAlign.justify,
                     style: TextStyle(
                         fontFamily: arabicUiFont,
-                        fontSize: 22,
-                        height: 1.9,
+                        fontSize: 25,
+                        height: 1.95,
                         color: scheme.onSurface)),
               ),
             ),
@@ -208,7 +265,7 @@ class HadithReader extends StatelessWidget {
                         ),
                         child: Text(s,
                             style: TextStyle(
-                                fontSize: 13, color: accent(context))),
+                                fontSize: 14, color: accent(context))),
                       ),
                 ],
               ),

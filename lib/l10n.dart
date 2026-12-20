@@ -454,6 +454,14 @@ const somali = {
   'This is not a whole copy. Copy it again in the old app.':
       'Qoraalku ma dhamma. Mar kale ka soo koobi garee app-ka hore.',
   'Quran text': 'Qoraalka Quraanka',
+  'Quran text · Hafs': 'Qoraalka Quraanka · Xafs',
+  'Hafs from ‘Asim, text and font of the King Fahd Glorious Quran Printing Complex':
+      'Riwaayadda Xafs ee Caasim, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
+  'Developer': 'Horumariyaha',
+  'Categories': 'Qaybaha',
+  'Hadiths': 'Xadiisyada',
+  'Ad-Duri and Hafs · works without internet':
+      'Ad-Duuri iyo Xafs · internet la’aan ayuu shaqeeyaa',
   'Ad-Duri from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex':
       'Riwaayadda Ad-Duuri ee Abu Camr, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
   'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua':

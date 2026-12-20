@@ -250,6 +250,10 @@ void main() {
 
     await tester.tap(find.text('Settings').last);
     await settle();
+    // below the card of the app and the first group
+    await tester.dragUntilVisible(find.text('Daily goal and starting place'),
+        find.text('Language'), const Offset(0, -150));
+    await settle();
     await tester.tap(find.text('Daily goal and starting place'));
     await settle();
     await tester.tap(find.text('Pages'));

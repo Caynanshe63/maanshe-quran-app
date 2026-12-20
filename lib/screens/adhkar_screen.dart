@@ -110,6 +110,22 @@ class _GroupTile extends StatelessWidget {
   final VoidCallback onTap;
   final AdhkarGroup? group;
 
+  /// A sign for each group; the tasbih has none of its own (no group).
+  static const _icons = <String, IconData>{
+    'after_salah': Icons.mosque_rounded,
+    'sleep': Icons.bedtime_rounded,
+    'waking': Icons.wb_twilight_rounded,
+    'wudu': Icons.water_drop_rounded,
+    'home': Icons.home_rounded,
+    'masjid': Icons.mosque_outlined,
+    'istikhara': Icons.explore_rounded,
+    'food': Icons.restaurant_rounded,
+    'travel': Icons.flight_rounded,
+    'worry': Icons.favorite_rounded,
+    'money': Icons.storefront_rounded,
+    'sick': Icons.healing_rounded,
+  };
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -124,11 +140,28 @@ class _GroupTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(arabic,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(fontSize: 21, color: scheme.primary)),
+              Row(
+                children: [
+                  IconBadge(_icons[g?.id] ?? Icons.touch_app_rounded,
+                      size: 36),
+                  const SizedBox(width: 8),
+                  // the whole name, made smaller when it is long
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(arabic,
+                          maxLines: 1,
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                              fontFamily: arabicUiFont,
+                              fontSize: 22,
+                              color: accent(context))),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -300,9 +333,9 @@ class _DailyList extends StatelessWidget {
       );
 
   Widget _summary(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final done = group.finished, all = group.items.length;
     return Tile(
+      color: deepCard(context),
       onTap: () => openAdhkar(context, group),
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -316,9 +349,20 @@ class _DailyList extends StatelessWidget {
                   CircularProgressIndicator(
                     value: done / all,
                     strokeWidth: 7,
-                    backgroundColor: scheme.surfaceContainerHighest,
+                    strokeCap: StrokeCap.round,
+                    color: gold,
+                    backgroundColor: Colors.white.withValues(alpha: .16),
                   ),
-                  if (done == all) const Icon(Icons.check_rounded, size: 34),
+                  Center(
+                    child: done == all
+                        ? const Icon(Icons.check_rounded,
+                            size: 34, color: gold)
+                        : Text('${(done * 100 / all).floor()}%',
+                            style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: onDeep)),
+                  ),
                 ],
               ),
             ),
@@ -330,15 +374,17 @@ class _DailyList extends StatelessWidget {
                   Text(context.t('{0} of {1} done', [done, all]),
                       key: const Key('adhkar done'),
                       style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w700)),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: onDeep)),
                   const SizedBox(height: 2),
                   Text(context.t('Read them one by one'),
-                      style: TextStyle(
-                          fontSize: 14, color: scheme.onSurfaceVariant)),
+                      style:
+                          const TextStyle(fontSize: 14, color: onDeepSoft)),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: scheme.primary),
+            const Icon(Icons.chevron_right, color: gold),
           ],
         ),
       ),

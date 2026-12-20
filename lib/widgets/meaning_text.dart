@@ -15,7 +15,7 @@ class MeaningText extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final soft =
-        TextStyle(fontSize: 13, height: 1.45, color: scheme.onSurfaceVariant);
+        TextStyle(fontSize: 15, height: 1.5, color: scheme.onSurfaceVariant);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -26,11 +26,11 @@ class MeaningText extends StatelessWidget {
                 TextSpan(
                     text: '(${context.t('Hafs')} $sura:${m.aya}) ',
                     style: TextStyle(
-                        fontSize: 13, color: scheme.onSurfaceVariant)),
+                        fontSize: 15, color: scheme.onSurfaceVariant)),
               TextSpan(text: m.text),
             ]),
             style:
-                TextStyle(fontSize: 16, height: 1.55, color: scheme.onSurface),
+                TextStyle(fontSize: 19, height: 1.6, color: scheme.onSurface),
           ),
           if (m.footnotes.isNotEmpty)
             Padding(

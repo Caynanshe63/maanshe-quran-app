@@ -75,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           if (c.isNight && !c.mulkReadTonight)
                             _Card(
                               child: _Line(
+                                icon: Icons.bedtime_rounded,
                                 small: context.t('Before sleep'),
                                 title: context.t('Read Surah Al-Mulk'),
                                 arabic: c.surah(67).nameAr,
@@ -87,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           if (c.wird.dayAgo(0).weekday == DateTime.friday)
                             _Card(
                               child: _Line(
+                                icon: Icons.mosque_rounded,
                                 small: context.t('Today is Friday'),
                                 title: context.t('Read Surah Al-Kahf'),
                                 arabic: c.surah(18).nameAr,
@@ -217,15 +219,7 @@ class _Badge extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: gold.withValues(alpha: .2),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, size: 23, color: color ?? accent(context)),
-      );
+  Widget build(BuildContext context) => IconBadge(icon, color: color);
 }
 
 /// Today's part, or the next one once today is done: a ring with how much
@@ -412,25 +406,69 @@ class _Greeting extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final scheme = Theme.of(context).colorScheme;
+    final night = c.isNight;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_side + 4, 14, _side, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.t('Assalamu alaikum'),
-              style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
-          const SizedBox(height: 2),
-          Text(context.lang.date(c.wird.dayAgo(0)),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style:
-                  const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-          Text(context.lang.hijriDate(hijri(c.wird.dayAgo(0))),
-              key: const Key('hijri'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: accent(context))),
-        ],
+      padding: const EdgeInsets.only(top: 12),
+      child: _Card(
+        color: strongColor(context),
+        child: Stack(
+          children: [
+            // a large faint moon or sun in the corner
+            PositionedDirectional(
+              end: -14,
+              top: -10,
+              child: Icon(
+                  night ? Icons.nightlight_round : Icons.wb_sunny_rounded,
+                  size: 120,
+                  color: gold.withValues(alpha: .13)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(_side + 2, 16, _side, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.t('Assalamu alaikum'),
+                      style: TextStyle(
+                          fontSize: 15, color: scheme.onSurfaceVariant)),
+                  const SizedBox(height: 2),
+                  Text(context.lang.date(c.wird.dayAgo(0)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 24, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: gold.withValues(alpha: .2),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.calendar_month_rounded,
+                            size: 15, color: accent(context)),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                              context.lang.hijriDate(hijri(c.wird.dayAgo(0))),
+                              key: const Key('hijri'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: accent(context))),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -623,6 +661,7 @@ class _RamadanLine extends StatelessWidget {
     final day = Ramadan.dayOf(today);
     return _Line(
       key: const Key('ramadan'),
+      icon: Icons.nights_stay_rounded,
       small: context.t('Khatma in Ramadan'),
       title: day > 0
           ? context.t('Day {0} of Ramadan', [day])
@@ -640,7 +679,9 @@ class _Line extends StatelessWidget {
       required this.small,
       required this.title,
       required this.onTap,
+      required this.icon,
       this.arabic});
+  final IconData icon;
   final String small, title;
   final String? arabic;
   final VoidCallback onTap;
@@ -654,6 +695,8 @@ class _Line extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: _side, vertical: 14),
         child: Row(
           children: [
+            IconBadge(icon),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -672,7 +715,10 @@ class _Line extends StatelessWidget {
             if (arabic != null)
               Text(arabic!,
                   textDirection: TextDirection.rtl,
-                  style: TextStyle(fontSize: 21, color: scheme.primary))
+                  style: TextStyle(
+                      fontFamily: arabicUiFont,
+                      fontSize: 24,
+                      color: accent(context)))
             else
               Icon(Icons.chevron_right, color: scheme.primary),
           ],
@@ -707,11 +753,8 @@ class _DailyDua extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(context.t('Dua of the day'),
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onPrimaryContainer)),
+                CardHeading(Icons.volunteer_activism_rounded,
+                    context.t('Dua of the day')),
                 const SizedBox(height: 12),
                 Text.rich(
                     dua.sura == null
@@ -759,21 +802,31 @@ class _DailyHadith extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Icon(Icons.format_quote_rounded,
-                          size: 22, color: accent(context)),
-                      const SizedBox(width: 6),
-                      Text(context.t('Hadith of the day'),
-                          style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
+                  CardHeading(Icons.format_quote_rounded,
+                      context.t('Hadith of the day')),
+                  const SizedBox(height: 12),
+                  if (h.arabic.isNotEmpty) ...[
+                    Text(h.arabic,
+                        key: const Key('dailyHadithArabic'),
+                        maxLines: 5,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontFamily: arabicUiFont,
+                            fontSize: 22,
+                            height: 1.85,
+                            color: scheme.onSurface)),
+                    Divider(
+                        height: 22,
+                        indent: 40,
+                        endIndent: 40,
+                        color: gold.withValues(alpha: .35)),
+                  ],
                   Text(h.title,
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16, height: 1.5)),
+                      style: const TextStyle(fontSize: 17, height: 1.5)),
                   const SizedBox(height: 4),
                   Row(
                     children: [
