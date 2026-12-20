@@ -23,4 +23,15 @@ class DifferenceMarks {
     }
     return _cache[(r, sura)] = out;
   }
+
+  /// The place that word [word] of ayah [aya] is in, in the text of [r].
+  Future<Difference?> place(Riwaya r, int sura, int aya, int word) async {
+    for (final d in await QuranRepository.hafs.differences(sura)) {
+      if ((r == Riwaya.hafs ? d.hafsWords : d.dooriWords)
+          .contains((aya, word))) {
+        return d;
+      }
+    }
+    return null;
+  }
 }

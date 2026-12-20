@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../differ.dart' show wordRanges;
@@ -60,9 +61,12 @@ TextStyle quranStyle(BuildContext context,
 final _ayahNumber = RegExp('[٠-٩]+');
 
 /// Quran text with its ayah numbers in the colour [accent]. Only the colour
-/// differs; the text is passed on as it is.
+/// differs; the text is passed on as it is. A tap on a word in [marked]
+/// calls [onMark] with the word and where on the screen it was tapped.
 TextSpan quranSpan(String text, TextStyle style, Color accent,
-    {Set<int> marked = const {}, Color? mark}) {
+    {Set<int> marked = const {},
+    Color? mark,
+    void Function(int word, Offset at)? onMark}) {
   final number = TextStyle(color: accent, shadows: const []);
   final parts = <TextSpan>[];
   void plain(int from, int to) {
@@ -86,7 +90,13 @@ TextSpan quranSpan(String text, TextStyle style, Color accent,
       final (s, e) = ranges[w];
       if (s < at) continue;
       if (s > at) plain(at, s);
-      parts.add(TextSpan(text: text.substring(s, e), style: TextStyle(color: mark)));
+      parts.add(TextSpan(
+          text: text.substring(s, e),
+          style: TextStyle(color: mark),
+          recognizer: onMark == null
+              ? null
+              : (TapGestureRecognizer()
+                ..onTapUp = (d) => onMark(w, d.globalPosition))));
       at = e;
     }
   }

@@ -27,6 +27,7 @@ class MushafPage extends StatelessWidget {
     this.riwaya = Riwaya.doori,
     this.marks = const {},
     this.mark,
+    this.onMark,
   });
 
   final int pageNumber;
@@ -39,6 +40,9 @@ class MushafPage extends StatelessWidget {
   /// [mark].
   final Map<(int, int), Set<int>> marks;
   final Color? mark;
+
+  /// Called with the place of a coloured word that was tapped.
+  final void Function(int sura, int aya, int word, Offset at)? onMark;
 
   /// Ad-Duri ayat split over two pages: their words are not counted from the
   /// start of the line, so they are not coloured.
@@ -221,7 +225,11 @@ class MushafPage extends StatelessWidget {
           for (final (i, l) in words.indexed) ...[
             if (i > 0) const TextSpan(text: ' '),
             quranSpan(riwaya.show(l.text).trim(), const TextStyle(), accent,
-                marked: _marked(l), mark: mark),
+                marked: _marked(l),
+                mark: mark,
+                onMark: onMark == null
+                    ? null
+                    : (w, at) => onMark!(l.sura, l.aya, w, at)),
           ],
         ]),
         textAlign: opening ? TextAlign.center : TextAlign.justify,

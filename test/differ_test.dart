@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
 import 'package:maanshe_quran/differ.dart';
 import 'package:maanshe_quran/riwaya.dart';
+import 'package:maanshe_quran/widgets/difference_pop.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Colouring what differs between Ad-Duri and Hafs.
@@ -11,6 +13,7 @@ void main() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   });
+  popTests();
 
   test('only the vowel: malik / maalik', () {
     final r = compare('مَٰلِكِ', 'مَلِكِ');
@@ -96,5 +99,42 @@ void main() {
     // ignore: avoid_print
     print('differences by kind: $counts');
     expect(counts.values.fold(0, (a, b) => a + b), 1522);
+  });
+}
+
+/// A tap on a coloured word: a small box with what the other riwaya reads.
+void popTests() {
+  testWidgets('a coloured word shows the other riwaya', (tester) async {
+    final d = (await tester.runAsync(() => QuranRepository.hafs.differences(2)))!
+        .firstWhere((d) => d.hafsAya == 31);
+    final hafs = Riwaya.hafs.show(
+        (await tester.runAsync(() => QuranRepository.hafs.ayah(2, 31)))!.text);
+    final (s, e) = wordRanges(hafs)[d.hafsWords.single.$2];
+    final (aya, word) = d.dooriWords.first;
+
+    late BuildContext ctx;
+    await tester.pumpWidget(MaterialApp(
+        home: Builder(builder: (c) {
+      ctx = c;
+      return const Scaffold();
+    })));
+    showDifferencePop(ctx,
+        at: const Offset(200, 300),
+        riwaya: Riwaya.doori,
+        sura: 2,
+        aya: aya,
+        word: word);
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byKey(const Key('differencePop')), findsOneWidget);
+    expect(find.text(hafs.substring(s, e)), findsOneWidget);
+    expect(find.text('Xafs · Caasim · 2:31'), findsOneWidget);
+
+    await tester.tapAt(const Offset(10, 10)); // outside: it closes
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('differencePop')), findsNothing);
   });
 }

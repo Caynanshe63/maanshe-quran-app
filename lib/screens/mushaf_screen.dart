@@ -6,6 +6,7 @@ import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../data/quran_repository.dart';
 import '../data/difference_marks.dart';
+import '../widgets/difference_pop.dart';
 import '../data/translation.dart';
 import '../db/app_database.dart';
 import '../main.dart';
@@ -615,6 +616,11 @@ class _PageItemState extends State<_PageItem> {
   /// The words where the riwayat differ, by (surah, ayah).
   Map<(int, int), Set<int>> _marks = const {};
 
+  /// A tapped coloured word: what the other riwaya reads there.
+  void _onMark(int sura, int aya, int word, Offset at) => showDifferencePop(
+      context,
+      at: at, riwaya: widget.riwaya, sura: sura, aya: aya, word: word);
+
   @override
   void initState() {
     super.initState();
@@ -647,7 +653,8 @@ class _PageItemState extends State<_PageItem> {
         zoom: controller.pageZoom,
         riwaya: widget.riwaya,
         marks: marks,
-        mark: mark);
+        mark: mark,
+        onMark: _onMark);
   }
 
   @override

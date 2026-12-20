@@ -15,6 +15,7 @@ import '../models/surah.dart';
 import '../platform/phone.dart';
 import '../riwaya.dart';
 import '../widgets/auto_bar.dart';
+import '../widgets/difference_pop.dart';
 import '../widgets/tile.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/meaning_text.dart';
@@ -542,7 +543,14 @@ class _AyahTile extends StatelessWidget {
                     size: min(fontSize, max(18, box.maxWidth / 5.05)),
                     color: scheme.onSurface,
                     height: 1.9), scheme.primary,
-                    marked: marked, mark: diffColor(context)),
+                    marked: marked,
+                    mark: diffColor(context),
+                    onMark: (w, at) => showDifferencePop(context,
+                        at: at,
+                        riwaya: RiwayaScope.of(context),
+                        sura: ayah.sura,
+                        aya: ayah.aya,
+                        word: w)),
                 textDirection: TextDirection.rtl,
                 // Few words fit a line of very large text: stretching them
                 // would leave wide gaps.
