@@ -24,8 +24,8 @@ import 'wird_goal_sheet.dart';
 const _side = 16.0; // margin of the page, and inside a card
 
 /// Home, kept short: a greeting, one large card with the last place read,
-/// then cards in pairs (the plan and the days in a row, prayers and
-/// memorising), the prayer times and a dua. What has a tab of its own
+/// the days in a row, one card with today's plan, prayers and memorising,
+/// the prayer times, and a dua and a hadith. What has a tab of its own
 /// (Quran, Adhkar) is not repeated here.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
@@ -58,20 +58,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (context, _) => _last = !onTop && _last != null
                     ? _last!
                     : ListView(
-                        padding: const EdgeInsets.only(top: 4, bottom: 12),
+                        padding: const EdgeInsets.only(top: 2, bottom: 12),
                         children: [
                           _Greeting(controller: c),
                           _LastRead(controller: c),
-                          _Pair(
-                            first: _Plan(controller: c),
-                            second: _Streak(controller: c),
-                          ),
-                          _Ways(controller: c),
+                          _Streak(controller: c),
+                          _Today(controller: c),
                           _Card(
                               color: strongColor(context),
                               child: const PrayerCard()),
                           if (Ramadan.near(c.wird.dayAgo(0)))
-                            _Card(child: _RamadanLine(controller: c)),
+                            _Card(
+                                color: _night(context),
+                                child: _RamadanLine(controller: c)),
                           if (c.isNight && !c.mulkReadTonight)
                             _Card(
                               child: _Line(
@@ -109,6 +108,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// The very dark card of Ramadan.
+Color _night(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF2E2419)
+        : const Color(0xFF2B2219);
+
 class _Card extends StatelessWidget {
   const _Card({required this.child, this.color});
   final Widget child;
@@ -121,6 +126,32 @@ class _Card extends StatelessWidget {
       child: child);
 }
 
+/// A button of the top bar: an icon in a soft rounded square.
+class _SquareButton extends StatelessWidget {
+  const _SquareButton(
+      {required this.icon, required this.tooltip, required this.onPressed});
+  final Widget icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsetsDirectional.only(start: 8),
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          icon: icon,
+          color: onBar(context),
+          style: IconButton.styleFrom(
+            fixedSize: const Size(44, 44),
+            backgroundColor: strongColor(context),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+      );
+}
+
 class _Header extends StatelessWidget {
   const _Header({required this.controller});
   final AppController controller;
@@ -130,56 +161,52 @@ class _Header extends StatelessWidget {
     final c = controller;
     return Material(
       color: barColor(Theme.of(context).brightness),
-      shape: Border(
-          bottom:
-              BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(_side, 6, 6, 6),
+          padding: const EdgeInsets.fromLTRB(_side, 10, _side, 8),
           child: Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: gold.withValues(alpha: .18),
-                  borderRadius: BorderRadius.circular(10),
+                  color: deepCard(context),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(Icons.menu_book_rounded,
-                    size: 20, color: accent(context)),
+                child: const Icon(Icons.menu_book_outlined,
+                    size: 23, color: onDeep),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text('Maanshe Quran',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 20,
+                        fontSize: 19,
+                        height: 1.15,
                         color: onBar(context),
-                        fontWeight: FontWeight.w700)),
+                        fontWeight: FontWeight.w800)),
               ),
-              IconButton(
-                color: onBar(context),
+              _SquareButton(
                 tooltip: context.t('Language'),
-                icon: const Icon(Icons.language),
+                icon: const Icon(Icons.language, size: 22),
                 onPressed: () => c.setLang(
                     context.lang == AppLang.so ? AppLang.en : AppLang.so),
               ),
-              IconButton(
-                color: onBar(context),
+              _SquareButton(
                 tooltip: context.t('Dark mode'),
                 icon: ValueListenableBuilder<bool>(
                   valueListenable: c.dark,
                   builder: (_, d, __) => Icon(
-                      d ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+                      d ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                      size: 22),
                 ),
                 onPressed: c.toggleDark,
               ),
-              IconButton(
-                color: onBar(context),
+              _SquareButton(
                 tooltip: context.t('Search the Quran'),
-                icon: const Icon(Icons.search),
+                icon: const Icon(Icons.search, size: 22),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => SearchScreen(controller: c))),
               ),
@@ -191,213 +218,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Two cards side by side, of the same height.
-class _Pair extends StatelessWidget {
-  const _Pair({required this.first, required this.second});
-  final Widget first, second;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(_side, 0, _side, 12),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: first),
-              const SizedBox(width: 12),
-              Expanded(child: second),
-            ],
-          ),
-        ),
-      );
-}
-
-/// A small round sign at the top of a half card.
-class _Badge extends StatelessWidget {
-  const _Badge(this.icon, {this.color});
-  final IconData icon;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => IconBadge(icon, color: color);
-}
-
-/// Today's part, or the next one once today is done: a ring with how much
-/// is read, the part, and Read and Done.
-class _Plan extends StatelessWidget {
-  const _Plan({required this.controller});
-  final AppController controller;
-
-  AppController get c => controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = c.wird;
-    final scheme = Theme.of(context).colorScheme;
-    final muted = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
-    final open = w.isSet && w.isOpen;
-    final done = w.isSet && !open;
-    final part = !w.isSet ? 0.0 : (open ? w.progress : 1.0);
-
-    final ring = SizedBox.square(
-      dimension: 46,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          CircularProgressIndicator(
-            value: part,
-            strokeWidth: 5,
-            strokeCap: StrokeCap.round,
-            color: accent(context),
-            backgroundColor: scheme.surfaceContainerHighest,
-          ),
-          Center(
-            child: done
-                ? Icon(Icons.check_rounded,
-                    key: const Key('tick'), size: 26, color: accent(context))
-                : Text('${(part * 100).floor()}%',
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-
-    final String small, title;
-    String? pages;
-    if (!w.isSet) {
-      small = context.t('Daily plan');
-      title = context.t('Set my daily plan');
-    } else {
-      final amount = context.lang.amount(w.unit!, w.count);
-      small = done
-          ? context.t('Today is done')
-          : context.t('Today’s plan · {0}', [amount]);
-      title = ayahRange(c, w.from!, w.to!);
-      pages = [
-        if (done) context.t('Next plan · {0}', [amount]),
-        w.from!.page == w.endPage
-            ? context.t('page {0}', [w.endPage])
-            : context.t('pages {0}–{1}', [w.from!.page, w.endPage]),
-      ].join(' · ');
-    }
-
-    return Tile(
-      onTap: !w.isSet
-          ? () => showWirdGoal(context, c)
-          : open
-              ? () => _readPlan(context, c)
-              : null,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ring,
-            const SizedBox(height: 10),
-            Text(small,
-                style: done
-                    ? TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: accent(context))
-                    : muted),
-            const SizedBox(height: 2),
-            Text(title,
-                style: const TextStyle(
-                    fontSize: 15, height: 1.25, fontWeight: FontWeight.w700)),
-            if (pages != null) ...[
-              const SizedBox(height: 2),
-              Text(pages, style: muted),
-            ],
-            if (open) ...[
-              const Spacer(),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 6)),
-                        onPressed: () => _readPlan(context, c),
-                        child: Text(context.t('Read'))),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    key: const Key('tick'),
-                    tooltip: context.t('Done'),
-                    style: IconButton.styleFrom(
-                        minimumSize: const Size(44, 40),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        backgroundColor: gold,
-                        foregroundColor: onGold),
-                    onPressed: () => completeWird(context, c),
-                    icon: const Icon(Icons.check_rounded, size: 24),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The days in a row the plan was read; opens the history.
-class _Streak extends StatelessWidget {
-  const _Streak({required this.controller});
-  final AppController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = controller.wird;
-    final scheme = Theme.of(context).colorScheme;
-    return Tile(
-      onTap: () => openHistory(context, controller),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _Badge(Icons.local_fire_department_rounded,
-                color: Color(0xFFE07B39)),
-            const SizedBox(height: 10),
-            Text(context.t('Day streak'),
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
-            Text('${w.streak}',
-                key: const Key('streak'),
-                style: const TextStyle(
-                    fontSize: 30, height: 1.2, fontWeight: FontWeight.w700)),
-            const Spacer(),
-            Row(
-              children: [
-                // the last seven days: filled when the plan was read
-                for (var i = 6; i >= 0; i--)
-                  Expanded(
-                    child: Container(
-                      height: 6,
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                      decoration: BoxDecoration(
-                        color: w.doneOn(w.dayAgo(i))
-                            ? accent(context)
-                            : scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// "Assalaamu calaykum" and today's dates.
+/// "Assalaamu calaykum", today's date, and the Hijri date beside it.
 class _Greeting extends StatelessWidget {
   const _Greeting({required this.controller});
   final AppController controller;
@@ -406,170 +227,59 @@ class _Greeting extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final scheme = Theme.of(context).colorScheme;
-    final night = c.isNight;
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: _Card(
-        color: strongColor(context),
-        child: Stack(
-          children: [
-            // a large faint moon or sun in the corner
-            PositionedDirectional(
-              end: -14,
-              top: -10,
-              child: Icon(
-                  night ? Icons.nightlight_round : Icons.wb_sunny_rounded,
-                  size: 120,
-                  color: gold.withValues(alpha: .13)),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(_side + 2, 16, _side, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(context.t('Assalamu alaikum'),
-                      style: TextStyle(
-                          fontSize: 15, color: scheme.onSurfaceVariant)),
-                  const SizedBox(height: 2),
-                  Text(context.lang.date(c.wird.dayAgo(0)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 24, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: gold.withValues(alpha: .2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.calendar_month_rounded,
-                            size: 15, color: accent(context)),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                              context.lang.hijriDate(hijri(c.wird.dayAgo(0))),
-                              key: const Key('hijri'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: accent(context))),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Two cards: today's prayers (the check list) and memorising.
-class _Ways extends StatefulWidget {
-  const _Ways({required this.controller});
-  final AppController controller;
-
-  @override
-  State<_Ways> createState() => _WaysState();
-}
-
-class _WaysState extends State<_Ways> {
-  @override
-  void initState() {
-    super.initState();
-    Hifz.instance.loadOnce();
-    Salah.instance.loadOnce();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = widget.controller;
-    Widget way(IconData icon, String name, String note, VoidCallback onTap,
-            {Key? key}) =>
-        Expanded(
-          child: Tile(
-            onTap: onTap,
-            child: Padding(
-              key: key,
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Badge(icon),
-                  const SizedBox(height: 10),
-                  Text(name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(note,
-                      maxLines: 2,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant)),
-                ],
-              ),
+      padding: const EdgeInsets.fromLTRB(_side, 12, _side, 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.t('Assalamu alaikum'),
+                    style: TextStyle(
+                        fontSize: 15, color: scheme.onSurfaceVariant)),
+                const SizedBox(height: 2),
+                Text(context.lang.date(c.wird.dayAgo(0)),
+                    maxLines: 2,
+                    style: const TextStyle(
+                        fontSize: 26,
+                        height: 1.15,
+                        fontWeight: FontWeight.w800)),
+              ],
             ),
           ),
-        );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_side, 0, _side, 12),
-      child: ListenableBuilder(
-        listenable: Listenable.merge([Hifz.instance, Salah.instance]),
-        builder: (context, _) {
-          final today = c.wird.dayAgo(0);
-          final due = Hifz.instance.dueOn(today).length;
-          final prayed = Salah.instance.prayedOn(today);
-          return IntrinsicHeight(
-              child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              way(
-                  Icons.check_circle_outline,
-                  context.t('Prayers'),
-                  context.t('{0} of 5 today', [prayed]),
-                  () => openSalah(context),
-                  key: const Key('wayPrayers')),
-              const SizedBox(width: 12),
-              way(
-                  Icons.event_note_outlined,
-                  context.t('Memorising'),
-                  due > 0
-                      ? context.t('Review today: {0}', [
-                          context.t(due == 1 ? '{0} ayah' : '{0} ayat', [due])
-                        ])
-                      : Hifz.instance.surahs.isEmpty
-                          ? context.t('Start memorising')
-                          : context.t('Nothing to review today'),
-                  () => openHifz(context, c)),
-            ],
-          ));
-        },
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: strongColor(context),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.nightlight_outlined,
+                    size: 16, color: accent(context)),
+                const SizedBox(width: 6),
+                Text(context.lang.hijriDate(hijri(c.wird.dayAgo(0))),
+                    key: const Key('hijri'),
+                    maxLines: 1,
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: accent(context))),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-Future<void> _readPlan(BuildContext context, AppController c) async {
-  final a = await c.wird.resumeAt();
-  if (!context.mounted) return;
-  await openReader(context, c, sura: a.sura, aya: a.aya, wird: true);
-}
-
-/// The last place read: one large deep brown card, the surah's name in the
-/// middle, how far in the mushaf, and Continue.
+/// The last place read: a deep brown card, the surah's name under an arch,
+/// how far in the mushaf, and Continue.
 class _LastRead extends StatelessWidget {
   const _LastRead({required this.controller});
   final AppController controller;
@@ -583,56 +293,85 @@ class _LastRead extends StatelessWidget {
       child: InkWell(
         onTap: read,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(_side + 4, 18, _side + 4, _side),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.bookmark_rounded, size: 18, color: gold),
+                  const Icon(Icons.bookmark_border_rounded,
+                      size: 18, color: gold),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(context.t('Last read'),
-                        style:
-                            const TextStyle(fontSize: 14, color: onDeepSoft)),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: gold)),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(c.surah(pos.sura).nameAr,
-                  textAlign: TextAlign.center,
-                  textDirection: TextDirection.rtl,
-                  style: const TextStyle(
-                      fontFamily: arabicUiFont,
-                      fontSize: 38,
-                      height: 1.4,
-                      color: gold)),
-              Text('${c.surah(pos.sura).nameEn} · ${pos.sura}:${pos.aya}',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: onDeep)),
-              const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: pos.page / 604,
-                  minHeight: 6,
-                  color: gold,
-                  backgroundColor: Colors.white.withValues(alpha: .16),
+              const SizedBox(height: 14),
+              // the name under an arch, as the door of a mosque
+              Center(
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 200),
+                  padding: const EdgeInsets.fromLTRB(28, 34, 28, 18),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: .16),
+                    border: Border.all(color: gold.withValues(alpha: .25)),
+                    borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(140), bottom: Radius.circular(18)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(c.surah(pos.sura).nameAr,
+                          textAlign: TextAlign.center,
+                          textDirection: TextDirection.rtl,
+                          style: const TextStyle(
+                              fontFamily: arabicUiFont,
+                              fontSize: 40,
+                              height: 1.3,
+                              color: Color(0xFFF0D3A8))),
+                      const SizedBox(height: 4),
+                      Text('${c.surah(pos.sura).nameEn} · ${pos.sura}:${pos.aya}',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: onDeep)),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 6),
-              Text('${context.t('page {0}', [pos.page])} / 604',
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(fontSize: 12, color: onDeepSoft)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: pos.page / 604,
+                        minHeight: 6,
+                        color: onDeep,
+                        backgroundColor: Colors.white.withValues(alpha: .18),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text('${context.t('page {0}', [pos.page])} / 604',
+                      style: const TextStyle(fontSize: 13, color: onDeepSoft)),
+                ],
+              ),
+              const SizedBox(height: 14),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
+                    minimumSize: const Size.fromHeight(50),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                     backgroundColor: gold,
                     foregroundColor: onGold),
                 onPressed: read,
@@ -649,6 +388,354 @@ class _LastRead extends StatelessWidget {
   }
 }
 
+/// The days in a row the plan was read, and this week from Sunday as rounds
+/// with their initials, today ringed; opens the history.
+class _Streak extends StatelessWidget {
+  const _Streak({required this.controller});
+  final AppController controller;
+
+  /// Initials of the days, Sunday first.
+  static const _so = ['A', 'I', 'S', 'A', 'K', 'J', 'S'];
+  static const _en = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+  @override
+  Widget build(BuildContext context) {
+    final w = controller.wird;
+    final scheme = Theme.of(context).colorScheme;
+    final letters = context.lang == AppLang.so ? _so : _en;
+    // how many days this week has had before today (Sunday: none)
+    final past = w.dayAgo(0).weekday % 7;
+    return _Card(
+      child: InkWell(
+        onTap: () => openHistory(context, controller),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_side + 2, 16, _side + 2, 14),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const IconBadge(Icons.local_fire_department_outlined,
+                      size: 46),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(context.t('Day streak'),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600)),
+                  ),
+                  Text('${w.streak}',
+                      key: const Key('streak'),
+                      style: const TextStyle(
+                          fontSize: 30,
+                          height: 1.1,
+                          fontWeight: FontWeight.w800)),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  for (var d = 0; d < 7; d++)
+                    Expanded(
+                      child: Builder(builder: (context) {
+                        // days ago; below 0 a day still to come
+                        final i = past - d;
+                        final done = i >= 0 && w.doneOn(w.dayAgo(i));
+                        return Column(
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: done
+                                    ? accent(context)
+                                    : i == 0
+                                        ? Colors.transparent
+                                        : strongColor(context),
+                                border: i == 0 && !done
+                                    ? Border.all(
+                                        color: accent(context), width: 2)
+                                    : null,
+                              ),
+                              child: done
+                                  ? Icon(Icons.check_rounded,
+                                      size: 20, color: scheme.surface)
+                                  : null,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(letters[d],
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: i == 0
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
+                                    color: i == 0
+                                        ? scheme.onSurface
+                                        : scheme.onSurfaceVariant)),
+                          ],
+                        );
+                      }),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One card of three rows: today's plan, the prayers, memorising.
+class _Today extends StatefulWidget {
+  const _Today({required this.controller});
+  final AppController controller;
+
+  @override
+  State<_Today> createState() => _TodayState();
+}
+
+class _TodayState extends State<_Today> {
+  @override
+  void initState() {
+    super.initState();
+    Hifz.instance.loadOnce();
+    Salah.instance.loadOnce();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final divider = Divider(
+        height: 1,
+        thickness: 1,
+        color:
+            Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .6));
+    return _Card(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([Hifz.instance, Salah.instance]),
+        builder: (context, _) {
+          final today = c.wird.dayAgo(0);
+          final due = Hifz.instance.dueOn(today).length;
+          return Column(
+            children: [
+              _PlanRow(controller: c),
+              divider,
+              _Row(
+                key: const Key('wayPrayers'),
+                leading: const IconBadge(Icons.check_circle_outline, size: 46),
+                title: context.t('Prayers'),
+                note: context
+                    .t('{0} of 5 today', [Salah.instance.prayedOn(today)]),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final p in fivePrayers)
+                      Container(
+                        width: 11,
+                        height: 11,
+                        margin: const EdgeInsets.only(left: 4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Salah.instance.prayed(today, p)
+                              ? accent(context)
+                              : null,
+                          border: Border.all(
+                              color: accent(context).withValues(alpha: .6),
+                              width: 1.3),
+                        ),
+                      ),
+                  ],
+                ),
+                onTap: () => openSalah(context),
+              ),
+              divider,
+              _Row(
+                leading: const IconBadge(Icons.event_note_outlined, size: 46),
+                title: context.t('Memorising'),
+                note: due > 0
+                    ? context.t('Review today: {0}', [
+                        context.t(due == 1 ? '{0} ayah' : '{0} ayat', [due])
+                      ])
+                    : Hifz.instance.surahs.isEmpty
+                        ? context.t('Start memorising')
+                        : context.t('Nothing to review today'),
+                onTap: () => openHifz(context, c),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A row of the card of today: a sign, a name and a note, and a chevron.
+class _Row extends StatelessWidget {
+  const _Row(
+      {super.key,
+      required this.leading,
+      required this.title,
+      required this.note,
+      required this.onTap,
+      this.small,
+      this.trailing,
+      this.below});
+  final Widget leading;
+  final String title, note;
+  final String? small;
+  final Widget? trailing, below;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_side + 2, 14, 14, 14),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (small != null)
+                    Text(small!,
+                        style: TextStyle(
+                            fontSize: 13, color: scheme.onSurfaceVariant)),
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 16,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700)),
+                  if (note.isNotEmpty)
+                    Text(note,
+                        style: TextStyle(
+                            fontSize: 13, color: scheme.onSurfaceVariant)),
+                  if (below != null) ...[const SizedBox(height: 10), below!],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            trailing ??
+                (onTap == null
+                    ? const SizedBox.shrink()
+                    : Icon(Icons.chevron_right,
+                        color: scheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Today's part, or the next one once today is done: a ring with how much
+/// is read, the part, and Read and Done.
+class _PlanRow extends StatelessWidget {
+  const _PlanRow({required this.controller});
+  final AppController controller;
+
+  AppController get c => controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = c.wird;
+    final open = w.isSet && w.isOpen;
+    final done = w.isSet && !open;
+    final part = !w.isSet ? 0.0 : (open ? w.progress : 1.0);
+
+    final ring = SizedBox.square(
+      dimension: 46,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CircularProgressIndicator(
+            value: part,
+            strokeWidth: 4.5,
+            strokeCap: StrokeCap.round,
+            color: accent(context),
+            backgroundColor: strongColor(context),
+          ),
+          Center(
+            child: done
+                ? Icon(Icons.check_rounded,
+                    key: const Key('tick'), size: 26, color: accent(context))
+                : Text('${(part * 100).floor()}%',
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+
+    final String small, title;
+    var note = '';
+    if (!w.isSet) {
+      small = context.t('Daily plan');
+      title = context.t('Set my daily plan');
+    } else {
+      final amount = context.lang.amount(w.unit!, w.count);
+      small = done
+          ? context.t('Today is done')
+          : context.t('Today’s plan · {0}', [amount]);
+      title = ayahRange(c, w.from!, w.to!);
+      note = [
+        if (done) context.t('Next plan · {0}', [amount]),
+        w.from!.page == w.endPage
+            ? context.t('page {0}', [w.endPage])
+            : context.t('pages {0}–{1}', [w.from!.page, w.endPage]),
+      ].join(' · ');
+    }
+
+    return _Row(
+      leading: ring,
+      small: small,
+      title: title,
+      note: note,
+      onTap: !w.isSet
+          ? () => showWirdGoal(context, c)
+          : open
+              ? () => _readPlan(context, c)
+              : null,
+      trailing: open ? const SizedBox.shrink() : null,
+      below: !open
+          ? null
+          : Row(
+              children: [
+                OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 14)),
+                    onPressed: () => _readPlan(context, c),
+                    icon: const Icon(Icons.menu_book_outlined, size: 18),
+                    label: Text(context.t('Read'))),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  key: const Key('tick'),
+                  tooltip: context.t('Done'),
+                  style: IconButton.styleFrom(
+                      minimumSize: const Size(44, 38),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                      backgroundColor: gold,
+                      foregroundColor: onGold),
+                  onPressed: () => completeWird(context, c),
+                  icon: const Icon(Icons.check_rounded, size: 22),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+Future<void> _readPlan(BuildContext context, AppController c) async {
+  final a = await c.wird.resumeAt();
+  if (!context.mounted) return;
+  await openReader(context, c, sura: a.sura, aya: a.aya, wird: true);
+}
+
 /// The days until Ramadan, or the day of it; opens the plan, where a khatma
 /// for Ramadan is chosen.
 class _RamadanLine extends StatelessWidget {
@@ -661,7 +748,7 @@ class _RamadanLine extends StatelessWidget {
     final day = Ramadan.dayOf(today);
     return _Line(
       key: const Key('ramadan'),
-      icon: Icons.nights_stay_rounded,
+      dark: true,
       small: context.t('Khatma in Ramadan'),
       title: day > 0
           ? context.t('Day {0} of Ramadan', [day])
@@ -679,12 +766,16 @@ class _Line extends StatelessWidget {
       required this.small,
       required this.title,
       required this.onTap,
-      required this.icon,
+      this.icon,
+      this.dark = false,
       this.arabic});
-  final IconData icon;
+  final IconData? icon;
   final String small, title;
   final String? arabic;
   final VoidCallback onTap;
+
+  /// On the very dark card: light letters.
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -692,22 +783,25 @@ class _Line extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _side, vertical: 14),
+        padding:
+            const EdgeInsets.symmetric(horizontal: _side + 2, vertical: 18),
         child: Row(
           children: [
-            IconBadge(icon),
-            const SizedBox(width: 12),
+            if (icon != null) ...[IconBadge(icon!), const SizedBox(width: 12)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(small,
                       style: TextStyle(
-                          fontSize: 14, color: scheme.onSurfaceVariant)),
+                          fontSize: 14,
+                          color: dark ? onDeepSoft : scheme.onSurfaceVariant)),
                   const SizedBox(height: 2),
                   Text(title,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w500)),
+                      style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: dark ? onDeep : null)),
                 ],
               ),
             ),
@@ -717,13 +811,42 @@ class _Line extends StatelessWidget {
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
                       fontFamily: arabicUiFont,
-                      fontSize: 24,
-                      color: accent(context)))
+                      fontSize: dark ? 32 : 24,
+                      color: dark ? gold : accent(context)))
             else
               Icon(Icons.chevron_right, color: scheme.primary),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A name in the middle of a card, between two short golden lines.
+class _CentredHeading extends StatelessWidget {
+  const _CentredHeading(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final line =
+        Container(width: 56, height: 1.2, color: gold.withValues(alpha: .7));
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        line,
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: accent(context))),
+        ),
+        const SizedBox(width: 12),
+        line,
+      ],
     );
   }
 }
@@ -747,14 +870,12 @@ class _DailyDua extends StatelessWidget {
         final style =
             quranStyle(context, size: 29, height: 2, color: scheme.onSurface);
         return _Card(
-          color: scheme.primaryContainer,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(_side, 14, _side, 16),
+            padding: const EdgeInsets.fromLTRB(_side, 18, _side, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CardHeading(Icons.volunteer_activism_rounded,
-                    context.t('Dua of the day')),
+                _CentredHeading(context.t('Dua of the day')),
                 const SizedBox(height: 12),
                 Text.rich(
                     dua.sura == null
@@ -798,12 +919,22 @@ class _DailyHadith extends StatelessWidget {
             key: const Key('dailyHadith'),
             onTap: () => openHadith(context, h),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(_side, 14, _side, 8),
+              padding: const EdgeInsets.fromLTRB(_side + 2, 18, _side + 2, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CardHeading(Icons.format_quote_rounded,
-                      context.t('Hadith of the day')),
+                  Row(
+                    children: [
+                      Icon(Icons.format_quote_rounded,
+                          size: 22, color: accent(context)),
+                      const SizedBox(width: 8),
+                      Text(context.t('Hadith of the day'),
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: accent(context))),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   if (h.arabic.isNotEmpty) ...[
                     Text(h.arabic,
@@ -817,17 +948,14 @@ class _DailyHadith extends StatelessWidget {
                             fontSize: 22,
                             height: 1.85,
                             color: scheme.onSurface)),
-                    Divider(
-                        height: 22,
-                        indent: 40,
-                        endIndent: 40,
-                        color: gold.withValues(alpha: .35)),
+                    const SizedBox(height: 10),
                   ],
                   Text(h.title,
-                      maxLines: 4,
+                      maxLines: 5,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 17, height: 1.5)),
-                  const SizedBox(height: 4),
+                      style: const TextStyle(fontSize: 17, height: 1.6)),
+                  const SizedBox(height: 10),
+                  Divider(height: 1, color: scheme.outlineVariant),
                   Row(
                     children: [
                       Expanded(
@@ -835,12 +963,14 @@ class _DailyHadith extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 color: scheme.onSurfaceVariant)),
                       ),
                       TextButton(
                         onPressed: () => openHadiths(context),
-                        child: Text(context.t('All hadith')),
+                        child: Text(context.t('All hadith'),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     ],
                   ),

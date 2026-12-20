@@ -250,10 +250,6 @@ void main() {
 
     await tester.tap(find.text('Settings').last);
     await settle();
-    // below the card of the app and the first group
-    await tester.dragUntilVisible(find.text('Daily goal and starting place'),
-        find.text('Language'), const Offset(0, -150));
-    await settle();
     await tester.tap(find.text('Daily goal and starting place'));
     await settle();
     await tester.tap(find.text('Pages'));
@@ -333,7 +329,8 @@ void main() {
     await settle();
     await tester.tap(find.text('Stop'));
     await settle();
-    await tester.scrollUntilVisible(find.byKey(const Key('streak')), 300, scrollable: find.byType(Scrollable).first);
+    // Home is still scrolled down to the plan: the days are above it
+    await tester.scrollUntilVisible(find.byKey(const Key('streak')), -300, scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(find.byKey(const Key('streak')));
     await tester.pump();
     expect(find.byKey(const Key('streak')), findsOneWidget);
@@ -385,6 +382,8 @@ void main() {
     expect((c.wird.from!.page, c.wird.endPage), (1, 2));
 
     // the large tick on Home finishes the part
+    await tester.ensureVisible(find.byKey(const Key('tick')));
+    await settle();
     await tester.tap(find.byKey(const Key('tick')));
     await settle();
     expect(find.text('Congratulations!'), findsOneWidget);

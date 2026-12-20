@@ -27,14 +27,18 @@ class Tile extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: shape,
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.lerp(base, Colors.white, dark ? .035 : .3)!,
-              base,
-            ],
-          ),
+          // a coloured card is flat; the plain one a shade lighter on top
+          color: color != null ? base : null,
+          gradient: color != null
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color.lerp(base, Colors.white, dark ? .035 : .3)!,
+                    base,
+                  ],
+                ),
           border: Border.all(
               color: dark
                   ? gold.withValues(alpha: .13)

@@ -70,8 +70,63 @@ class LearnScreen extends StatelessWidget {
               style: TextStyle(
                   fontSize: 15, height: 1.4, color: scheme.onSurfaceVariant)),
           const SizedBox(height: 16),
+          // the lessons as steps: a numbered round on a line, and a card
           for (final (i, l) in _lessons.indexed)
-            Tile(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: 30,
+                    child: Column(
+                      children: [
+                        if (i > 0)
+                          Container(
+                              width: 2, height: 4, color: strongColor(context))
+                        else
+                          const SizedBox(height: 4),
+                        Container(
+                          width: 28,
+                          height: 28,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                              color: deepCard(context),
+                              shape: BoxShape.circle),
+                          child: Text('${i + 1}',
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: onDeep)),
+                        ),
+                        Expanded(
+                          child: i == _lessons.length - 1
+                              ? const SizedBox()
+                              : Container(
+                                  width: 2, color: strongColor(context)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _step(context, i, l),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          Text(
+              context.t(
+                  'The Latin letters only show the sound roughly. Learn the true sound from a teacher.'),
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _step(BuildContext context, int i, _Lesson l) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tile(
               margin: const EdgeInsets.only(bottom: 10),
               child: InkWell(
                 key: Key('lesson$i'),
@@ -86,12 +141,12 @@ class LearnScreen extends StatelessWidget {
                   child: Row(
                     children: [
                       Container(
-                        width: 54,
-                        height: 54,
+                        width: 50,
+                        height: 50,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: scheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(12),
+                          color: strongColor(context),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(l.icon,
                             textDirection: TextDirection.rtl,
@@ -102,9 +157,9 @@ class LearnScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${i + 1}. ${context.t(l.title)}',
+                            Text(context.t(l.title),
                                 style: const TextStyle(
-                                    fontSize: 17,
+                                    fontSize: 16.5,
                                     fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
                             Text(context.t(l.subtitle),
@@ -114,20 +169,13 @@ class LearnScreen extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right, color: accent(context)),
+                      Icon(Icons.chevron_right,
+                          color: scheme.onSurfaceVariant),
                     ],
                   ),
                 ),
               ),
-            ),
-          const SizedBox(height: 6),
-          Text(
-              context.t(
-                  'The Latin letters only show the sound roughly. Learn the true sound from a teacher.'),
-              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
-        ],
-      ),
-    );
+            );
   }
 }
 

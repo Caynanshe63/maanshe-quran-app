@@ -153,8 +153,32 @@ ThemeData buildTheme(Brightness b) {
       foregroundColor: dark ? const Color(0xFFF2E8D9) : const Color(0xFF2B2118),
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
-      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      titleTextStyle: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: dark ? const Color(0xFFF2E8D9) : const Color(0xFF2B2118)),
       systemOverlayStyle: barStyle(b),
+    ),
+    listTileTheme: ListTileThemeData(
+      titleTextStyle: TextStyle(
+          fontFamily: _uiFont,
+          fontSize: 15.5,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface),
+      subtitleTextStyle: TextStyle(
+          fontFamily: _uiFont, fontSize: 12.5, color: scheme.onSurfaceVariant),
+    ),
+    // back: a chevron in a soft rounded square, on every page
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (context) => Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF2A2219) : const Color(0xFFF0E4D2),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(Icons.chevron_left_rounded, size: 26),
+      ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(

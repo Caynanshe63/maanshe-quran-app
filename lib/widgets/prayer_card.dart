@@ -89,6 +89,17 @@ class _PrayerCardState extends State<PrayerCard> {
     if (times == null || next == null) {
       return Row(
         children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: tileColor(context),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(Icons.schedule_rounded,
+                size: 24, color: accent(context)),
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

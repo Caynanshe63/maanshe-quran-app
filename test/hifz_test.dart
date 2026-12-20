@@ -134,7 +134,12 @@ void main() {
         tester.widget<Text>(find.byKey(Key(key))).data!;
     await tester.pumpWidget(MaansheQuranApp(controller: c));
     await settle();
-    await tap(find.text('Start memorising'));
+    // in the card of today, below the last place read and the days
+    await tester.scrollUntilVisible(find.text('Start memorising'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await settle();
+    await tap(find.text('Start memorising').hitTestable());
     await tap(find.text('Memorise a surah or a page'));
     expect(find.text('Start · 7 ayat'), findsOneWidget); // Al-Fatihah
     await tap(find.text('Start · 7 ayat'));
