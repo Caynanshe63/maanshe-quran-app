@@ -230,19 +230,19 @@ void main() {
     await tester.pump();
     expect(tester.widget<Text>(find.byKey(const Key('streak'))).data, '1');
 
-    // on/off switches: language, then reading mode
+    // choices: language, then reading mode
     await tester.tap(find.text('Settings'));
     await settle();
-    await tester.tap(find.text('Language').hitTestable());
+    await tester.tap(find.text('Soomaali').hitTestable());
     await settle();
     expect(c.lang.value, AppLang.so);
-    await tester.tap(find.text('Luqadda').hitTestable());
+    await tester.tap(find.text('English').hitTestable());
     await settle();
     expect(c.lang.value, AppLang.en);
-    await tester.tap(find.text('Reading mode').hitTestable());
+    await tester.tap(find.text('Ayah by Ayah').hitTestable());
     await settle();
     expect(c.mode, ReadingMode.ayah);
-    await tester.tap(find.text('Reading mode').hitTestable());
+    await tester.tap(find.text('Mushaf').hitTestable());
     await settle();
     expect(c.mode, ReadingMode.mushaf);
     await tester.tap(find.text('Home').first);

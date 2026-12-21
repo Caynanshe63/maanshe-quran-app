@@ -251,8 +251,6 @@ const somali = {
   'Delete': 'Tirtir',
   'Note deleted': 'Qoraalka waa la tirtiray',
   'Choose the ayah to write about': 'Dooro aayadda aad wax ku qorayso',
-  'No notes yet.\nOpen the Quran and tap the pen icon.':
-      'Weli qoraal ma jiro.\nFur Quraanka oo taabo astaanta qalinka.',
   // qibla
   'Qibla': 'Qiblada',
   'North': 'Waqooyi',
@@ -369,6 +367,22 @@ const somali = {
   'Mushaf': 'Mushaf',
   'Ayah by Ayah': 'Aayad aayad',
   'Go to ayah': 'U tag aayadda',
+  'No notes yet.\nOpen the Quran, tap ⋮, then Notes.':
+      'Weli qoraal ma jiro.\nFur Quraanka, taabo ⋮, kadibna Qoraallo.',
+  'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: tap an ayah.':
+      'Weli calaamado ma jiraan.\nMushaf: taabo astaanta calaamadda. Aayad aayad: taabo aayadda.',
+  'Save your data': 'Kaydi xogtaada',
+  'Make a copy, or put one back': 'Koobi samee, ama mid hore soo celi',
+  'What you saved is only in this phone. Copy it and paste it in Notes, or move it to a newly added app.':
+      'Waxa aad kaydsatay taleefankan oo keliya ayay ku jiraan. Koobi garee oo Notes ku dheji, ama u rar app-ka oo dib loogu daray.',
+  'Sources and the developer': 'Ilaha qoraallada iyo horumariyaha',
+  'Write a word in Somali or Arabic, the name of a surah, an ayah or a page.':
+      'Ku qor erey Soomaali ama Carabi ah, magac suuradeed, aayad ama bog.',
+  'For example': 'Tusaale',
+  'Word, surah, 2:255…': 'Erey, suurad, 2:255…',
+  'Remove bookmark': 'Ka saar calaamadda',
+  'Copy the meaning': 'Koobi macnaha',
+  'Share': 'La wadaag',
   'Read in {0}': 'Ku akhri {0}',
   'Read ayah by ayah': 'U akhri aayad aayad',
   'Read page by page': 'U akhri bog bog',
@@ -395,12 +409,8 @@ const somali = {
   'No bookmarks yet.\nOpen a dhikr and tap the bookmark icon at the top.':
       'Weli calaamado ma jiraan.\nDikri fur, kadibna taabo astaanta calaamadda ee kore.',
   'Bookmark removed': 'Calaamaddii waa laga saaray',
-  'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: long-press an ayah.':
-      'Weli calaamado ma jiraan.\nMushaf: taabo astaanta calaamadda. Aayad aayad: aayadda riix oo hay.',
   'Search Surah': 'Raadi suurad',
   'No Surah found': 'Suurad lama helin',
-  'Type at least two Arabic letters.\nDiacritics and alif/hamza spelling are ignored.':
-      'Qor ugu yaraan laba xaraf oo Carabi ah.\nXarakaadka iyo qoraalka alif/hamza lama eego.',
   'No matches': 'Waxba lama helin',
   'First 300 ayat': '300 ee aayadood ee ugu horreeya',
   // adhkar
@@ -408,6 +418,7 @@ const somali = {
   'Tasbih': 'Tasbiix',
   'Hisn al-Muslim': 'Xisnul Muslim',
   'Hisn': 'Xisnul',
+  'Duas': 'Ducooyin',
   'More duas': 'Ducooyin kale',
   'Somali translation': 'Tarjumadda Af-Soomaaliga',
   'Colour where the riwayat differ': 'Midab u yeel meelaha riwaayaduhu ku kala duwan yihiin',
@@ -452,14 +463,8 @@ const somali = {
       'Maalmaha la dhammeeyay: {0} · Khatmo: {1}',
   'Reading': 'Akhriska',
   'Text size': 'Cabbirka farta',
-  'Text size (Mushaf)': 'Cabbirka farta (Mushaf)',
-  'Text size (Ayah by Ayah)': 'Cabbirka farta (Aayad aayad)',
   'About': 'Ku saabsan',
   'Your data': 'Xogtaada',
-  'New icon without losing your data': 'Astaan cusub adigoon xogta lumin',
-  'Copy your data and put it back': 'Koobi garee xogtaada oo dib u soo celi',
-  'The iPhone changes an icon only when the app is added again.':
-      'iPhone-ku astaanta wuxuu beddelaa oo keliya marka app-ka mar kale lagu daro shaashadda.',
   'In the old app': 'App-ka hore',
   'In the new app': 'App-ka cusub',
   'Come back here and tap “Copy my data”.':

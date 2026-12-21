@@ -74,6 +74,131 @@ class _BackupTip extends StatelessWidget {
   }
 }
 
+/// A name in capitals over a card, and the rows in it, a line between.
+Widget _group(BuildContext context, List<Widget> rows, {String? title}) {
+  final scheme = Theme.of(context).colorScheme;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (title != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 10, 16, 10),
+          child: Text(title.toUpperCase(),
+              style: TextStyle(
+                  fontSize: 12.5,
+                  letterSpacing: .9,
+                  fontWeight: FontWeight.w800,
+                  color: accent(context))),
+        ),
+      Tile(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, r) in rows.indexed) ...[
+                if (i > 0 && r is! Slider && r is! Padding &&
+                    r is! SizedBox && rows[i - 1] is! Padding)
+                  Divider(
+                      height: 1,
+                      color: scheme.outlineVariant.withValues(alpha: .6)),
+                r,
+              ],
+            ]),
+      ),
+    ],
+  );
+}
+
+/// Where the texts are from, and who made the app.
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(context.t('About'))),
+        body: ListView(
+          padding: const EdgeInsets.only(top: 12, bottom: 24),
+          children: [
+            _group(context, [
+              ListTile(
+                title: Text(context.t('Quran text')),
+                subtitle: Text(context.t(
+                    'Ad-Duri from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex')),
+              ),
+              ListTile(
+                key: const Key('aboutHafs'),
+                title: Text(context.t('Quran text · Hafs')),
+                subtitle: Text(context.t(
+                    'Hafs from ‘Asim, text and font of the King Fahd Glorious Quran Printing Complex')),
+              ),
+              ListTile(
+                title: Text(context.t('Somali translation')),
+                subtitle: Text(context.t(
+                    'Somali translation: Abdullah Hasan Yaqoub · QuranEnc.com · {0}',
+                    [Translation.version])),
+              ),
+              ListTile(
+                title: Text(context.t('Hadith')),
+                subtitle: Text(context.t(
+                    'Hadith in Somali, translated and explained: HadeethEnc.com')),
+              ),
+              ListTile(
+                title: Text(context.t('Adhkar')),
+                subtitle: Text(context.t(
+                    'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua')),
+              ),
+              ListTile(
+                title: Text(context.t('Prayer times')),
+                subtitle: Text(context
+                    .t('Places from GeoNames (geonames.org), CC BY 4.0')),
+              ),
+              ListTile(
+                key: const Key('developer'),
+                title: Text(context.t('Developer')),
+                subtitle: const Text(_developer),
+              ),
+            ]),
+          ],
+        ),
+      );
+}
+
+/// A choice between a few, all of them to be seen.
+class _Choice<T extends Object> extends StatelessWidget {
+  const _Choice(
+      {required this.title,
+      required this.names,
+      required this.value,
+      required this.onChanged});
+  final String title;
+  final Map<T, String> names;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            SegmentedButton<T>(
+              showSelectedIcon: false,
+              segments: [
+                for (final MapEntry(:key, value: name) in names.entries)
+                  ButtonSegment(value: key, label: Text(name)),
+              ],
+              selected: {value},
+              onSelectionChanged: (v) => onChanged(v.first),
+            ),
+          ],
+        ),
+      );
+}
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
   final AppController controller;
@@ -82,37 +207,8 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final scheme = Theme.of(context).colorScheme;
-    // a name in capitals over a card, and the rows in it, a line between
-    Widget group(List<Widget> rows, {String? title}) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (title != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 16, 10),
-                child: Text(title.toUpperCase(),
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        letterSpacing: .9,
-                        fontWeight: FontWeight.w800,
-                        color: accent(context))),
-              ),
-            Tile(
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, r) in rows.indexed) ...[
-                      if (i > 0 && r is! Slider && r is! Padding &&
-                          r is! SizedBox && rows[i - 1] is! Padding)
-                        Divider(
-                            height: 1,
-                            color: scheme.outlineVariant.withValues(alpha: .6)),
-                      r,
-                    ],
-                  ]),
-            ),
-          ],
-        );
+    Widget group(List<Widget> rows, {String? title}) =>
+        _group(context, rows, title: title);
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Settings'))),
       body: ListenableBuilder(
@@ -127,19 +223,26 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 16),
               ],
               group([
-                // On: Somali. Off: English.
-                SwitchListTile(
-                  title: Text(context.t('Language')),
-                  subtitle: Text(context.lang.label),
-                  value: context.lang == AppLang.so,
-                  onChanged: (on) => c.setLang(on ? AppLang.so : AppLang.en),
+                _Choice<AppLang>(
+                  title: context.t('Language'),
+                  names: {for (final l in AppLang.values) l: l.label},
+                  value: context.lang,
+                  onChanged: c.setLang,
                 ),
                 SwitchListTile(
                   title: Text(context.t('Dark mode')),
                   value: c.dark.value,
                   onChanged: (_) => c.toggleDark(),
                 ),
-                ReadingModeSwitch(controller: c),
+                _Choice<ReadingMode>(
+                  title: context.t('Reading mode'),
+                  names: {
+                    ReadingMode.mushaf: context.t('Mushaf'),
+                    ReadingMode.ayah: context.t('Ayah by Ayah'),
+                  },
+                  value: c.mode,
+                  onChanged: c.setMode,
+                ),
               ]),
               group(title: context.t('Daily plan'), [
                 ListTile(
@@ -177,33 +280,32 @@ class SettingsScreen extends StatelessWidget {
                   value: c.showMeaning,
                   onChanged: (_) => c.toggleMeaning(),
                 ),
+                // of the reading mode chosen above
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Text(context.t('Text size (Mushaf)'),
+                  child: Text(context.t('Text size'),
                       style: TextStyle(color: scheme.onSurfaceVariant)),
                 ),
-                PageZoomRow(controller: c),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Text(context.t('Text size (Ayah by Ayah)'),
-                      style: TextStyle(color: scheme.onSurfaceVariant)),
-                ),
-                Slider(
-                  value: c.ayahFontSize,
-                  min: 18,
-                  max: AppController.maxAyahFontSize,
-                  divisions: 23,
-                  label: '${c.ayahFontSize.round()}',
-                  onChanged: c.setAyahFontSize,
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(showWasl(c.basmala),
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      style: quranStyle(context,
-                          size: c.ayahFontSize, color: scheme.onSurface)),
-                ),
+                if (c.mode == ReadingMode.mushaf)
+                  PageZoomRow(controller: c)
+                else ...[
+                  Slider(
+                    value: c.ayahFontSize,
+                    min: 18,
+                    max: AppController.maxAyahFontSize,
+                    divisions: 23,
+                    label: '${c.ayahFontSize.round()}',
+                    onChanged: c.setAyahFontSize,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(showWasl(c.basmala),
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                        style: quranStyle(context,
+                            size: c.ayahFontSize, color: scheme.onSurface)),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 InkRow(controller: c),
                 const SizedBox(height: 8),
@@ -223,49 +325,21 @@ class SettingsScreen extends StatelessWidget {
               ]),
               group(title: context.t('Your data'), [
                 ListTile(
-                  title: Text(context.t('New icon without losing your data')),
-                  subtitle: Text(context.t('Copy your data and put it back')),
+                  title: Text(context.t('Save your data')),
+                  subtitle: Text(context.t('Make a copy, or put one back')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showMoveData(context, c),
                 ),
               ]),
-              group(title: context.t('About'), [
+              group([
                 ListTile(
-                  title: Text(context.t('Quran text')),
-                  subtitle: Text(context.t(
-                      'Ad-Duri from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex')),
-                ),
-                ListTile(
-                  key: const Key('aboutHafs'),
-                  title: Text(context.t('Quran text · Hafs')),
-                  subtitle: Text(context.t(
-                      'Hafs from ‘Asim, text and font of the King Fahd Glorious Quran Printing Complex')),
-                ),
-                ListTile(
-                  title: Text(context.t('Somali translation')),
-                  subtitle: Text(context.t(
-                      'Somali translation: Abdullah Hasan Yaqoub · QuranEnc.com · {0}',
-                      [Translation.version])),
-                ),
-                ListTile(
-                  title: Text(context.t('Hadith')),
-                  subtitle: Text(context.t(
-                      'Hadith in Somali, translated and explained: HadeethEnc.com')),
-                ),
-                ListTile(
-                  title: Text(context.t('Adhkar')),
-                  subtitle: Text(context.t(
-                      'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua')),
-                ),
-                ListTile(
-                  title: Text(context.t('Prayer times')),
-                  subtitle: Text(context
-                      .t('Places from GeoNames (geonames.org), CC BY 4.0')),
-                ),
-                ListTile(
-                  key: const Key('developer'),
-                  title: Text(context.t('Developer')),
-                  subtitle: const Text(_developer),
+                  key: const Key('about'),
+                  title: Text(context.t('About')),
+                  subtitle: Text(context.t('Sources and the developer')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const AboutScreen())),
                 ),
               ]),
             ],
@@ -339,27 +413,3 @@ class _NoticeSwitchState extends State<_NoticeSwitch> {
         onChanged: _busy || _state == 'no' ? null : _change,
       );
 }
-
-/// Off: Mushaf. On: Ayah by Ayah.
-class ReadingModeSwitch extends StatelessWidget {
-  const ReadingModeSwitch({super.key, required this.controller, this.sign});
-  final AppController controller;
-  final Widget? sign;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          final ayah = controller.mode == ReadingMode.ayah;
-          return SwitchListTile(
-            secondary: sign,
-            title: Text(context.t('Reading mode')),
-            subtitle: Text(context.t(ayah ? 'Ayah by Ayah' : 'Mushaf')),
-            value: ayah,
-            onChanged: (on) =>
-                controller.setMode(on ? ReadingMode.ayah : ReadingMode.mushaf),
-          );
-        },
-      );
-}
-

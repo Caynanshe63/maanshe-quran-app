@@ -45,7 +45,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 context.t('Quran'),
                 context.t('Notes'),
                 context.t('Adhkar'),
-                context.t('More duas'),
+                context.t('Duas'),
               ],
               selected: _kind.index,
               onSelected: (i) => setState(() => _kind = _Kind.values[i]),
@@ -127,7 +127,7 @@ class _QuranListState extends State<_QuranList> {
         if (items == null) return const SizedBox.shrink();
         if (items.isEmpty) {
           return _empty(context.t(
-              'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: long-press an ayah.'));
+              'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: tap an ayah.'));
         }
         return ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -201,7 +201,7 @@ class _NoteListState extends State<_NoteList> {
         final items = Notes.instance.all;
         if (items.isEmpty) {
           return _empty(context
-              .t('No notes yet.\nOpen the Quran and tap the pen icon.'));
+              .t('No notes yet.\nOpen the Quran, tap ⋮, then Notes.'));
         }
         return ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),

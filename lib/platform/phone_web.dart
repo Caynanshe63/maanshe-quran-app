@@ -1,4 +1,5 @@
 import 'dart:js_interop';
+import 'dart:typed_data';
 import 'dart:ui_web' as ui_web;
 
 // web/phone.js
@@ -10,6 +11,10 @@ external JSPromise<JSBoolean> _start(JSFunction onHeading);
 external void _stop();
 @JS('mqPhone.awake.set')
 external void _awake(bool on);
+@JS('mqPhone.share.able')
+external bool _shareAble();
+@JS('mqPhone.share.picture')
+external JSPromise<JSBoolean> _share(JSUint8Array png, String name);
 @JS('mqPhone.ownBack')
 external bool get _ownBack;
 @JS('mqPhone.notices.state')
@@ -30,6 +35,11 @@ Future<bool> startCompass(void Function(double heading) onHeading) async =>
     (await _start(((JSNumber h) => onHeading(h.toDartDouble)).toJS).toDart)
         .toDart;
 void stopCompass() => _stop();
+
+/// The phone's own sheet for sharing. False when nothing was shared.
+bool get canShare => _shareAble();
+Future<bool> sharePicture(Uint8List png, String name) async =>
+    (await _share(png.toJS, name).toDart).toDart;
 
 const canNotify = true;
 Future<String> noticeState() async => (await _state().toDart).toDart;

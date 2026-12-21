@@ -20,6 +20,7 @@ import '../widgets/tile.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/meaning_text.dart';
 import '../widgets/quran_ink.dart';
+import 'ayah_actions.dart';
 import 'notes_sheet.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
@@ -381,6 +382,18 @@ class _AyahScreenState extends State<AyahScreen> {
                   highlighted:
                       widget.initialAya > 1 && widget.initialAya == a.aya,
                   onLongPress: _main ? () => _toggleBookmark(a) : null,
+                  // While it moves by itself a touch only stops it.
+                  onTap: _auto
+                      ? null
+                      : () => showAyahActions(context, c,
+                          ayah: a,
+                          riwaya: widget.riwaya,
+                          meanings: (_meanings ?? const {})[a.aya] ?? const [],
+                          bookmarked: _marked.contains(a.aya),
+                          onBookmark: _main ? () => _toggleBookmark(a) : null,
+                          onNote: _main
+                              ? () => editNote(this.context, c, a.sura, a.aya)
+                              : null),
                   note: _main ? Notes.instance.of(a.sura, a.aya) : null,
                   onNote: _main
                       ? () => editNote(context, c, a.sura, a.aya)
@@ -486,6 +499,7 @@ class _AyahTile extends StatelessWidget {
     required this.bookmarked,
     required this.highlighted,
     required this.onLongPress,
+    required this.onTap,
     required this.note,
     required this.onNote,
   });
@@ -497,6 +511,7 @@ class _AyahTile extends StatelessWidget {
   final bool bookmarked;
   final bool highlighted;
   final VoidCallback? onLongPress;
+  final VoidCallback? onTap;
   final String? note;
   final VoidCallback? onNote; // none: no notes here
 
@@ -507,6 +522,7 @@ class _AyahTile extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
       child: InkWell(
       onLongPress: onLongPress,
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
         color: highlighted ? scheme.primary.withValues(alpha: .07) : null,
@@ -527,11 +543,15 @@ class _AyahTile extends StatelessWidget {
                       style: TextStyle(fontSize: 12, color: scheme.primary)),
                 ),
                 const SizedBox(width: 8),
-                Text('${context.t('Page {0}', [ayah.page])}'
-                    ' · ${context.t('Juz {0}', [ayah.juz])}',
-                    style: TextStyle(
-                        fontSize: 11, color: scheme.onSurfaceVariant)),
-                const Spacer(),
+                Expanded(
+                  child: Text(
+                      '${context.t('Page {0}', [ayah.page])}'
+                      ' · ${context.t('Juz {0}', [ayah.juz])}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 11, color: scheme.onSurfaceVariant)),
+                ),
                 if (bookmarked)
                   Icon(Icons.bookmark, size: 18, color: scheme.primary),
                 if (note == null && onNote != null)

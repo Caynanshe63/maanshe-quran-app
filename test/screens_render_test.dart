@@ -172,7 +172,7 @@ void main() {
     await settle();
     await tester.tap(find.text('Bookmarks').last);
     await settle();
-    await tester.tap(find.text('More duas').first);
+    await tester.tap(find.text('Duas'));
     await settle();
     expect(find.text('الدعاء إذا نزل المطر').hitTestable(), findsOneWidget);
     await shot('bookmarks');

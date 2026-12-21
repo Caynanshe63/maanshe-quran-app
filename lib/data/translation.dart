@@ -6,6 +6,9 @@ import 'bundled_db.dart';
 /// The meaning of one Hafs ayah in Somali, with its footnotes ("[1] …").
 typedef Meaning = ({int aya, String text, String footnotes});
 
+/// A Hafs ayah with its meaning and the Ad-Duri ayah its words begin in.
+typedef MeaningRow = ({int sura, int aya, int doori, String text});
+
 /// The Somali translation of the meanings of the Quran by Abdullah Hasan
 /// Yaqoub, from QuranEnc.com, shown unchanged (assets/quran/somali_yacob.db,
 /// built by tool/build_translation.py). It counts the ayat as Hafs does; an
@@ -25,6 +28,21 @@ class Translation {
 
   /// What was read before, to show it without waiting.
   Map<int, List<Meaning>>? readSurah(Riwaya r, int sura) => _cache[(r, sura)];
+
+  /// The whole translation, to search in.
+  Future<List<MeaningRow>> all() async => [
+        for (final r in await (await _open).rawQuery(
+            'SELECT t.sura, t.aya, t.text, MIN(d.doori_aya) AS doori '
+            'FROM translation t LEFT JOIN doori d '
+            'ON d.sura = t.sura AND d.hafs_aya = t.aya '
+            'GROUP BY t.sura, t.aya ORDER BY t.sura, t.aya'))
+          (
+            sura: r['sura'] as int,
+            aya: r['aya'] as int,
+            doori: r['doori'] as int? ?? 1,
+            text: r['text'] as String,
+          ),
+      ];
 
   /// The ayah of [to] with the words of ayah [aya] of the other riwaya; the
   /// first, should they be in more than one.

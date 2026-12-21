@@ -106,13 +106,13 @@ class _MoveDataState extends State<_MoveData> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(context.t('New icon without losing your data'),
+          Text(context.t('Save your data'),
               style:
                   const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(
               context.t(
-                  'The iPhone changes an icon only when the app is added again.'),
+                  'What you saved is only in this phone. Copy it and paste it in Notes, or move it to a newly added app.'),
               style: TextStyle(color: scheme.onSurfaceVariant)),
           const SizedBox(height: 18),
           Text(context.t('In the old app'), style: bold),

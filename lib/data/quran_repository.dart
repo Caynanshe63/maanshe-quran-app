@@ -166,6 +166,12 @@ class QuranRepository {
     return rows.first['page_end'] as int;
   }
 
+  Future<Ayah> firstOfJuz(int juz) async {
+    final rows = await (await db).query('ayahs',
+        where: 'juz = ?', whereArgs: [juz], orderBy: 'id', limit: 1);
+    return Ayah.fromMap(rows.first);
+  }
+
   /// First ayah printed on a page (it may have started on the page before).
   Future<Ayah> firstAyahOnPage(int page) async {
     final rows = await (await db).rawQuery('''

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
+import '../data/somali_search.dart';
 import '../models/surah.dart';
 import '../riwaya.dart';
 import '../l10n.dart';
@@ -50,27 +51,9 @@ class SurahList extends StatefulWidget {
 class _SurahListState extends State<SurahList> {
   String _query = '';
 
-  static String _simpleAr(String s) => s
-      .replaceAll(RegExp('[ً-ٰٟـ]'), '')
-      .replaceAll(RegExp('[آأإٱ]'), 'ا')
-      .replaceAll('ى', 'ي')
-      .replaceAll('ة', 'ه');
-
-  List<Surah> get _filtered {
-    final q = _query.trim();
-    if (q.isEmpty) return widget.surahs;
-    final ar = _simpleAr(q);
-    final en = q.toLowerCase().replaceAll(RegExp(r"[-'’ ]"), '');
-    return widget.surahs
-        .where((s) =>
-            _simpleAr(s.nameAr).contains(ar) ||
-            s.nameEn
-                .toLowerCase()
-                .replaceAll(RegExp(r"[-'’ ]"), '')
-                .contains(en) ||
-            '${s.number}' == q)
-        .toList();
-  }
+  List<Surah> get _filtered => _query.trim().isEmpty
+      ? widget.surahs
+      : matchSurahs(widget.surahs, _query);
 
   @override
   Widget build(BuildContext context) {

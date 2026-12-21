@@ -169,6 +169,39 @@
     },
   };
 
+  // A picture of an ayah, through the phone's own sheet. Flutter hears the
+  // touch a moment before the browser counts it as one: should the browser
+  // refuse, it is asked again as the finger is lifted.
+  const pictureOf = (png, name) => ({ files: [new File([png], name, { type: 'image/png' })] });
+  const share = {
+    able() {
+      try {
+        return !!(navigator.share && navigator.canShare
+          && navigator.canShare(pictureOf(new Uint8Array(1), 'a.png')));
+      } catch (e) { return false; }
+    },
+    async picture(png, name) {
+      const data = pictureOf(png, name);
+      const put = () => navigator.share(data).then(() => true);
+      try {
+        return await put();
+      } catch (e) {
+        if (e.name !== 'NotAllowedError') return false; // closed by the user
+      }
+      return new Promise((done) => {
+        const again = () => {
+          clearTimeout(timer);
+          put().then(done, () => done(false));
+        };
+        const timer = setTimeout(() => {
+          window.removeEventListener('click', again, true);
+          done(false);
+        }, 1000);
+        window.addEventListener('click', again, { capture: true, once: true });
+      });
+    },
+  };
+
   // On the home screen of an iPhone, a swipe from the edge is the app's own
   // way back. Safari has one too: it draws its picture of the page before,
   // which here is the start screen, over the app. So it gets no page before
@@ -181,5 +214,5 @@
     }, { capture: true, passive: false });
   }
 
-  window.mqPhone = { compass, notices, awake, ownBack };
+  window.mqPhone = { compass, notices, awake, share, ownBack };
 })();
