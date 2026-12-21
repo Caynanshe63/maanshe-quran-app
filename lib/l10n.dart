@@ -367,10 +367,19 @@ const somali = {
   'Mushaf': 'Mushaf',
   'Ayah by Ayah': 'Aayad aayad',
   'Go to ayah': 'U tag aayadda',
-  'No notes yet.\nOpen the Quran, tap ⋮, then Notes.':
-      'Weli qoraal ma jiro.\nFur Quraanka, taabo ⋮, kadibna Qoraallo.',
-  'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: tap an ayah.':
-      'Weli calaamado ma jiraan.\nMushaf: taabo astaanta calaamadda. Aayad aayad: taabo aayadda.',
+  'No notes yet.\nOpen the Quran, tap an ayah, then Note.':
+      'Weli qoraal ma jiro.\nFur Quraanka, taabo aayad, kadibna Qoraal.',
+  'No bookmarks yet.\nOpen the Quran and tap an ayah.':
+      'Weli calaamado ma jiraan.\nFur Quraanka oo taabo aayad.',
+  'Search it, or let the phone find it.':
+      'Raadi, ama taleefanka ha helo.',
+  'The whole Quran in about {0}': 'Quraanka oo dhan qiyaastii {0}',
+  'Where do you live?': 'Xaggee ku nooshahay?',
+  'For the prayer times and the Qibla. It stays in this phone.':
+      'Waqtiyada salaadda iyo qiblada ayaa loogu baahan yahay. Taleefankan ayay ku jirtaa oo keliya.',
+  'Begin with a little. You can change it in Settings.':
+      'Wax yar ku bilow. Dejinta ayaad ka beddeli kartaa.',
+  'Later': 'Mar dambe',
   'Save your data': 'Kaydi xogtaada',
   'Make a copy, or put one back': 'Koobi samee, ama mid hore soo celi',
   'What you saved is only in this phone. Copy it and paste it in Notes, or move it to a newly added app.':

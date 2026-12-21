@@ -127,7 +127,7 @@ class _QuranListState extends State<_QuranList> {
         if (items == null) return const SizedBox.shrink();
         if (items.isEmpty) {
           return _empty(context.t(
-              'No bookmarks yet.\nMushaf: tap the bookmark icon. Ayah by Ayah: tap an ayah.'));
+              'No bookmarks yet.\nOpen the Quran and tap an ayah.'));
         }
         return ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -201,7 +201,7 @@ class _NoteListState extends State<_NoteList> {
         final items = Notes.instance.all;
         if (items.isEmpty) {
           return _empty(context
-              .t('No notes yet.\nOpen the Quran, tap ⋮, then Notes.'));
+              .t('No notes yet.\nOpen the Quran, tap an ayah, then Note.'));
         }
         return ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),

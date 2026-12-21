@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../models/surah.dart';
 import '../riwaya.dart';
@@ -28,6 +29,7 @@ class MushafPage extends StatelessWidget {
     this.marks = const {},
     this.mark,
     this.onMark,
+    this.onAyah,
   });
 
   final int pageNumber;
@@ -43,6 +45,9 @@ class MushafPage extends StatelessWidget {
 
   /// Called with the place of a coloured word that was tapped.
   final void Function(int sura, int aya, int word, Offset at)? onMark;
+
+  /// Called with the ayah that was tapped, beside the coloured words.
+  final void Function(int sura, int aya)? onAyah;
 
   /// Ad-Duri ayat split over two pages: their words are not counted from the
   /// start of the line, so they are not coloured.
@@ -220,7 +225,7 @@ class MushafPage extends StatelessWidget {
     void flush() {
       if (words.isEmpty) return;
       // the same text as [_blocks] gives, one ayah after the other
-      children.add(Text.rich(
+      final text = Text.rich(
         TextSpan(style: style.copyWith(height: _flowHeight), children: [
           for (final (i, l) in words.indexed) ...[
             if (i > 0) const TextSpan(text: ' '),
@@ -233,7 +238,8 @@ class MushafPage extends StatelessWidget {
           ],
         ]),
         textAlign: opening ? TextAlign.center : TextAlign.justify,
-      ));
+      );
+      children.add(onAyah == null ? text : _touched(text, [...words]));
       words.clear();
     }
 
@@ -272,6 +278,36 @@ class MushafPage extends StatelessWidget {
       ),
     );
   }
+
+  /// [text], where a tap finds the ayah of [ayat] at that place.
+  Widget _touched(Widget text, List<MushafLine> ayat) => Builder(
+        builder: (context) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (d) {
+            RenderParagraph? drawn;
+            void look(RenderObject o) {
+              if (o is RenderParagraph) {
+                drawn = o;
+              } else {
+                o.visitChildren(look);
+              }
+            }
+
+            look(context.findRenderObject()!);
+            final p = drawn;
+            if (p == null) return;
+            final at =
+                p.getPositionForOffset(p.globalToLocal(d.globalPosition)).offset;
+            var end = 0;
+            for (final l in ayat) {
+              end += riwaya.show(l.text).trim().length + 1; // and the space
+              if (at < end) return onAyah!(l.sura, l.aya);
+            }
+            onAyah!(ayat.last.sura, ayat.last.aya);
+          },
+          child: text,
+        ),
+      );
 
   static Size _measure(String text, String family) {
     final tp = TextPainter(

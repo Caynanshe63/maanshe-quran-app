@@ -10,7 +10,6 @@ import '../platform/my_place.dart';
 import '../prayer_notices.dart';
 import '../prayer_place.dart';
 import '../prayer_times.dart';
-import '../qibla.dart';
 import '../salah.dart';
 import '../screens/qibla_screen.dart';
 import '../screens/salah_screen.dart';
@@ -162,36 +161,61 @@ class _PrayerCardState extends State<PrayerCard> {
           ],
         ),
         const SizedBox(height: 8),
-        InkWell(
-          onTap: () => openQibla(context),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            decoration: BoxDecoration(
-                border: Border(
-                    top: BorderSide(color: onBarSoft(context).withValues(alpha: .3)))),
-            child: Row(
-              children: [
-                Icon(Icons.explore_outlined, size: 20, color: accent(context)),
-                const SizedBox(width: 8),
-                Text(context.t('Qibla'),
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: onBar(context))),
-                Expanded(
-                  child: Text(
-                      qiblaText(context, qiblaFrom(_place.lat, _place.lng)),
-                      textAlign: TextAlign.end,
-                      style: muted),
-                ),
-                Icon(Icons.chevron_right, color: accent(context)),
-              ],
-            ),
+        Container(
+          decoration: BoxDecoration(
+              border: Border(
+                  top: BorderSide(
+                      color: onBarSoft(context).withValues(alpha: .3)))),
+          child: Row(
+            children: [
+              _way(context, Icons.explore_outlined, context.t('Qibla'), '',
+                  () => openQibla(context)),
+              const SizedBox(width: 16),
+              _way(
+                  context,
+                  Icons.check_circle_outline,
+                  context.t('Prayers'),
+                  '${Salah.instance.prayedOn(DateTime(now.year, now.month, now.day))} / 5',
+                  () => openSalah(context),
+                  key: const Key('wayPrayers')),
+            ],
           ),
         ),
       ],
     );
   }
+
+  /// Half of the last line: a way to another screen.
+  Widget _way(BuildContext context, IconData icon, String name, String note,
+          VoidCallback onTap, {Key? key}) =>
+      Expanded(
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: accent(context)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: onBar(context))),
+                ),
+                Text(note,
+                    style:
+                        TextStyle(fontSize: 14, color: onBarSoft(context))),
+                Icon(Icons.chevron_right, color: accent(context)),
+              ],
+            ),
+          ),
+        ),
+      );
 
   /// A touch on a time marks the prayer; another takes the mark away.
   void _mark(BuildContext context, Prayer p, DateTime now) {

@@ -7,6 +7,7 @@ import '../data/hadith.dart';
 import '../hifz.dart';
 import '../l10n.dart';
 import '../main.dart';
+import '../prayer_place.dart';
 import '../ramadan.dart';
 import '../salah.dart';
 import '../widgets/finish_wird.dart';
@@ -23,9 +24,9 @@ import 'wird_goal_sheet.dart';
 
 const _side = 16.0; // margin of the page, and inside a card
 
-/// Home, kept short: a greeting, one large card with the last place read,
-/// the days in a row, one card with today's plan, prayers and memorising,
-/// the prayer times, and a dua and a hadith. What has a tab of its own
+/// Home, kept short: a greeting, the prayer times, one large card with the
+/// last place read, one card with today's plan, the days in a row and
+/// memorising, and a dua and a hadith. What has a tab of its own
 /// (Quran, Adhkar) is not repeated here.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
@@ -61,12 +62,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.only(top: 2, bottom: 12),
                         children: [
                           _Greeting(controller: c),
-                          _LastRead(controller: c),
-                          _Streak(controller: c),
-                          _Today(controller: c),
                           _Card(
                               color: strongColor(context),
                               child: const PrayerCard()),
+                          _LastRead(controller: c),
+                          _Today(controller: c),
                           if (Ramadan.near(c.wird.dayAgo(0)))
                             _Card(
                                 color: _night(context),
@@ -293,7 +293,7 @@ class _LastRead extends StatelessWidget {
       child: InkWell(
         onTap: read,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -311,12 +311,12 @@ class _LastRead extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               // the name under an arch, as the door of a mosque
               Center(
                 child: Container(
                   constraints: const BoxConstraints(minWidth: 200),
-                  padding: const EdgeInsets.fromLTRB(28, 34, 28, 18),
+                  padding: const EdgeInsets.fromLTRB(28, 24, 28, 12),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: .16),
                     border: Border.all(color: gold.withValues(alpha: .25)),
@@ -331,7 +331,7 @@ class _LastRead extends StatelessWidget {
                           textDirection: TextDirection.rtl,
                           style: const TextStyle(
                               fontFamily: arabicUiFont,
-                              fontSize: 40,
+                              fontSize: 36,
                               height: 1.3,
                               color: Color(0xFFF0D3A8))),
                       const SizedBox(height: 4),
@@ -347,7 +347,7 @@ class _LastRead extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(
@@ -366,7 +366,7 @@ class _LastRead extends StatelessWidget {
                       style: const TextStyle(fontSize: 13, color: onDeepSoft)),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(50),
@@ -389,7 +389,8 @@ class _LastRead extends StatelessWidget {
 }
 
 /// The days in a row the plan was read, and this week from Sunday as rounds
-/// with their initials, today ringed; opens the history.
+/// with their initials, today ringed; opens the history. A part of the card
+/// of today.
 class _Streak extends StatelessWidget {
   const _Streak({required this.controller});
   final AppController controller;
@@ -405,11 +406,10 @@ class _Streak extends StatelessWidget {
     final letters = context.lang == AppLang.so ? _so : _en;
     // how many days this week has had before today (Sunday: none)
     final past = w.dayAgo(0).weekday % 7;
-    return _Card(
-      child: InkWell(
+    return InkWell(
         onTap: () => openHistory(context, controller),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(_side + 2, 16, _side + 2, 14),
+          padding: const EdgeInsets.fromLTRB(_side + 2, 12, _side + 2, 14),
           child: Column(
             children: [
               Row(
@@ -425,12 +425,12 @@ class _Streak extends StatelessWidget {
                   Text('${w.streak}',
                       key: const Key('streak'),
                       style: const TextStyle(
-                          fontSize: 30,
+                          fontSize: 26,
                           height: 1.1,
                           fontWeight: FontWeight.w800)),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   for (var d = 0; d < 7; d++)
@@ -442,8 +442,8 @@ class _Streak extends StatelessWidget {
                         return Column(
                           children: [
                             Container(
-                              width: 34,
-                              height: 34,
+                              width: 30,
+                              height: 30,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: done
@@ -458,7 +458,7 @@ class _Streak extends StatelessWidget {
                               ),
                               child: done
                                   ? Icon(Icons.check_rounded,
-                                      size: 20, color: scheme.surface)
+                                      size: 18, color: scheme.surface)
                                   : null,
                             ),
                             const SizedBox(height: 6),
@@ -480,12 +480,12 @@ class _Streak extends StatelessWidget {
             ],
           ),
         ),
-      ),
     );
   }
 }
 
-/// One card of three rows: today's plan, the prayers, memorising.
+/// One card of today: the plan with the days in a row, and memorising. The
+/// prayers are in the card of the prayer times; until a city is chosen, here.
 class _Today extends StatefulWidget {
   const _Today({required this.controller});
   final AppController controller;
@@ -512,7 +512,8 @@ class _TodayState extends State<_Today> {
             Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .6));
     return _Card(
       child: ListenableBuilder(
-        listenable: Listenable.merge([Hifz.instance, Salah.instance]),
+        listenable: Listenable.merge(
+            [Hifz.instance, Salah.instance, PrayerPlace.instance]),
         builder: (context, _) {
           final today = c.wird.dayAgo(0);
           final due = Hifz.instance.dueOn(today).length;
@@ -520,6 +521,9 @@ class _TodayState extends State<_Today> {
             children: [
               _PlanRow(controller: c),
               divider,
+              _Streak(controller: c),
+              divider,
+              if (PrayerPlace.instance.city == null) ...[
               _Row(
                 key: const Key('wayPrayers'),
                 leading: const IconBadge(Icons.check_circle_outline, size: 46),
@@ -549,6 +553,7 @@ class _TodayState extends State<_Today> {
                 onTap: () => openSalah(context),
               ),
               divider,
+              ],
               _Row(
                 leading: const IconBadge(Icons.event_note_outlined, size: 46),
                 title: context.t('Memorising'),

@@ -19,6 +19,7 @@ import '../widgets/tile.dart';
 import '../widgets/mushaf_page.dart';
 import '../widgets/finish_wird.dart';
 import '../widgets/meaning_text.dart';
+import 'ayah_actions.dart';
 import 'notes_sheet.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
@@ -267,6 +268,53 @@ class _MushafScreenState extends State<MushafScreen> {
         riwaya: widget.riwaya, sura: sura, aya: aya, wird: widget.wird);
   }
 
+  bool _opening = false; // an ayah that was tapped
+
+  /// What can be done with an ayah; not while the pages turn by themselves.
+  Future<void> _openAyah(int sura, int aya) async {
+    if (_auto || _opening) return;
+    _opening = true;
+    try {
+      final a = await _quran.ayah(sura, aya);
+      final all = await Translation.instance.surah(widget.riwaya, sura);
+      final marked =
+          _main && await AppDatabase.instance.isBookmarked(sura, aya);
+      if (a == null || !mounted) return;
+      await showAyahActions(context, c,
+          ayah: a,
+          riwaya: widget.riwaya,
+          meanings: all[aya] ?? const [],
+          bookmarked: marked,
+          onBookmark: _main ? () => _markAyah(a) : null,
+          onNote: _main
+              ? () async {
+                  await editNote(context, c, sura, aya);
+                  if (mounted) _checkNotes(_page);
+                }
+              : null);
+    } finally {
+      _opening = false;
+    }
+  }
+
+  Future<void> _markAyah(Ayah a) async {
+    final now =
+        await AppDatabase.instance.toggleBookmark(a.sura, a.aya, a.page);
+    if (!mounted) return;
+    // the sign of the page is that of its first ayah
+    if (_first?.sura == a.sura && _first?.aya == a.aya) {
+      setState(() => _bookmarked = now);
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(now
+            ? context.t('Ayah {0} bookmarked', [a.aya])
+            : context.t('Bookmark removed')),
+        duration: const Duration(seconds: 1),
+      ));
+  }
+
   Future<void> _toggleBookmark() async {
     final f = _first;
     if (f == null) return;
@@ -326,7 +374,10 @@ class _MushafScreenState extends State<MushafScreen> {
                 itemCount: _max - _min + 1,
                 onPageChanged: (i) => _onPage(_min + i),
                 itemBuilder: (context, i) => _PageItem(
-                    controller: c, page: _min + i, riwaya: widget.riwaya),
+                    controller: c,
+                    page: _min + i,
+                    riwaya: widget.riwaya,
+                    onAyah: _openAyah),
               ),
             );
           },
@@ -661,10 +712,14 @@ Future<void> _showDisplay(BuildContext context, AppController c,
 
 class _PageItem extends StatefulWidget {
   const _PageItem(
-      {required this.controller, required this.page, required this.riwaya});
+      {required this.controller,
+      required this.page,
+      required this.riwaya,
+      required this.onAyah});
   final AppController controller;
   final int page;
   final Riwaya riwaya;
+  final void Function(int sura, int aya) onAyah;
 
   @override
   State<_PageItem> createState() => _PageItemState();
@@ -683,6 +738,8 @@ class _PageItemState extends State<_PageItem> {
   void _onMark(int sura, int aya, int word, Offset at) => showDifferencePop(
       context,
       at: at, riwaya: widget.riwaya, sura: sura, aya: aya, word: word);
+
+  void _onAyah(int sura, int aya) => widget.onAyah(sura, aya);
 
   @override
   void initState() {
@@ -717,7 +774,8 @@ class _PageItemState extends State<_PageItem> {
         riwaya: widget.riwaya,
         marks: marks,
         mark: mark,
-        onMark: _onMark);
+        onMark: _onMark,
+        onAyah: _onAyah);
   }
 
   @override

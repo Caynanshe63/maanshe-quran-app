@@ -24,7 +24,7 @@ void main() {
     await databaseFactory.setDatabasesPath(dir.path);
     for (final (family, path) in [
       (quranFont, 'assets/fonts/doori.9.ttf'),
-      ('AppSans', 'assets/fonts/roboto-regular.ttf'),
+      ('Roboto', 'assets/fonts/roboto-regular.ttf'),
     ]) {
       await (FontLoader(family)
             ..addFont(Future.value(

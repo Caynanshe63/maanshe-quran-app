@@ -193,6 +193,11 @@ void main() {
     await tester.pageBack();
     await settle();
 
+    // with the prayer times, at the top of Home
+    await tester.scrollUntilVisible(find.text('Qibla'), -300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Qibla'));
+    await tester.pump();
     await tester.tap(find.text('Qibla'));
     await settle();
     expect(tester.widget<Text>(find.byKey(const Key('qibla'))).data,

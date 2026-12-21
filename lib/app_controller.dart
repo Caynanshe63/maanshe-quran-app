@@ -58,6 +58,9 @@ class AppController extends ChangeNotifier {
   int autoSpeed = 2;
   static const autoSpeeds = 7;
 
+  /// Nothing was ever saved: the app is opened for the first time.
+  bool isNew = false;
+
   /// The Somali meaning under each ayah (QuranEnc).
   bool showMeaning = true;
 
@@ -128,6 +131,7 @@ class AppController extends ChangeNotifier {
     surahs = await _quran.surahs();
     basmala = await _quran.meta('basmala');
     final s = await _db.allSettings();
+    isNew = s.isEmpty;
     // The dark look is the usual one, until the user chooses the light one.
     dark.value = s['dark'] != '0';
     saveStartupDark(dark.value);

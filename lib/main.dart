@@ -9,6 +9,7 @@ import 'l10n.dart';
 import 'place.dart';
 import 'platform/phone.dart';
 import 'screens/main_shell.dart';
+import 'screens/welcome_screen.dart';
 import 'widgets/quran_ink.dart';
 
 // Palette: the colours of a printed mushaf. Night: cream text on a warm
@@ -82,7 +83,8 @@ Future<void> main() async {
   if (kIsWeb) databaseFactory = databaseFactoryFfiWeb;
   final controller = AppController();
   await controller.load();
-  runApp(MaansheQuranApp(controller: controller));
+  runApp(
+      MaansheQuranApp(controller: controller, welcome: controller.isNew));
 }
 
 /// Material's default styles put space between letters. That breaks joined
@@ -228,8 +230,12 @@ ThemeData buildTheme(Brightness b) {
 }
 
 class MaansheQuranApp extends StatelessWidget {
-  const MaansheQuranApp({super.key, required this.controller});
+  const MaansheQuranApp(
+      {super.key, required this.controller, this.welcome = false});
   final AppController controller;
+
+  /// Begins with the questions of the first opening.
+  final bool welcome;
   static final _observers = <NavigatorObserver>[Place.instance];
 
   @override
@@ -254,8 +260,28 @@ class MaansheQuranApp extends StatelessWidget {
             ),
           ),
         ),
-        home: MainShell(controller: controller),
+        home: _Start(controller: controller, welcome: welcome),
       ),
     );
   }
+}
+
+class _Start extends StatefulWidget {
+  const _Start({required this.controller, required this.welcome});
+  final AppController controller;
+  final bool welcome;
+
+  @override
+  State<_Start> createState() => _StartState();
+}
+
+class _StartState extends State<_Start> {
+  late bool _welcome = widget.welcome;
+
+  @override
+  Widget build(BuildContext context) => _welcome
+      ? WelcomeScreen(
+          controller: widget.controller,
+          onDone: () => setState(() => _welcome = false))
+      : MainShell(controller: widget.controller);
 }
