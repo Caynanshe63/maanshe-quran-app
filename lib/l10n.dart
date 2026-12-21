@@ -170,13 +170,47 @@ const somali = {
   'The time of {0} has not come yet': 'Waqtiga {0} weli ma gelin',
   // memorising
   'Memorising': 'Xifdinta',
+  'Learn it in four steps': 'Ku baro afar tallaabo',
+  'Read it, fill in the missing words, say it by heart, then join it to the ones before.':
+      'Akhri, buuxi ereyada maqan, qalbiga ka akhri, kadibna ku xir kuwii ka horreeyay.',
+  'New lesson': 'Cashar cusub',
+  'Today’s new lesson': 'Casharka cusub ee maanta',
+  'Done for today': 'Maanta waa dhammaatay',
+  'You know the whole Quran': 'Quraanka oo dhan waad xifdisay',
+  'New ayat each day: {0}': 'Aayado cusub maalintii: {0}',
+  'How many new ayat each day?': 'Immisa aayadood oo cusub maalintii?',
+  'Start the lesson': 'Bilow casharka',
+  'Read it aloud, at least three times, until it is easy.':
+      'Kor u akhri, ugu yaraan saddex jeer, ilaa ay kuu fududaato.',
+  'Read it and say the missing words. Tap a line to see the word.':
+      'Akhri oo sheeg ereyada maqan. Taabo xarriiqda si aad erayga u aragto.',
+  'Say it by heart, then tap to compare.':
+      'Qalbiga ka akhri, kadib taabo oo isu barbar dhig.',
+  'Say them together without stopping, then tap to compare.':
+      'Isku mar akhri adigoon joogsan, kadib taabo oo isu barbar dhig.',
+  'Read again': 'Mar kale akhri',
+  'Show': 'Muuji',
+  'Fill in': 'Buuxi',
+  'By heart': 'Qalbiga',
+  'Together': 'Isku xir',
+  'New ayat you know: {0}': 'Aayado cusub oo aad xifdisay: {0}',
+  'They come back tomorrow for review.':
+      'Berri ayay muraajaco ugu soo noqonayaan.',
+  'Review': 'Muraajaco',
+  'Tap only the ayat you made a mistake in.':
+      'Taabo oo keliya aayadaha aad ku khaldantay.',
+  'Say them all by heart, then show them and compare.':
+      'Dhammaan qalbiga ka akhri, kadib muuji oo isu barbar dhig.',
+  'All without a mistake': 'Dhammaan waa sax',
+  'Next · mistakes: {0}': 'Xiga · khaladaad: {0}',
+  'First words': 'Ereyga koowaad',
+  'Show all': 'Dhammaan muuji',
   'Start memorising': 'Bilow xifdinta',
   'Review today: {0}': 'Maanta muraajacee: {0}',
   'Today’s review': 'Muraajacada maanta',
   'Nothing to review today': 'Maanta muraajaco ma jirto',
   'Start the review': 'Bilow muraajacada',
   'Memorise a surah or a page': 'Xifdi suurad ama bog',
-  'You can memorise something new': 'Wax cusub ayaad xifdin kartaa',
   'My surahs': 'Suuradahayga',
   'Add': 'Ku dar',
   'ayat known': 'aayadood oo aad xifdisay',
@@ -190,8 +224,6 @@ const somali = {
   'A surah, some ayat of it, or a page.':
       'Suurad, qaar ka mid ah aayadaheeda, ama bog.',
   'Say it by heart': 'Qalbiga ka akhri',
-  'The ayah is hidden. Tap to see it and compare.':
-      'Aayaddu way qarsoon tahay. Taabo si aad u aragto oo isu barbar dhig.',
   'Come back': 'Ku soo noqo',
   'What you know returns less often, a mistake returns the same day.':
       'Wixii aad xifdiday si dhif ah ayay u soo noqdaan, khaladkana isla maalintaas.',
@@ -207,11 +239,6 @@ const somali = {
   'Take off the list?': 'Ma laga saaraa liiska?',
   'What you marked in {0} is removed.':
       'Waxaad ku calaamadisay {0} waa la tirtirayaa.',
-  'Hide the ayat': 'Qari aayadaha',
-  'Show the ayat': 'Muuji aayadaha',
-  'Say ayah {0} by heart, then tap':
-      'Aayadda {0} akhri, kadib taabo',
-  'Show the first word': 'I tus erayga koowaad',
   'I made a mistake': 'Waan ku khaldamay',
   'I know it': 'Waan xifdiyay',
   'Masha Allah': 'Maashaa Allaah',

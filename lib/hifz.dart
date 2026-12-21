@@ -22,8 +22,21 @@ class Hifz extends ChangeNotifier {
   Map<(int, int), HifzAyah> _all = {};
   bool _loaded = false;
 
+  /// New ayat each day, the surah that is being learned, and how many new
+  /// ones were learned on which day.
+  int daily = 5;
+  int? _sura;
+  String _learnedDay = '';
+  int _learned = 0;
+
   Future<void> load() async {
     _all = await _db.hifz();
+    final s = await _db.allSettings();
+    daily = int.tryParse(s['hifz_daily'] ?? '')?.clamp(1, 50) ?? 5;
+    _sura = int.tryParse(s['hifz_sura'] ?? '')?.clamp(1, 114);
+    final day = (s['hifz_learned'] ?? '').split(' ');
+    _learnedDay = day.first;
+    _learned = day.length > 1 ? int.tryParse(day[1]) ?? 0 : 0;
     _loaded = true;
     notifyListeners();
   }
@@ -77,6 +90,81 @@ class Hifz extends ChangeNotifier {
     if (was != null && was.due.compareTo(day(today)) > 0) return;
     final level = ((was?.level ?? 0) + 1).clamp(1, steps.length - 1);
     await put({ayah: (level: level, due: day(today, steps[level]))});
+  }
+
+  Future<void> setDaily(int n) async {
+    daily = n;
+    notifyListeners();
+    await _db.setSettings({'hifz_daily': '$n'});
+  }
+
+  Future<void> setSura(int n) async {
+    _sura = n;
+    notifyListeners();
+    await _db.setSettings({'hifz_sura': '$n'});
+  }
+
+  int learnedOn(DateTime today) => _learnedDay == day(today) ? _learned : 0;
+
+  /// A new ayah at the end of its lesson.
+  Future<void> learned((int, int) ayah, DateTime today) async {
+    if (!_all.containsKey(ayah)) {
+      _learned = learnedOn(today) + 1;
+      _learnedDay = day(today);
+      _db.setSettings({'hifz_learned': '$_learnedDay $_learned'});
+    }
+    await answer(ayah, today, remembered: true);
+  }
+
+  /// The last ayah of a lesson that begins at [from] in a surah of [count]:
+  /// one or two left at the end of the surah are taken with it.
+  int lessonEnd(int from, int count, [int? ayat]) {
+    final to = from + (ayat ?? daily) - 1;
+    return to + 2 >= count ? count : to;
+  }
+
+  /// The surah of the next new ayat: the one being learned; when it is on
+  /// the list to its end, the one after it. In the last part of the Quran
+  /// (from An-Naba), and after Al-Fatihah, it goes from An-Nas backwards, as
+  /// children learn it. Null: every ayah is on the list.
+  int? nextSura(int Function(int sura) ayat) {
+    bool open(int n) {
+      for (var a = 1; a <= ayat(n); a++) {
+        if (!_all.containsKey((n, a))) return true;
+      }
+      return false;
+    }
+
+    final last = _sura ??
+        _all.keys.fold<int>(1, (n, k) => k.$1 > n ? k.$1 : n);
+    if (open(last)) return last;
+    for (final n in [
+      if (last == 1)
+        for (var n = 114; n >= 78; n--) n
+      else if (last >= 78)
+        for (var n = last; n >= 78; n--) n
+      else
+        for (var n = last; n < 78; n++) n,
+      for (var n = 114; n >= 1; n--) n,
+    ]) {
+      if (open(n)) return n;
+    }
+    return null;
+  }
+
+  /// The new ayat of [today], what is left of the day's number.
+  List<(int, int)> nextLesson(DateTime today, int Function(int sura) ayat) {
+    final n = nextSura(ayat);
+    final left = daily - learnedOn(today);
+    if (n == null || left <= 0) return const [];
+    var from = 1;
+    while (_all.containsKey((n, from))) {
+      from++;
+    }
+    final to = lessonEnd(from, ayat(n), left);
+    return [
+      for (var a = from; a <= to && !_all.containsKey((n, a)); a++) (n, a),
+    ];
   }
 
   /// Marks ayat that were known already; those on the list stay as they are.

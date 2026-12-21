@@ -9,6 +9,7 @@ import 'package:maanshe_quran/db/app_database.dart';
 import 'package:maanshe_quran/hifz.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
+import 'package:maanshe_quran/widgets/hidden_ayah.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -112,6 +113,37 @@ void main() {
     expect(h.surahs, isEmpty);
   });
 
+  test('the next lesson goes on where the last one ended', () async {
+    final today = DateTime(2026, 3, 27);
+    int ayat(int n) => c.surah(n).ayahCount;
+    await h.setSura(78);
+    expect(h.nextLesson(today, ayat), [for (var a = 1; a <= 5; a++) (78, a)]);
+    await h.learned((78, 1), today);
+    await h.learned((78, 2), today);
+    // what is left of the day
+    expect(h.nextLesson(today, ayat), [(78, 3), (78, 4), (78, 5)]);
+    await h.load();
+    expect(h.learnedOn(today), 2);
+    expect(h.learnedOn(DateTime(2026, 3, 28)), 0);
+
+    // 112 whole: the one before it; 2 whole: the one after it
+    await h.setSura(112);
+    await h.addKnown([for (var a = 1; a <= ayat(112); a++) (112, a)], today);
+    expect(h.nextSura(ayat), 111);
+    await h.setSura(2);
+    await h.addKnown([for (var a = 1; a <= ayat(2); a++) (2, a)], today);
+    expect(h.nextSura(ayat), 3);
+    await h.addKnown([
+      for (var n = 1; n <= 114; n++)
+        for (var a = 1; a <= ayat(n); a++) (n, a),
+    ], today);
+    expect(h.nextSura(ayat), isNull);
+    expect(h.nextLesson(DateTime(2026, 3, 28), ayat), isEmpty);
+    await AppDatabase.instance
+        .import({'bookmarks': [], 'settings': [], 'wird_days': []});
+    await h.load();
+  });
+
   testWidgets('choose, say, miss, take back and repeat', (tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 2.75;
@@ -129,9 +161,9 @@ void main() {
       await settle();
     }
 
-    final ayah = find.byKey(const Key('ayah'));
     String number(String key) =>
         tester.widget<Text>(find.byKey(Key(key))).data!;
+    final next = find.byKey(const Key('lessonNext'));
     await tester.pumpWidget(MaansheQuranApp(controller: c));
     await settle();
     // in the card of today, below the last place read and the days
@@ -141,44 +173,86 @@ void main() {
     await settle();
     await tap(find.text('Start memorising').hitTestable());
     await tap(find.text('Memorise a surah or a page'));
-    expect(find.text('Start · 7 ayat'), findsOneWidget); // Al-Fatihah
-    await tap(find.text('Start · 7 ayat'));
-    expect(ayah, findsNothing);
-    await tap(find.text('Show the first word'));
-    expect(find.byKey(const Key('hint')), findsOneWidget);
-    expect(ayah, findsNothing);
+
+    // the lesson: Al-Fatihah whole, two more than the five of a day
+    await tap(find.text('Start the lesson · 7 ayat'));
     for (var i = 1; i <= 7; i++) {
       expect(find.text('$i / 7'), findsOneWidget);
-      await tap(find.text('Say ayah $i by heart, then tap'));
-      expect(ayah, findsOneWidget);
-      await tap(find.text(i == 3 || i == 7 ? 'I made a mistake' : 'I know it'));
+      expect(find.byKey(Key('text 1:$i')), findsOneWidget); // read
+      await tap(next);
+      if (find.byType(AyahWithGaps).evaluate().isNotEmpty) await tap(next);
+      expect(find.byKey(Key('text 1:$i')), findsNothing); // by heart
+      await tap(find.text('Show'));
+      expect(find.byKey(Key('text 1:$i')), findsOneWidget);
+      if (i == 2) {
+        await tap(find.text('Read again'));
+        expect(h.of(1, 2), isNull); // not known before the last step
+        await tap(find.text('By heart'));
+        await tap(find.text('Show'));
+      }
+      await tap(find.text('I know it'));
+      if (i > 1) {
+        // together with the ones before it
+        expect(find.byType(CoveredLines), findsNWidgets(i > 5 ? 5 : i));
+        await tap(find.text('Show'));
+        await tap(find.text('I know it'));
+      }
+      expect(h.of(1, i)!.level, 1);
     }
-    expect(find.text('You remembered 5 of 7'), findsOneWidget);
-    await tap(find.byTooltip('Undo'));
-    await tap(find.byTooltip('Show the ayat'));
-    expect(ayah, findsOneWidget);
-    await tap(find.text('I know it'));
-    expect(find.text('You remembered 6 of 7'), findsOneWidget);
-    await tap(find.text('Repeat the mistakes (1)'));
-    expect(find.text('Al-Fatihah 1:3'), findsOneWidget);
-    await tap(find.text('I know it'));
+    expect(find.text('New ayat you know: 7'), findsOneWidget);
     await tap(find.text('Finish'));
-    expect(find.text('Nothing to review today'), findsOneWidget);
+    expect(find.text('Done for today'), findsOneWidget);
     expect(number('known'), '7');
     expect(number('whole'), '1');
-    // the list of surahs is below the map of all 114
     await tester.scrollUntilVisible(find.text('Review: Tomorrow'), 300,
         scrollable: find.byType(Scrollable).first);
-    expect(find.text('Review: Tomorrow'), findsOneWidget);
 
-    // the next day
+    // the next day: the review, all on one page
     now = DateTime(2026, 3, 28, 9);
     c.wird.refreshDay();
     await settle();
-    expect(tester.widget<Text>(find.byKey(const Key('due'))).data, '7 ayat');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
+    await settle();
+    expect(number('due'), '7 ayat');
+    // after Al-Fatihah comes An-Nas
+    expect(number('lesson'), 'An-Nas 1–6');
+    await tap(find.text('Start the review'));
+    expect(find.text('1 / 1'), findsOneWidget);
+    await tap(find.text('First words'));
+    await tap(find.text('Show all'));
+    await tap(find.byKey(const Key('ayah 1:1')));
+    await tap(find.byKey(const Key('ayah 1:2')));
+    await tap(find.byKey(const Key('ayah 1:2'))); // it was right after all
+    await tap(find.text('Next · mistakes: 1'));
+    expect(find.text('You remembered 6 of 7'), findsOneWidget);
+    expect(h.of(1, 1)!.level, 0);
+    expect(h.of(1, 2)!.level, 2);
+    await tap(find.byTooltip('Undo'));
+    expect(h.of(1, 1)!.level, 1);
+    expect(h.of(1, 2)!.level, 1);
+    await tap(find.text('Show all'));
+    await tap(find.byKey(const Key('ayah 1:1')));
+    await tap(find.byKey(const Key('reviewNext')));
+    await tap(find.text('Repeat the mistakes (1)'));
+    await tap(find.text('Show all'));
+    await tap(find.text('All without a mistake'));
+    await tap(find.text('Finish'));
+    expect(find.byKey(const Key('due')), findsNothing);
+
+    // another number of new ayat each day
+    await tap(find.byKey(const Key('daily')));
+    await tap(find.text('3'));
+    expect(number('lesson'), 'An-Nas 1–3');
+
     await tester.scrollUntilVisible(find.byKey(const Key('surah 1')), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await settle();
+    await tap(find.byKey(const Key('map')));
+    await tester.scrollUntilVisible(find.byKey(const Key('map 114')), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.byKey(const Key('surah 1')), -200,
+        scrollable: find.byType(Scrollable).first);
     await settle();
     await tap(find.byKey(const Key('surah 1')));
     await tap(find.text('Take off the list'));
