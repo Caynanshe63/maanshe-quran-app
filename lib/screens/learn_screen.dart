@@ -4,6 +4,7 @@ import '../app_controller.dart';
 import '../data/arabic.dart';
 import '../l10n.dart';
 import '../learn.dart';
+import '../learn_progress.dart';
 import '../main.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
@@ -50,13 +51,64 @@ const _lessons = [
   _Lesson('Practice', 'Read and choose', '✓'),
 ];
 
+/// Lesson [i] of [_lessons]; the last one is practice of everything.
+Route<void> _lessonRoute(AppController c, int i) => MaterialPageRoute<void>(
+    builder: (_) => i == 0
+        ? _LettersScreen(controller: c)
+        : i == _lessons.length - 1
+            ? PracticeScreen(controller: c, lesson: i, make: mixedQuiz)
+            : _LessonScreen(controller: c, lesson: i));
+
+/// At the end of a lesson: it is done, and the next one opens in its place.
+class _NextLesson extends StatelessWidget {
+  const _NextLesson({required this.controller, required this.lesson});
+  final AppController controller;
+  final int lesson;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: OutlinedButton.icon(
+          key: const Key('nextLesson'),
+          style:
+              OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+          onPressed: () {
+            LearnProgress.instance.finish(lesson);
+            Navigator.of(context)
+                .pushReplacement(_lessonRoute(controller, lesson + 1));
+          },
+          icon: const Icon(Icons.arrow_forward_rounded),
+          label: Text(context.t(
+              'Next lesson: {0}', [context.t(_lessons[lesson + 1].title)])),
+        ),
+      );
+}
+
 /// The lessons in order, from the letters to practice.
-class LearnScreen extends StatelessWidget {
+class LearnScreen extends StatefulWidget {
   const LearnScreen({super.key, required this.controller});
   final AppController controller;
 
   @override
-  Widget build(BuildContext context) {
+  State<LearnScreen> createState() => _LearnScreenState();
+}
+
+class _LearnScreenState extends State<LearnScreen> {
+  AppController get controller => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    LearnProgress.instance.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: LearnProgress.instance,
+      builder: (context, _) => _page(context));
+
+  Widget _page(BuildContext context) {
+    final done = LearnProgress.instance.done;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Learn to read Arabic'))),
@@ -90,13 +142,17 @@ class LearnScreen extends StatelessWidget {
                           height: 28,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                              color: deepCard(context),
+                              color:
+                                  done.contains(i) ? gold : deepCard(context),
                               shape: BoxShape.circle),
-                          child: Text('${i + 1}',
-                              style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                  color: onDeep)),
+                          child: done.contains(i)
+                              ? Icon(Icons.check,
+                                  key: Key('done$i'), size: 18, color: onGold)
+                              : Text('${i + 1}',
+                                  style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: onDeep)),
                         ),
                         Expanded(
                           child: i == _lessons.length - 1
@@ -126,16 +182,16 @@ class LearnScreen extends StatelessWidget {
 
   Widget _step(BuildContext context, int i, _Lesson l) {
     final scheme = Theme.of(context).colorScheme;
+    // where to go on; nothing before the first lesson was finished
+    final here = LearnProgress.instance.done.isNotEmpty &&
+        LearnProgress.instance.at(_lessons.length) == i;
     return Tile(
+              color: here ? strongColor(context) : null,
               margin: const EdgeInsets.only(bottom: 10),
               child: InkWell(
                 key: Key('lesson$i'),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => i == 0
-                        ? const _LettersScreen()
-                        : i == _lessons.length - 1
-                            ? const PracticeScreen(marks: Mark.values)
-                            : _LessonScreen(controller: controller, lesson: i))),
+                onTap: () =>
+                    Navigator.of(context).push(_lessonRoute(controller, i)),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                   child: Row(
@@ -145,7 +201,7 @@ class LearnScreen extends StatelessWidget {
                         height: 50,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: strongColor(context),
+                          color: here ? tileColor(context) : strongColor(context),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(l.icon,
@@ -157,6 +213,13 @@ class LearnScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (here)
+                              Text(context.t('Continue here'),
+                                  key: const Key('here'),
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: accent(context))),
                             Text(context.t(l.title),
                                 style: const TextStyle(
                                     fontSize: 16.5,
@@ -182,7 +245,8 @@ class LearnScreen extends StatelessWidget {
 // ---- the letters ----
 
 class _LettersScreen extends StatelessWidget {
-  const _LettersScreen();
+  const _LettersScreen({required this.controller});
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -229,6 +293,7 @@ class _LettersScreen extends StatelessWidget {
               ],
             ),
           ),
+          _NextLesson(controller: controller, lesson: 0),
         ],
       ),
     );
@@ -362,11 +427,12 @@ class _LessonScreenState extends State<_LessonScreen> {
         _ => Feature.shadda,
       };
 
-  List<Mark>? get _practice => switch (widget.lesson) {
-        1 => Mark.short,
-        3 => [...Mark.short, ...Mark.long],
-        4 => [...Mark.short, ...Mark.tanween],
-        _ => null,
+  List<Question> _questions({bool english = false}) => switch (widget.lesson) {
+        1 => quiz(Mark.short, english: english),
+        2 => sukunQuiz(english: english),
+        3 => quiz([...Mark.short, ...Mark.long], english: english),
+        4 => quiz([...Mark.short, ...Mark.tanween], english: english),
+        _ => shaddaQuiz(english: english),
       };
 
   late final Future<List<Example>> _examples = () async {
@@ -385,7 +451,6 @@ class _LessonScreenState extends State<_LessonScreen> {
     final scheme = Theme.of(context).colorScheme;
     final en = context.lang == AppLang.en;
     final c = widget.controller;
-    final practice = _practice;
     Widget heading(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
           child: Text(context.t(t),
@@ -491,21 +556,20 @@ class _LessonScreenState extends State<_LessonScreen> {
               );
             },
           ),
-          if (practice != null) ...[
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              key: const Key('practice'),
-              style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
-                  backgroundColor: gold,
-                  foregroundColor: onGold),
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                      builder: (_) => PracticeScreen(marks: practice))),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: Text(context.t('Practise this')),
-            ),
-          ],
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('practice'),
+            style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+                backgroundColor: gold,
+                foregroundColor: onGold),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PracticeScreen(
+                    controller: c, lesson: widget.lesson, make: _questions))),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text(context.t('Practise this')),
+          ),
+          _NextLesson(controller: c, lesson: widget.lesson),
         ],
       ),
     );
@@ -556,10 +620,17 @@ class _AllLetters extends StatelessWidget {
 
 // ---- practice ----
 
-/// Ten syllables to read: choose how each one sounds.
+/// Ten syllables to read: choose how each one sounds. With seven right the
+/// lesson is done.
 class PracticeScreen extends StatefulWidget {
-  const PracticeScreen({super.key, required this.marks});
-  final List<Mark> marks;
+  const PracticeScreen(
+      {super.key,
+      required this.controller,
+      required this.lesson,
+      required this.make});
+  final AppController controller;
+  final int lesson;
+  final List<Question> Function({bool english}) make;
 
   @override
   State<PracticeScreen> createState() => _PracticeScreenState();
@@ -571,7 +642,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
   String? _chosen;
 
   List<Question> _make(BuildContext context) =>
-      quiz(widget.marks, english: context.lang == AppLang.en);
+      widget.make(english: context.lang == AppLang.en);
 
   void _choose(String choice) {
     if (_chosen != null) return;
@@ -581,10 +652,28 @@ class _PracticeScreenState extends State<PracticeScreen> {
     });
   }
 
-  void _next() => setState(() {
-        _at++;
-        _chosen = null;
-      });
+  bool get _passed => _right >= _questions!.length * .7;
+  bool get _isLast => widget.lesson == _lessons.length - 1;
+
+  void _next() {
+    setState(() {
+      _at++;
+      _chosen = null;
+    });
+    if (_at == _questions!.length && _passed) {
+      LearnProgress.instance.finish(widget.lesson);
+    }
+  }
+
+  /// This screen lies on its lesson, except the last one.
+  void _toLessons() {
+    final nav = Navigator.of(context)..pop();
+    if (!_isLast) nav.pop();
+  }
+
+  void _toNext() => Navigator.of(context)
+    ..pop()
+    ..pushReplacement(_lessonRoute(widget.controller, widget.lesson + 1));
 
   void _again() => setState(() {
         _questions = _make(context);
@@ -722,23 +811,43 @@ class _PracticeScreenState extends State<PracticeScreen> {
         Text(
             context.t(_right == total
                 ? 'All right. Well done!'
-                : _right >= total * .7
+                : _passed
                     ? 'Good. Practise once more.'
                     : 'Read the lesson again, then try once more.'),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 18)),
         const Spacer(),
-        FilledButton(
-          style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              backgroundColor: gold,
-              foregroundColor: onGold),
-          onPressed: _again,
-          child: Text(context.t('Again')),
-        ),
+        if (_passed && !_isLast) ...[
+          FilledButton(
+            key: const Key('nextLesson'),
+            style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+                backgroundColor: gold,
+                foregroundColor: onGold),
+            onPressed: _toNext,
+            child: Text(context.t('Next lesson: {0}',
+                [context.t(_lessons[widget.lesson + 1].title)])),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(54)),
+            onPressed: _again,
+            child: Text(context.t('Again')),
+          ),
+        ] else
+          FilledButton(
+            style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+                backgroundColor: gold,
+                foregroundColor: onGold),
+            onPressed: _again,
+            child: Text(context.t('Again')),
+          ),
         const SizedBox(height: 8),
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          key: const Key('toLessons'),
+          onPressed: _toLessons,
           child: Text(context.t('Back to the lessons')),
         ),
       ],

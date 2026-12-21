@@ -133,7 +133,7 @@ class _SalahScreenState extends State<SalahScreen> {
                         color: begun ? null : scheme.onSurfaceVariant)),
               ),
               if (at != null)
-                Text(prayerClock(at),
+                Text(prayerSpan(place, p, at),
                     style: TextStyle(
                         fontSize: 16, color: scheme.onSurfaceVariant)),
               const SizedBox(width: 18),

@@ -25,6 +25,12 @@ String prayerName(Prayer p) => switch (p) {
 String prayerClock(DateTime t) =>
     '${(t.hour + 11) % 12 + 1}:${'${t.minute}'.padLeft(2, '0')}';
 
+/// "11:57 – 12:11": the adhan and the iqama; the adhan alone without one.
+String prayerSpan(PrayerPlace place, Prayer p, DateTime adhan) => [
+      prayerClock(adhan),
+      if (place.iqama(p, adhan) case final at?) prayerClock(at),
+    ].join(' – ');
+
 /// The notices of the coming two months: as long as the app is opened once in
 /// that time, they go on.
 const _days = 60;
@@ -40,7 +46,7 @@ String noticeList(PrayerPlace place, AppLang lang, DateTime now) {
       out.add({
         'at': at.millisecondsSinceEpoch ~/ 60000,
         'title': lang.t('Time of {0}', [lang.t(prayerName(p))]),
-        'body': '${prayerClock(at)} · ${place.city}',
+        'body': '${prayerSpan(place, p, at)} · ${place.city}',
       });
     }
   }
@@ -55,6 +61,7 @@ String _mark(PrayerPlace p, AppLang lang, DateTime now) => [
       p.lng,
       p.method.name,
       p.hanafi,
+      p.wait.values.join(','),
       lang.name,
     ].join('|');
 

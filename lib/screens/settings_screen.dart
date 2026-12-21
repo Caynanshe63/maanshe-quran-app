@@ -289,6 +289,14 @@ class SettingsScreen extends StatelessWidget {
                   trailing: more,
                   onTap: () => showPrayerPlace(context),
                 ),
+                ListTile(
+                  key: const Key('iqama'),
+                  title: Text(context.t('Iqama')),
+                  subtitle: Text(
+                      context.t('Minutes after the adhan, as at your mosque')),
+                  trailing: more,
+                  onTap: () => showIqama(context),
+                ),
                 if (noticesOffered) const _NoticeSwitch(),
               ]),
               group(context.t('Your data'), [

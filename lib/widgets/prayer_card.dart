@@ -121,31 +121,34 @@ class _PrayerCardState extends State<PrayerCard> {
       );
     }
     final (prayer, at) = next;
-    final left = (at.difference(now).inSeconds / 60).ceil();
+    // Between the adhan and the iqama: how long until the iqama.
+    final called = !at.isAfter(now);
+    final until = called ? _place.iqama(prayer, at)! : at;
+    final left = (until.difference(now).inSeconds / 60).ceil();
     final today = at.day == now.day;
+    final wait = left < 60
+        ? context.t('in {0} min', [left])
+        : context.t('in {0} h {1} min', [left ~/ 60, left % 60]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         title,
         const SizedBox(height: 4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text('${_name(context, prayer)} ${prayerClock(at)}',
-                key: const Key('next prayer'),
-                style: TextStyle(
-                    fontSize: 32, color: onBar(context), fontWeight: FontWeight.w700)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                  left < 60
-                      ? context.t('in {0} min', [left])
-                      : context.t('in {0} h {1} min', [left ~/ 60, left % 60]),
-                  style: muted),
-            ),
-          ],
+        // the adhan and the iqama: "Dhuhr 11:57 – 12:11"
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+              '${_name(context, prayer)} ${prayerSpan(_place, prayer, at)}',
+              key: const Key('next prayer'),
+              maxLines: 1,
+              style: TextStyle(
+                  fontSize: 30,
+                  color: onBar(context),
+                  fontWeight: FontWeight.w700)),
         ),
+        Text(context.t(called ? 'Iqama {0}' : 'Adhan {0}', [wait]),
+            key: const Key('until'), style: muted),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -233,14 +236,15 @@ class _PrayerCardState extends State<PrayerCard> {
 
   /// Below a time: a ring to be touched, or the mark that it was prayed.
   /// Nothing before the time has come.
-  Widget _sign(Prayer p, DateTime at, DateTime now) => SizedBox(
+  Widget _sign(Prayer p, DateTime at, DateTime now, {required bool onGoldCard}) => SizedBox(
         height: 22,
         child: p == Prayer.sunrise || at.isAfter(now)
             ? null
             : Salah.instance.prayed(now, p)
-                ? Icon(Icons.check_circle, size: 20, color: accent(context))
+                ? Icon(Icons.check_circle,
+                    size: 20, color: onGoldCard ? onGold : accent(context))
                 : Icon(Icons.radio_button_unchecked,
-                    size: 20, color: onBarSoft(context)),
+                    size: 20, color: onGoldCard ? onGold : onBarSoft(context)),
       );
 
   Widget _time(
@@ -269,8 +273,19 @@ class _PrayerCardState extends State<PrayerCard> {
                   fontWeight:
                       p == Prayer.sunrise ? FontWeight.w400 : FontWeight.w700,
                   color: color)),
+          SizedBox(
+            height: 17,
+            child: switch (_place.iqama(p, at)) {
+              final iqama? => Text(prayerClock(iqama),
+                  key: Key('iqama ${p.name}'),
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      color: next ? onGold : onBarSoft(context))),
+              null => null,
+            },
+          ),
           const SizedBox(height: 3),
-          _sign(p, at, now),
+          _sign(p, at, now, onGoldCard: next),
         ],
       ),
     );
@@ -285,6 +300,95 @@ Future<void> showPrayerPlace(BuildContext context) =>
       useSafeArea: true,
       builder: (_) => const _PlaceSheet(),
     );
+
+/// Minutes from the adhan to the iqama at the user's mosque, for each prayer.
+Future<void> showIqama(BuildContext context) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => const _IqamaSheet(),
+    );
+
+class _IqamaSheet extends StatelessWidget {
+  const _IqamaSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = TextStyle(fontSize: 14, color: scheme.onSurfaceVariant);
+    final place = PrayerPlace.instance;
+    return ListenableBuilder(
+      listenable: place,
+      builder: (context, _) {
+        final times = place.city == null ? null : place.times(DateTime.now());
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+              20, 0, 12, 20 + MediaQuery.viewPaddingOf(context).bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(context.t('Iqama'),
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text(
+                  context.t(
+                      'How many minutes after the adhan does the prayer begin at your mosque?'),
+                  style: muted),
+              const SizedBox(height: 10),
+              for (final p in fivePrayers) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_name(context, p),
+                              style: const TextStyle(
+                                  fontSize: 17, fontWeight: FontWeight.w600)),
+                          if (times != null)
+                            Text(prayerSpan(place, p, times[p]!),
+                                key: Key('span ${p.name}'), style: muted),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      key: Key('less ${p.name}'),
+                      tooltip: context.t('Less'),
+                      onPressed: place.wait[p]! > 0
+                          ? () => place.setWait(p, place.wait[p]! - 1)
+                          : null,
+                      icon: const Icon(Icons.remove_circle_outline, size: 28),
+                    ),
+                    SizedBox(
+                      width: 34,
+                      child: Text('${place.wait[p]}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w700)),
+                    ),
+                    IconButton(
+                      key: Key('more ${p.name}'),
+                      tooltip: context.t('More'),
+                      onPressed: place.wait[p]! < PrayerPlace.maxWait
+                          ? () => place.setWait(p, place.wait[p]! + 1)
+                          : null,
+                      icon: const Icon(Icons.add_circle_outline, size: 28),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 10),
+              Text(context.t('With 0 the iqama is not shown.'), style: muted),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
 
 /// The city, found by name or by the phone, and the way of calculation.
 class _PlaceSheet extends StatefulWidget {
@@ -393,7 +497,16 @@ class _PlaceSheetState extends State<_PlaceSheet> {
                   style: muted),
             ),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
+        ListTile(
+          key: const Key('toIqama'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.t('Iqama')),
+          subtitle: Text(context.t('Minutes after the adhan, as at your mosque')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showIqama(context),
+        ),
+        const SizedBox(height: 8),
         Text(context.t('Way of calculation'), style: muted),
         RadioGroup<PrayerMethod>(
           groupValue: _place.method,

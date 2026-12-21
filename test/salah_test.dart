@@ -9,6 +9,7 @@ import 'package:maanshe_quran/cities.dart';
 import 'package:maanshe_quran/db/app_database.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
+import 'package:maanshe_quran/prayer_notices.dart';
 import 'package:maanshe_quran/prayer_place.dart';
 import 'package:maanshe_quran/prayer_times.dart';
 import 'package:maanshe_quran/salah.dart';
@@ -100,6 +101,46 @@ void main() {
     await tap(find.text('Isha')); // not yet
     expect(s.prayedOn(salah), was);
     expect(find.text('The time of Isha has not come yet'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+
+    // Mogadishu, 21 December: the adhan of Dhuhr is at 11:57 there, and the
+    // iqama 14 minutes later
+    final place2 = PrayerPlace.instance;
+    final dhuhr = place2.times(DateTime(2026, 12, 21))![Prayer.dhuhr]!;
+    expect((dhuhr.toUtc().hour, dhuhr.toUtc().minute), (8, 57));
+    final iqama = place2.iqama(Prayer.dhuhr, dhuhr)!;
+    String at(DateTime t) => prayerClock(t);
+    for (final (minutes, text) in [
+      (-10, 'Adhan in 10 min'),
+      (4, 'Iqama in 10 min'),
+    ]) {
+      final t = dhuhr.add(Duration(minutes: minutes));
+      await tester.pumpWidget(app(Scaffold(
+          body: Align(
+              key: ValueKey(minutes),
+              alignment: Alignment.topCenter,
+              child: PrayerCard(now: () => t)))));
+      await settle();
+      expect(find.text('Dhuhr ${at(dhuhr)} – ${at(iqama)}'), findsOneWidget);
+      expect(find.text(text), findsOneWidget);
+      expect(
+          tester.widget<Text>(find.byKey(const Key('iqama dhuhr'))).data,
+          at(iqama));
+      expect(find.byKey(const Key('iqama sunrise')), findsNothing);
+    }
+    // after the iqama the next prayer comes
+    expect(place2.next(iqama)!.$1, Prayer.asr);
+    // the minutes are set and kept
+    showIqama(tester.element(find.byType(PrayerCard)));
+    await settle();
+    await tap(find.byKey(const Key('more dhuhr')));
+    await tap(find.byKey(const Key('less fajr')));
+    await tester.runAsync(place2.load);
+    expect((place2.wait[Prayer.dhuhr], place2.wait[Prayer.fajr]), (15, 19));
+    await tester.runAsync(() => place2.setWait(Prayer.maghrib, 0));
+    expect(prayerSpan(place2, Prayer.maghrib, dhuhr), at(dhuhr));
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
 

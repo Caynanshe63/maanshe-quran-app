@@ -14,6 +14,18 @@ class PrayerPlace extends ChangeNotifier {
   double lat = 0, lng = 0;
   PrayerMethod method = PrayerMethod.mwl;
   bool hanafi = false;
+
+  /// Minutes from the adhan to the iqama. Each mosque sets its own; these are
+  /// only a start.
+  static const usualWait = {
+    Prayer.fajr: 20,
+    Prayer.dhuhr: 14,
+    Prayer.asr: 15,
+    Prayer.maghrib: 5,
+    Prayer.isha: 15,
+  };
+  static const maxWait = 60;
+  Map<Prayer, int> wait = usualWait;
   bool loaded = false;
 
   Future<void> load() async {
@@ -23,6 +35,11 @@ class PrayerPlace extends ChangeNotifier {
     lng = double.tryParse(s['prayer_lng'] ?? '') ?? 0;
     method = PrayerMethod.parse(s['prayer_method']);
     hanafi = s['prayer_hanafi'] == '1';
+    final w = (s['prayer_iqama'] ?? '').split(',').map(int.tryParse).toList();
+    wait = {
+      for (final (i, p) in usualWait.keys.indexed)
+        p: (i < w.length ? w[i] : null)?.clamp(0, maxWait) ?? usualWait[p]!,
+    };
     loaded = true;
     notifyListeners();
   }
@@ -42,6 +59,20 @@ class PrayerPlace extends ChangeNotifier {
     return _save();
   }
 
+  /// 0 minutes: no iqama is shown for [p].
+  Future<void> setWait(Prayer p, int minutes) {
+    wait = {...wait, p: minutes.clamp(0, maxWait)};
+    notifyListeners();
+    return _db.setSettings({
+      'prayer_iqama': [for (final p in usualWait.keys) wait[p]].join(','),
+    });
+  }
+
+  /// The iqama of [p], whose adhan is at [adhan]; null where none is shown.
+  DateTime? iqama(Prayer p, DateTime adhan) => (wait[p] ?? 0) == 0
+      ? null
+      : adhan.add(Duration(minutes: wait[p]!));
+
   Future<void> _save() {
     notifyListeners();
     return _db.setSettings({
@@ -58,14 +89,14 @@ class PrayerPlace extends ChangeNotifier {
   Map<Prayer, DateTime>? times(DateTime day) =>
       prayerTimes(day, lat, lng, method: method, hanafi: hanafi);
 
-  /// The next of the five prayers after [now].
+  /// The next of the five prayers after [now], or the one whose adhan was
+  /// and whose iqama is still to come.
   (Prayer, DateTime)? next(DateTime now) {
     for (var d = 0; d < 2; d++) {
       final t = times(DateTime(now.year, now.month, now.day + d));
       for (final p in Prayer.values) {
-        if (p != Prayer.sunrise && t != null && t[p]!.isAfter(now)) {
-          return (p, t[p]!);
-        }
+        if (p == Prayer.sunrise || t == null) continue;
+        if ((iqama(p, t[p]!) ?? t[p]!).isAfter(now)) return (p, t[p]!);
       }
     }
     return null;

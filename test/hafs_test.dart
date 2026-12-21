@@ -65,7 +65,13 @@ void main() {
 
   test('the differences are there, and show leaves Hafs untouched', () async {
     final counts = await hafs.differenceCounts();
-    expect(counts.values.fold(0, (a, b) => a + b), 1522);
+    // the number on the list is the number of cards behind it
+    for (final MapEntry(key: sura, value: n) in counts.entries) {
+      final ayat = {
+        for (final d in await hafs.differences(sura)) (d.dooriAya, d.hafsAya)
+      };
+      expect(n, ayat.length, reason: 'surah $sura');
+    }
     // Al-Fatihah: only ملك (the basmala is not counted); Al-'Alaq: its
     // differences are only the sign of taqlil, left out
     expect(counts[1], 1);
@@ -217,10 +223,22 @@ void main() {
     await settle();
     await tester.tap(find.byKey(const Key('diff1')));
     await settle();
-    // the whole ayah of مالك: 1:4 in Hafs, 1:3 in Ad-Duri
+    // مالك side by side: 1:4 in Hafs, 1:3 in Ad-Duri
     expect(find.text('Hafs from ‘Asim · 1:4'), findsOneWidget);
     expect(find.text('Abu ‘Amr · Ad-Duri · 1:3'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // the next surah in its place: one step back is the list, without the
+    // surahs in which nothing differs
+    await tester.tap(find.byKey(const Key('nextSurah')));
+    await settle();
+    expect(find.textContaining('Al-Baqarah'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
+    await settle();
+    expect(find.byKey(const Key('diff1')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('diff101')), 600,
+        scrollable: find.byType(Scrollable).last, maxScrolls: 100);
+    expect(find.byKey(const Key('diff96')), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));

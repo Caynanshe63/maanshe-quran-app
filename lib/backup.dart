@@ -5,6 +5,7 @@ import 'app_controller.dart';
 import 'db/app_database.dart';
 import 'dhikr_bookmarks.dart';
 import 'hifz.dart';
+import 'learn_progress.dart';
 import 'notes.dart';
 import 'prayer_place.dart';
 import 'salah.dart';
@@ -42,6 +43,7 @@ abstract final class Backup {
     await Hifz.instance.load();
     await Salah.instance.load();
     await PrayerPlace.instance.load();
+    await LearnProgress.instance.load();
     return true;
   }
 }

@@ -206,10 +206,12 @@ class QuranRepository {
     ];
   }
 
-  /// How many places differ in each surah (Hafs data only).
+  /// In how many ayat of each surah something differs (Hafs data only), as
+  /// the list of a surah has them: an ayah with two places is one.
   Future<Map<int, int>> differenceCounts() async {
-    final rows = await (await db).rawQuery(
-        'SELECT sura, COUNT(*) AS n FROM differences GROUP BY sura');
+    final rows = await (await db).rawQuery('SELECT sura, '
+        "COUNT(DISTINCT doori_aya || ':' || hafs_aya) AS n "
+        'FROM differences GROUP BY sura');
     return {for (final r in rows) r['sura'] as int: r['n'] as int};
   }
 

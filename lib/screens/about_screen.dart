@@ -165,6 +165,11 @@ class HowToScreen extends StatelessWidget {
             context.t('It is marked as prayed. Another tap takes the mark away.')
           ),
           (
+            Icons.schedule_rounded,
+            context.t('The small time under it'),
+            context.t('The iqama. Set its minutes in Settings, as at your mosque.')
+          ),
+          (
             Icons.local_fire_department_outlined,
             context.t('Tap the days in a row'),
             context.t('The calendar of what you read each day.')

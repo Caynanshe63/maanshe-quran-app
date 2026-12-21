@@ -131,42 +131,53 @@ class _DifferencesScreenState extends State<DifferencesScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           final total = counts.values.fold(0, (a, b) => a + b);
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Text(
-                  context.t(
-                      'Words written or read differently in Ad-Duri and Hafs: {0} places in {1} surahs. Tap a surah to see them.',
-                      [total, counts.length]),
-                  style:
-                      TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
-                ),
-              ),
-              for (final s in c.surahs)
-                ListTile(
-                  key: Key('diff${s.number}'),
-                  enabled: counts.containsKey(s.number),
-                  leading: SizedBox(
-                    width: 30,
-                    child: Text('${s.number}',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: scheme.onSurfaceVariant)),
+          final surahs = [
+            for (final s in c.surahs)
+              if (counts.containsKey(s.number)) s
+          ];
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            itemCount: surahs.length + 1,
+            itemBuilder: (context, i) {
+              if (i == 0) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                  child: Text(
+                    context.t(
+                        'Ad-Duri and Hafs differ in {0} ayat of {1} surahs. Tap a surah to see them.',
+                        [total, surahs.length]),
+                    style: TextStyle(
+                        fontSize: 15,
+                        height: 1.4,
+                        color: scheme.onSurfaceVariant),
                   ),
-                  title: Text(s.nameEn),
-                  subtitle: Text(counts[s.number] == null
-                      ? context.t('No difference')
-                      : context.t('{0} places', [counts[s.number]])),
+                );
+              }
+              final s = surahs[i - 1];
+              return Tile(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  key: Key('diff${s.number}'),
+                  contentPadding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
+                  horizontalTitleGap: 12,
+                  leading: NumberBox('${s.number}'),
+                  title: Text(s.nameEn,
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w700)),
+                  subtitle: Text(context.t('{0} ayat', [counts[s.number]]),
+                      style: TextStyle(color: scheme.onSurfaceVariant)),
                   trailing: Text(s.nameAr,
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(
-                          fontFamily: arabicUiFont, fontSize: 20)),
+                      style: TextStyle(
+                          fontFamily: arabicUiFont,
+                          fontSize: 26,
+                          color: accent(context))),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) =>
-                          _SurahDifferences(controller: c, surah: s))),
+                      builder: (_) => _SurahDifferences(
+                          controller: c, surah: s, surahs: surahs))),
                 ),
-            ],
+              );
+            },
           );
         },
       ),
@@ -175,9 +186,16 @@ class _DifferencesScreenState extends State<DifferencesScreen> {
 }
 
 class _SurahDifferences extends StatefulWidget {
-  const _SurahDifferences({required this.controller, required this.surah});
+  const _SurahDifferences(
+      {required this.controller, required this.surah, required this.surahs});
   final AppController controller;
   final Surah surah;
+  final List<Surah> surahs; // those with differences
+
+  Surah? get next {
+    final i = surahs.indexOf(surah) + 1;
+    return i < surahs.length ? surahs[i] : null;
+  }
 
   @override
   State<_SurahDifferences> createState() => _SurahDifferencesState();
@@ -191,8 +209,8 @@ typedef _AyahPlaces = ({
   List<(Difference, Compared)> places,
 });
 
-/// The differences of a surah ayah by ayah: each card holds the whole ayah
-/// in Hafs and in Ad-Duri, what differs in colour.
+/// The differences of a surah ayah by ayah: each card has the words that
+/// differ, large and side by side, and the ayah they are in.
 class _SurahDifferencesState extends State<_SurahDifferences> {
   late final int _sura = widget.surah.number;
   late final Future<List<_AyahPlaces>> _all = () async {
@@ -205,16 +223,12 @@ class _SurahDifferencesState extends State<_SurahDifferences> {
       for (final a in await QuranRepository.instance.surahAyahs(_sura))
         a.aya: a.text
     };
-    _hafs = {
-      for (final a in await QuranRepository.hafs.surahAyahs(_sura))
-        a.aya: a.text
-    };
     return [
       for (final MapEntry(key: (da, ha), value: places) in cards.entries)
         (dooriAya: da, hafsAya: ha, places: places),
     ];
   }();
-  Map<int, String> _doori = const {}, _hafs = const {};
+  Map<int, String> _doori = const {};
   Change? _only; // null: all
 
   @override
@@ -244,9 +258,10 @@ class _SurahDifferencesState extends State<_SurahDifferences> {
                   onSelected: (_) => setState(() => _only = k),
                 ),
               );
+          final next = widget.next;
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-            itemCount: shown.length + 1,
+            itemCount: shown.length + (next == null ? 1 : 2),
             itemBuilder: (context, i) {
               if (i == 0) {
                 return SingleChildScrollView(
@@ -266,12 +281,32 @@ class _SurahDifferencesState extends State<_SurahDifferences> {
                   ]),
                 );
               }
+              if (next != null && i > shown.length) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: FilledButton.icon(
+                    key: const Key('nextSurah'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(54),
+                        backgroundColor: gold,
+                        foregroundColor: onGold),
+                    onPressed: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                            builder: (_) => _SurahDifferences(
+                                controller: widget.controller,
+                                surah: next,
+                                surahs: widget.surahs))),
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: Text(
+                        context.t('Next surah: {0}', [next.nameEn])),
+                  ),
+                );
+              }
               return _AyahCard(
                 controller: widget.controller,
                 sura: _sura,
                 card: shown[i - 1],
-                doori: _doori,
-                hafs: _hafs,
+                text: _doori[shown[i - 1].dooriAya] ?? '',
               );
             },
           );
@@ -286,12 +321,70 @@ class _AyahCard extends StatelessWidget {
       {required this.controller,
       required this.sura,
       required this.card,
-      required this.doori,
-      required this.hafs});
+      required this.text});
   final AppController controller;
   final int sura;
   final _AyahPlaces card;
-  final Map<int, String> doori, hafs;
+  final String text; // the ayah in Ad-Duri
+
+  /// Half of the card: how [r] has the place, large. A tap reads it there.
+  Widget _word(BuildContext context, Riwaya r, int aya,
+      List<(String, bool)> parts, {required bool named}) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: InkWell(
+        onTap: () =>
+            openReader(context, controller, sura: sura, aya: aya, riwaya: r),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+          child: Column(
+            children: [
+              if (named)
+                Text('${context.t(r.name)} · $sura:$aya',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: r == Riwaya.doori
+                            ? accent(context)
+                            : scheme.onSurfaceVariant)),
+              if (parts.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Text(context.t('Not in it'),
+                      style: TextStyle(
+                          fontSize: 14, color: scheme.onSurfaceVariant)),
+                )
+              else
+                RiwayaScope(
+                  riwaya: r,
+                  child: Builder(
+                    builder: (context) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text.rich(
+                        TextSpan(
+                            style: quranStyle(context,
+                                size: 36, color: scheme.onSurface, height: 1.8),
+                            children: [
+                              for (final (t, differs) in parts)
+                                TextSpan(
+                                    text: t,
+                                    style: differs
+                                        ? TextStyle(color: diffColor(context))
+                                        : null),
+                            ]),
+                        maxLines: 1,
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -336,34 +429,34 @@ class _AyahCard extends StatelessWidget {
                 ],
               ),
             ),
-            _Side(
-              controller: controller,
-              riwaya: Riwaya.hafs,
-              sura: sura,
-              aya: card.hafsAya,
-              text: hafs[card.hafsAya] ?? '',
-              places: [
-                for (final (d, cmp) in card.places)
-                  (
-                    words: [
-                      for (final (a, w) in d.hafsWords)
-                        if (a == card.hafsAya) w
-                    ],
-                    parts: cmp.a
-                  ),
-              ],
-            ),
+            const SizedBox(height: 6),
+            for (final (i, (_, cmp)) in card.places.indexed)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _word(context, Riwaya.doori, card.dooriAya, cmp.b,
+                        named: i == 0),
+                    VerticalDivider(
+                        width: 1,
+                        indent: 6,
+                        endIndent: 6,
+                        color: scheme.outlineVariant),
+                    _word(context, Riwaya.hafs, card.hafsAya, cmp.a,
+                        named: i == 0),
+                  ],
+                ),
+              ),
             Divider(
-                height: 1,
+                height: 13,
                 indent: 14,
                 endIndent: 14,
                 color: scheme.outlineVariant),
-            _Side(
+            _Ayah(
               controller: controller,
-              riwaya: Riwaya.doori,
               sura: sura,
               aya: card.dooriAya,
-              text: doori[card.dooriAya] ?? '',
+              text: text,
               places: [
                 for (final (d, cmp) in card.places)
                   (
@@ -386,17 +479,15 @@ class _AyahCard extends StatelessWidget {
 /// ones that differ marked.
 typedef _Place = ({List<int> words, List<(String, bool)> parts});
 
-/// One riwaya's whole ayah, what differs in colour; a tap reads it there.
-class _Side extends StatelessWidget {
-  const _Side(
+/// The whole ayah in Ad-Duri, what differs in colour; a tap reads it there.
+class _Ayah extends StatelessWidget {
+  const _Ayah(
       {required this.controller,
-      required this.riwaya,
       required this.sura,
       required this.aya,
       required this.text,
       required this.places});
   final AppController controller;
-  final Riwaya riwaya;
   final int sura, aya;
   final String text;
   final List<_Place> places;
@@ -440,35 +531,20 @@ class _Side extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final main = riwaya == Riwaya.doori;
     return InkWell(
-      onTap: () =>
-          openReader(context, controller, sura: sura, aya: aya, riwaya: riwaya),
+      onTap: () => openReader(context, controller,
+          sura: sura, aya: aya, riwaya: Riwaya.doori),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('${context.t(riwaya.name)} · $sura:$aya',
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: main ? accent(context) : scheme.onSurfaceVariant)),
-            const SizedBox(height: 4),
-            RiwayaScope(
-              riwaya: riwaya,
-              child: Builder(builder: (context) {
-                final style = quranStyle(context,
-                    size: 24, color: scheme.onSurface, height: 1.9);
-                return Text.rich(
-                  _span(riwaya.show(text), style, scheme.primary,
-                      diffColor(context)),
-                  textAlign: TextAlign.justify,
-                  textDirection: TextDirection.rtl,
-                );
-              }),
-            ),
-          ],
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+        child: Text.rich(
+          _span(
+              Riwaya.doori.show(text),
+              quranStyle(context,
+                  size: 22, color: scheme.onSurface, height: 1.9),
+              scheme.primary,
+              diffColor(context)),
+          textAlign: TextAlign.justify,
+          textDirection: TextDirection.rtl,
         ),
       ),
     );

@@ -91,13 +91,72 @@ String reading(Letter l, Mark m, {bool english = false}) =>
 
 /// One question: a syllable and four readings, one of them right.
 class Question {
-  Question(this.letter, this.mark, this.choices, this.answer);
+  Question(this.letter, this.text, this.choices, this.answer);
   final Letter letter;
-  final Mark mark;
+  final String text;
   final List<String> choices;
   final String answer;
+}
 
-  String get text => syllable(letter, mark);
+/// Alif with hamza and a short vowel, to stand before a stopped letter.
+const _before = [('أَ', 'a'), ('إِ', 'i'), ('أُ', 'u')];
+
+/// Letters that can be heard doubled or stopped after any vowel: not alif,
+/// and not waw and yaa, which would make the vowel long.
+final _consonants = [
+  for (final l in letters)
+    if (l.sound.isNotEmpty && l.char != 'و' && l.char != 'ي') l
+];
+
+/// "ab", "ib", "ub": a letter with sukun after a vowel. One of the wrong
+/// readings gives the letter a vowel.
+List<Question> sukunQuiz(
+    {int count = 10, Random? random, bool english = false}) {
+  final r = random ?? Random();
+  return [
+    for (var i = 0; i < count; i++)
+      () {
+        final l = _consonants[r.nextInt(_consonants.length)];
+        final s = l.soundIn(english);
+        final (alif, vowel) = _before[r.nextInt(3)];
+        return Question(
+            l,
+            '$alif${l.char}\u0652',
+            [for (final (_, v) in _before) '$v$s', '$vowel${s}a']..shuffle(r),
+            '$vowel$s');
+      }(),
+  ];
+}
+
+/// "abba", "abbi", "abbu": a doubled letter. One of the wrong readings has it
+/// only once.
+List<Question> shaddaQuiz(
+    {int count = 10, Random? random, bool english = false}) {
+  final r = random ?? Random();
+  return [
+    for (var i = 0; i < count; i++)
+      () {
+        final l = _consonants[r.nextInt(_consonants.length)];
+        final s = l.soundIn(english);
+        final m = Mark.short[r.nextInt(3)];
+        return Question(
+            l,
+            'أَ${l.char}\u0651${m.after}',
+            [for (final o in Mark.short) 'a$s$s${o.sound}', 'a$s${m.sound}']
+              ..shuffle(r),
+            'a$s$s${m.sound}');
+      }(),
+  ];
+}
+
+/// The practice at the end of the lessons: something of each.
+List<Question> mixedQuiz({Random? random, bool english = false}) {
+  final r = random ?? Random();
+  return [
+    ...quiz(Mark.values, count: 6, random: r, english: english),
+    ...sukunQuiz(count: 2, random: r, english: english),
+    ...shaddaQuiz(count: 2, random: r, english: english),
+  ]..shuffle(r);
 }
 
 /// [count] questions with the [marks] given, on every letter but alif.
@@ -118,7 +177,8 @@ List<Question> quiz(List<Mark> marks,
         ].take(3)
             .map((o) => reading(l, o, english: english));
         final right = reading(l, m, english: english);
-        return Question(l, m, [right, ...wrong]..shuffle(r), right);
+        return Question(
+            l, syllable(l, m), [right, ...wrong]..shuffle(r), right);
       }(),
   ];
 }
