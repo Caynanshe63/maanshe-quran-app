@@ -149,6 +149,10 @@ class AppController extends ChangeNotifier {
     final page = int.tryParse(s['last_page'] ?? '') ?? 1;
     position = ReadingPosition(sura.clamp(1, 114), aya < 1 ? 1 : aya,
         page.clamp(1, totalPages));
+    hafsPosition = ReadingPosition(
+        (int.tryParse(s['hafs_sura'] ?? '') ?? 1).clamp(1, 114),
+        (int.tryParse(s['hafs_aya'] ?? '') ?? 1).clamp(1, 286),
+        (int.tryParse(s['hafs_page'] ?? '') ?? 1).clamp(1, totalPages));
     await wird.load(surahs, s);
     notifyListeners();
   }
@@ -156,6 +160,7 @@ class AppController extends ChangeNotifier {
   /// After other data was put in the database.
   Future<void> reload() async {
     _saveTimer?.cancel();
+    _hafsTimer?.cancel();
     wird.forget();
     await load();
     saveStartupLanguage(lang.value.name);
@@ -175,11 +180,6 @@ class AppController extends ChangeNotifier {
     final q = Riwaya.hafs.quran;
     hafsSurahs = await q.surahs();
     hafsBasmala = await q.meta('basmala');
-    final s = await _db.allSettings();
-    hafsPosition = ReadingPosition(
-        (int.tryParse(s['hafs_sura'] ?? '') ?? 1).clamp(1, 114),
-        (int.tryParse(s['hafs_aya'] ?? '') ?? 1).clamp(1, 286),
-        (int.tryParse(s['hafs_page'] ?? '') ?? 1).clamp(1, totalPages));
   }
 
   List<Surah> surahsOf(Riwaya r) => r == Riwaya.hafs ? hafsSurahs : surahs;
@@ -198,6 +198,7 @@ class AppController extends ChangeNotifier {
       return;
     }
     hafsPosition = ReadingPosition(sura, aya, page);
+    notifyListeners();
     _hafsTimer?.cancel();
     _hafsTimer = Timer(const Duration(milliseconds: 600), () {
       _db.setSettings(

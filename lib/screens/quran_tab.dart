@@ -6,6 +6,7 @@ import '../riwaya.dart';
 import '../widgets/tile.dart';
 import 'hadith_screen.dart';
 import 'learn_screen.dart';
+import 'reader_common.dart';
 import 'riwaya_screens.dart';
 import 'search_screen.dart';
 import '../l10n.dart';
@@ -42,20 +43,18 @@ class QuranTab extends StatelessWidget {
                 Expanded(
                   child: _Cover(
                     key: const Key('doori'),
+                    controller: c,
                     riwaya: Riwaya.doori,
-                    note: context.t('Plan, bookmarks, notes'),
-                    onTap: () => open(RiwayaSurahsScreen(
-                        controller: c, riwaya: Riwaya.doori)),
+                    surahsKey: const Key('dooriSurahs'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: _Cover(
                     key: const Key('hafs'),
+                    controller: c,
                     riwaya: Riwaya.hafs,
-                    note: context.t('The most widely read riwaya'),
-                    onTap: () => open(
-                        RiwayaSurahsScreen(controller: c, riwaya: Riwaya.hafs)),
+                    surahsKey: const Key('hafsSurahs'),
                   ),
                 ),
               ],
@@ -106,21 +105,28 @@ class QuranTab extends StatelessWidget {
 }
 
 /// A riwaya as the cover of a mushaf: deep brown, a thin gold frame, its
-/// Arabic name in the middle.
+/// Arabic name in the middle and the place it was left at. A tap goes on
+/// reading there; the button under it opens the surahs.
 class _Cover extends StatelessWidget {
   const _Cover(
       {super.key,
+      required this.controller,
       required this.riwaya,
-      required this.note,
-      required this.onTap});
+      required this.surahsKey});
+  final AppController controller;
   final Riwaya riwaya;
-  final String note;
-  final VoidCallback onTap;
+  final Key surahsKey;
+
+  void _read(BuildContext context) {
+    final pos = controller.positionOf(riwaya);
+    openReader(context, controller,
+        sura: pos.sura, aya: pos.aya, riwaya: riwaya);
+  }
 
   @override
   Widget build(BuildContext context) => Tile(
         color: deepCard(context),
-        onTap: onTap,
+        onTap: () => _read(context),
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: DecoratedBox(
@@ -129,7 +135,7 @@ class _Cover extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 22, 10, 14),
+              padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
               child: Column(
                 children: [
                   Text(riwaya.arabic,
@@ -152,10 +158,35 @@ class _Cover extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: onDeep)),
                   const SizedBox(height: 4),
-                  Text(note,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 12, height: 1.3, color: onDeepSoft)),
+                  ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) {
+                      final pos = controller.positionOf(riwaya);
+                      return Text(
+                          '${controller.surah(pos.sura).nameEn} · '
+                          '${context.t('page {0}', [pos.page])}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 13, height: 1.3, color: onDeepSoft));
+                    },
+                  ),
+                  const Spacer(),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    key: surahsKey,
+                    style: TextButton.styleFrom(
+                      foregroundColor: gold,
+                      backgroundColor: gold.withValues(alpha: .14),
+                      minimumSize: const Size.fromHeight(42),
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => RiwayaSurahsScreen(
+                                controller: controller, riwaya: riwaya))),
+                    icon: const Icon(Icons.format_list_bulleted_rounded,
+                        size: 18),
+                    label: Text(context.t('All surahs')),
+                  ),
                 ],
               ),
             ),

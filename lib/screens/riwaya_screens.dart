@@ -52,44 +52,47 @@ class _RiwayaSurahsScreenState extends State<RiwayaSurahsScreen> {
           if (snap.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          final pos = c.positionOf(r);
-          final last = c.surahOf(r, pos.sura);
           return SurahList(
-            header: r == Riwaya.hafs
-                ? Tile(
-                    margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                    color: strongColor(context),
-                    child: InkWell(
-                      key: const Key('hafsLast'),
-                      onTap: () => openReader(context, c,
-                          sura: pos.sura, aya: pos.aya, riwaya: r),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(context.t('Continue'),
-                                      style: TextStyle(
-                                          fontSize: 14,
-                                          color: onBarSoft(context))),
-                                  Text('${last.nameEn} ${pos.sura}:${pos.aya}',
-                                      style: TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w700,
-                                          color: onBar(context))),
-                                ],
-                              ),
+            header: ListenableBuilder(
+              listenable: c,
+              builder: (context, _) {
+                final pos = c.positionOf(r);
+                final last = c.surahOf(r, pos.sura);
+                return Tile(
+                  margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  color: strongColor(context),
+                  child: InkWell(
+                    key: Key(r == Riwaya.hafs ? 'hafsLast' : 'dooriLast'),
+                    onTap: () => openReader(context, c,
+                        sura: pos.sura, aya: pos.aya, riwaya: r),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(context.t('Continue'),
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        color: onBarSoft(context))),
+                                Text('${last.nameEn} ${pos.sura}:${pos.aya}',
+                                    style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        color: onBar(context))),
+                              ],
                             ),
-                            Icon(Icons.chevron_right, color: accent(context)),
-                          ],
-                        ),
+                          ),
+                          Icon(Icons.chevron_right, color: accent(context)),
+                        ],
                       ),
                     ),
-                  )
-                : null,
+                  ),
+                );
+              },
+            ),
             surahs: c.surahsOf(r),
             onPick: (s) => openReader(context, c, sura: s.number, riwaya: r),
           );

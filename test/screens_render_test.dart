@@ -28,6 +28,9 @@ void main() {
   setUpAll(() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    // Its own database: the test files run at the same time.
+    final dir = await Directory.systemTemp.createTemp('maanshe_screens_render');
+    await databaseFactory.setDatabasesPath(dir.path);
     final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? r'C:\src\flutter';
     final mf = '$flutterRoot/bin/cache/artifacts/material_fonts';
     await loadFont(quranFont, 'assets/fonts/doori.9.ttf');
@@ -196,7 +199,7 @@ void main() {
     await tester.tap(find.text('Quran').last);
     await settle();
     await shot('quran_tab');
-    await tester.tap(find.byKey(const Key('doori')));
+    await tester.tap(find.byKey(const Key('dooriSurahs')));
     await settle();
 
     await tester.runAsync(() => c.setMode(ReadingMode.ayah));

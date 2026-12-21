@@ -202,6 +202,12 @@ class _AyahScreenState extends State<AyahScreen> {
     hidePhoneBars(on);
   }
 
+  /// The ayah read now.
+  int get _aya {
+    final pos = c.positionOf(widget.riwaya);
+    return pos.sura == widget.sura ? pos.aya : _minAya;
+  }
+
   void _openSurah(int number) {
     if (number < _minSura || number > _maxSura) return;
     openReader(context, c,
@@ -219,7 +225,9 @@ class _AyahScreenState extends State<AyahScreen> {
           : null,
       appBar: _full ? null : AppBar(
         titleSpacing: 0,
-        title: InkWell(
+        title: ReaderTitle(
+          surah: '${surah.number}. ${surah.nameEn} · ${surah.nameAr}',
+          riwaya: widget.riwaya,
           onTap: widget.wird
               ? null
               : () async {
@@ -227,17 +235,6 @@ class _AyahScreenState extends State<AyahScreen> {
                       await pickSurah(context, c, riwaya: widget.riwaya);
                   if (n != null) _openSurah(n);
                 },
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                    '${surah.number}. ${surah.nameEn} · ${surah.nameAr}',
-                    overflow: TextOverflow.ellipsis),
-              ),
-              if (!widget.wird) const Icon(Icons.arrow_drop_down),
-            ],
-          ),
         ),
         actions: [
           IconButton(
@@ -256,6 +253,15 @@ class _AyahScreenState extends State<AyahScreen> {
           PopupMenuButton<String>(
             onSelected: (v) {
               switch (v) {
+                case 'riwaya':
+                  openInOther(context, c,
+                      from: widget.riwaya, sura: widget.sura, aya: _aya);
+                case 'mode':
+                  openInOtherMode(context, c,
+                      riwaya: widget.riwaya,
+                      sura: widget.sura,
+                      aya: _aya,
+                      wird: widget.wird);
                 case 'bigger':
                   c.setAyahFontSize(c.ayahFontSize + 2);
                 case 'smaller':
@@ -280,10 +286,7 @@ class _AyahScreenState extends State<AyahScreen> {
                 case 'aya':
                   askNumber(context,
                           title: context.t('Go to ayah'),
-                          initial: c.positionOf(widget.riwaya).sura ==
-                                  widget.sura
-                              ? c.positionOf(widget.riwaya).aya
-                              : _minAya,
+                          initial: _aya,
                           min: _minAya,
                           max: _maxAya)
                       .then((n) {
@@ -294,6 +297,13 @@ class _AyahScreenState extends State<AyahScreen> {
               }
             },
             itemBuilder: (_) => [
+              if (!widget.wird)
+                PopupMenuItem(
+                    value: 'riwaya',
+                    child: Text(context.t('Read in {0}',
+                        [context.t(otherRiwaya(widget.riwaya).name)]))),
+              PopupMenuItem(
+                  value: 'mode', child: Text(context.t('Read page by page'))),
               PopupMenuItem(value: 'aya', child: Text(context.t('Go to ayah'))),
               CheckedPopupMenuItem(
                   value: 'meaning',

@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
 import 'package:maanshe_quran/data/arabic.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
+import 'package:maanshe_quran/data/translation.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/riwaya.dart';
+import 'package:maanshe_quran/screens/ayah_screen.dart';
 import 'package:maanshe_quran/screens/mushaf_screen.dart';
 import 'package:maanshe_quran/widgets/mushaf_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -22,6 +24,9 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    // Its own database: the test files run at the same time.
+    final dir = await Directory.systemTemp.createTemp('maanshe_hafs');
+    await databaseFactory.setDatabasesPath(dir.path);
     for (final (family, path) in [
       (quranFont, 'assets/fonts/doori.9.ttf'),
       ('Hafs', 'assets/fonts/hafs.18.ttf'),
@@ -74,6 +79,96 @@ void main() {
     expect(Riwaya.doori.show('ٱ'), showWasl('ٱ'));
   });
 
+  test('every ayah has its place in the other riwaya', () async {
+    final t = Translation.instance;
+    expect(await t.ayahIn(Riwaya.hafs, 1, 3), 4); // مالك
+    expect(await t.ayahIn(Riwaya.doori, 1, 4), 3);
+    expect(await t.ayahIn(Riwaya.doori, 1, 1), 1); // the basmala
+    for (final s in await hafs.surahs()) {
+      final inHafs = await t.surah(Riwaya.doori, s.number);
+      final covered = {
+        for (final m in inHafs.values.expand((v) => v)) m.aya
+      };
+      final doori = await QuranRepository.instance.surahAyahs(s.number);
+      expect(doori.every((a) => inHafs[a.aya]?.isNotEmpty ?? false), isTrue,
+          reason: 'Ad-Duri, surah ${s.number}');
+      for (var a = s.number == 1 ? 2 : 1; a <= s.ayahCount; a++) {
+        expect(covered.contains(a), isTrue, reason: 'Hafs ${s.number}:$a');
+      }
+    }
+  });
+
+  testWidgets('the reader: goes on from the card, to the other riwaya, to '
+      'ayah by ayah, to another surah', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2280);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    Future<void> settle() async {
+      for (var i = 0; i < 15; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await settle();
+    }
+
+    final c = AppController();
+    await tester.runAsync(c.load);
+    await tester.runAsync(() => c.setLang(AppLang.en));
+    await tester.runAsync(() => c.setMode(ReadingMode.mushaf));
+    await tester.runAsync(() async => c.setPosition(2, 254, 42));
+    await tester.pumpWidget(MaansheQuranApp(controller: c));
+    await settle();
+    await tap(find.text('Quran').last);
+    expect(find.text('Al-Baqarah · page 42'), findsOneWidget);
+
+    // one tap on the card: where it was left
+    await tap(find.byKey(const Key('doori')));
+    expect(c.position.aya, 254);
+    final there = await tester
+        .runAsync(() => Translation.instance.ayahIn(Riwaya.hafs, 2, 254));
+
+    await tap(find.byKey(const Key('readerMenu')));
+    await tap(find.text('Read in Hafs from ‘Asim'));
+    expect(tester.widget<MushafScreen>(find.byType(MushafScreen)).riwaya,
+        Riwaya.hafs);
+    expect((c.hafsPosition.sura, c.hafsPosition.aya), (2, there));
+    expect(c.position.aya, 254, reason: 'Ad-Duri keeps its place');
+
+    await tap(find.byTooltip('Text size'));
+    await tap(find.text('Read ayah by ayah'));
+    final ayah = tester.widget<AyahScreen>(find.byType(AyahScreen));
+    expect((ayah.riwaya, ayah.sura, ayah.initialAya), (Riwaya.hafs, 2, there));
+    expect(c.mode, ReadingMode.ayah);
+
+    await tap(find.byType(PopupMenuButton<String>));
+    await tap(find.text('Read page by page'));
+    expect(find.byType(MushafScreen), findsOneWidget);
+
+    // Hud begins below the end of Yunus: the title says what was chosen
+    await tap(find.byKey(const Key('readerTitle')));
+    await tester.enterText(find.byType(TextField).first, 'hud');
+    await settle();
+    await tap(find.text('Hud'));
+    expect(c.hafsPosition.sura, 11);
+    expect(find.textContaining('Hud · '), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // the reader was replaced each time: one step back is the tab
+    await tester.pageBack();
+    await settle();
+    expect(find.byKey(const Key('hafs')), findsOneWidget);
+    expect(find.textContaining('Hud · page'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+    await settle();
+  });
+
   testWidgets('Quran tab: Hafs opens its own mushaf and keeps its own place',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
@@ -99,7 +194,7 @@ void main() {
     await settle();
     expect(find.byKey(const Key('doori')), findsOneWidget);
     expect(find.byKey(const Key('learn')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('hafs')));
+    await tester.tap(find.byKey(const Key('hafsSurahs')));
     await settle();
     await tester.enterText(find.byType(TextField).first, 'mulk');
     await settle();

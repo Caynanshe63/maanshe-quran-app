@@ -22,6 +22,7 @@ import '../widgets/meaning_text.dart';
 import 'notes_sheet.dart';
 import 'reader_common.dart';
 import 'search_screen.dart';
+import 'surah_picker.dart';
 import '../l10n.dart';
 import '../place.dart';
 
@@ -55,6 +56,9 @@ class _MushafScreenState extends State<MushafScreen> {
   String? _upTo;
   late int _page;
   Ayah? _first; // first ayah on the current page
+  // The surah of the title: the one the page was opened for, if it begins
+  // further down the page.
+  int? _sura;
   bool _bookmarked = false;
   late bool _full = widget.full; // without the bars
 
@@ -188,13 +192,15 @@ class _MushafScreenState extends State<MushafScreen> {
     final marked = _main &&
         await AppDatabase.instance.isBookmarked(first.sura, first.aya);
     if (!mounted || _page != page) return;
-    setState(() {
-      _first = first;
-      _bookmarked = marked;
-    });
     // Keep the exact ayah when the page was opened for it.
     final pos = c.positionOf(widget.riwaya);
-    if (!(initial && pos.page == page)) {
+    final exact = initial && pos.page == page;
+    setState(() {
+      _first = first;
+      _sura = exact ? pos.sura : first.sura;
+      _bookmarked = marked;
+    });
+    if (!exact) {
       c.setPositionOf(widget.riwaya, first.sura, first.aya, page);
     }
     if (widget.wird) {
@@ -222,6 +228,43 @@ class _MushafScreenState extends State<MushafScreen> {
     } else {
       _pager.jumpToPage(p - _min);
     }
+  }
+
+  /// The ayah read now: the one the page was opened for, or its first.
+  (int, int) get _at {
+    final pos = c.positionOf(widget.riwaya);
+    if (pos.page == _page) return (pos.sura, pos.aya);
+    return (_first?.sura ?? 1, _first?.aya ?? 1);
+  }
+
+  Future<void> _pickSurah() async {
+    final n = await pickSurah(context, c, riwaya: widget.riwaya);
+    if (n == null || !mounted) return;
+    openReader(context, c, sura: n, replace: true, riwaya: widget.riwaya);
+  }
+
+  Future<void> _openNotes() async {
+    await showPageNotes(context, c, _page);
+    _checkNotes(_page);
+  }
+
+  void _onMenu(String v) {
+    switch (v) {
+      case 'riwaya':
+        final (sura, aya) = _at;
+        openInOther(context, c, from: widget.riwaya, sura: sura, aya: aya);
+      case 'search':
+        Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => SearchScreen(controller: c)));
+      case 'notes':
+        _openNotes();
+    }
+  }
+
+  void _otherMode() {
+    final (sura, aya) = _at;
+    openInOtherMode(context, c,
+        riwaya: widget.riwaya, sura: sura, aya: aya, wird: widget.wird);
   }
 
   Future<void> _toggleBookmark() async {
@@ -293,40 +336,33 @@ class _MushafScreenState extends State<MushafScreen> {
   @override
   Widget build(BuildContext context) {
     final surah = c.surahOf(widget.riwaya,
-        _first?.sura ?? (_main ? c.surahForPage(_page).number : 1));
+        _sura ?? (_main ? c.surahForPage(_page).number : 1));
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: _full ? null : AppBar(
         titleSpacing: 0,
-        title: Text('${surah.nameEn} · ${surah.nameAr}',
-            overflow: TextOverflow.ellipsis),
+        title: ReaderTitle(
+          surah: '${surah.nameEn} · ${surah.nameAr}',
+          riwaya: widget.riwaya,
+          onTap: widget.wird ? null : _pickSurah,
+        ),
         actions: [
-          if (_main) ...[
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: context.t('Search'),
-            icon: const Icon(Icons.search),
-            onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
-          ),
+          // Shown where there is a note; to write one is in the menu.
+          if (_main && _hasNotes)
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: context.t('Notes'),
+              icon: Icon(Icons.edit_note, color: accent(context)),
+              onPressed: _openNotes,
+            ),
+          if (_main)
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: context.t('Bookmark'),
             icon: Icon(_bookmarked ? Icons.bookmark : Icons.bookmark_border),
             onPressed: _toggleBookmark,
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: context.t('Notes'),
-            icon: Icon(_hasNotes ? Icons.edit_note : Icons.edit_outlined,
-                color: _hasNotes ? accent(context) : null),
-            onPressed: () async {
-              await showPageNotes(context, c, _page);
-              _checkNotes(_page);
-            },
-          ),
-          ],
           IconButton(
             key: const Key('meaning'),
             visualDensity: VisualDensity.compact,
@@ -339,8 +375,28 @@ class _MushafScreenState extends State<MushafScreen> {
             tooltip: context.t('Text size'),
             icon: const Icon(Icons.format_size),
             onPressed: () => _showDisplay(context, c,
-                zoomIn: () => _zoomTo(1.5), fullScreen: () => _setFull(true)),
+                zoomIn: () => _zoomTo(1.5),
+                fullScreen: () => _setFull(true),
+                byAyah: _otherMode),
           ),
+          if (_main || !widget.wird)
+            PopupMenuButton<String>(
+              key: const Key('readerMenu'),
+              onSelected: _onMenu,
+              itemBuilder: (_) => [
+                if (!widget.wird)
+                  PopupMenuItem(
+                      value: 'riwaya',
+                      child: Text(context.t('Read in {0}',
+                          [context.t(otherRiwaya(widget.riwaya).name)]))),
+                if (_main) ...[
+                  PopupMenuItem(
+                      value: 'search', child: Text(context.t('Search'))),
+                  PopupMenuItem(
+                      value: 'notes', child: Text(context.t('Notes'))),
+                ],
+              ],
+            ),
         ],
       ),
       body: SafeArea(
@@ -542,7 +598,9 @@ Future<void> _showMeanings(BuildContext context, Riwaya riwaya, int page) =>
 
 /// Text size and dark mode; the page behind stays visible and follows.
 Future<void> _showDisplay(BuildContext context, AppController c,
-        {required VoidCallback zoomIn, required VoidCallback fullScreen}) =>
+        {required VoidCallback zoomIn,
+        required VoidCallback fullScreen,
+        required VoidCallback byAyah}) =>
     showModalBottomSheet<void>(
       context: context,
       barrierColor: Colors.transparent,
@@ -569,6 +627,14 @@ Future<void> _showDisplay(BuildContext context, AppController c,
                         zoomIn();
                       },
                     ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.view_agenda_outlined),
+              title: Text(context.t('Read ayah by ayah')),
+              onTap: () {
+                Navigator.pop(context);
+                byAyah();
+              },
             ),
             ListTile(
               leading: const Icon(Icons.fullscreen),

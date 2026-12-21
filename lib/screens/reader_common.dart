@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_controller.dart';
+import '../data/translation.dart';
 import '../models/surah.dart';
 import '../riwaya.dart';
 import '../widgets/quran_ink.dart';
 import 'ayah_screen.dart';
 import 'mushaf_screen.dart';
 import '../l10n.dart';
+import '../main.dart' show onBarSoft;
 import '../place.dart';
 
 /// "Al-Baqarah 2:24–36", or two lines for two surahs.
@@ -69,6 +71,77 @@ Future<void> openReader(
   } else {
     await Navigator.of(context).push(route);
   }
+}
+
+/// The riwaya beside [r].
+Riwaya otherRiwaya(Riwaya r) => r == Riwaya.doori ? Riwaya.hafs : Riwaya.doori;
+
+/// From the reader of [from]: the same ayah in the other riwaya, in its place.
+Future<void> openInOther(BuildContext context, AppController c,
+    {required Riwaya from, required int sura, required int aya}) async {
+  final to = otherRiwaya(from);
+  final there = await Translation.instance.ayahIn(to, sura, aya);
+  if (!context.mounted) return;
+  await openReader(context, c,
+      sura: sura, aya: there, replace: true, riwaya: to);
+}
+
+/// From the reader: the same place in the other reading mode.
+Future<void> openInOtherMode(BuildContext context, AppController c,
+    {required Riwaya riwaya,
+    required int sura,
+    required int aya,
+    required bool wird}) async {
+  c.setMode(
+      c.mode == ReadingMode.mushaf ? ReadingMode.ayah : ReadingMode.mushaf);
+  await openReader(context, c,
+      sura: sura, aya: aya, replace: true, wird: wird, riwaya: riwaya);
+}
+
+/// The title of the reader: the surah, and the riwaya under it. A tap
+/// chooses another surah.
+class ReaderTitle extends StatelessWidget {
+  const ReaderTitle(
+      {super.key, required this.surah, required this.riwaya, this.onTap});
+  final String surah;
+  final Riwaya riwaya;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        key: const Key('readerTitle'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(surah,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 18, height: 1.25)),
+                    Text(context.t(riwaya.name),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 12,
+                            height: 1.25,
+                            fontWeight: FontWeight.w500,
+                            color: onBarSoft(context))),
+                  ],
+                ),
+              ),
+              if (onTap != null) const Icon(Icons.arrow_drop_down),
+            ],
+          ),
+        ),
+      );
 }
 
 /// Full screen hides the app's bars. On Android the phone's bars go too; an

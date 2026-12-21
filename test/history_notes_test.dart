@@ -203,11 +203,13 @@ void main() {
     // a note written in the mushaf is under the ayah and in the list
     await tester.tap(find.text('Quran').last);
     await settle();
-    await tester.tap(find.byKey(const Key('doori')));
+    await tester.tap(find.byKey(const Key('dooriSurahs')));
     await settle();
     await tester.tap(find.text('Al-Fatihah'));
     await settle();
-    await tester.tap(find.byTooltip('Notes'));
+    await tester.tap(find.byKey(const Key('readerMenu')));
+    await settle();
+    await tester.tap(find.text('Notes').last);
     await settle();
     await tester.tap(find.byKey(const Key('note 1:3')));
     await settle();

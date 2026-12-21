@@ -26,6 +26,17 @@ class Translation {
   /// What was read before, to show it without waiting.
   Map<int, List<Meaning>>? readSurah(Riwaya r, int sura) => _cache[(r, sura)];
 
+  /// The ayah of [to] with the words of ayah [aya] of the other riwaya; the
+  /// first, should they be in more than one.
+  Future<int> ayahIn(Riwaya to, int sura, int aya) async {
+    final doori = await surah(Riwaya.doori, sura);
+    if (to == Riwaya.hafs) return doori[aya]?.first.aya ?? 1;
+    for (final MapEntry(:key, :value) in doori.entries) {
+      if (value.any((m) => m.aya == aya)) return key;
+    }
+    return 1; // the basmala of Al-Fatihah, which Ad-Duri does not count
+  }
+
   /// The meanings of a surah, by the ayah number of [r].
   Future<Map<int, List<Meaning>>> surah(Riwaya r, int sura) async {
     final cached = _cache[(r, sura)];

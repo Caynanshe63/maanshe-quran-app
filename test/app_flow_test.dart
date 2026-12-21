@@ -25,6 +25,9 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    // Its own database: the test files run at the same time.
+    final own = await Directory.systemTemp.createTemp('maanshe_app_flow');
+    await databaseFactory.setDatabasesPath(own.path);
     // start from a clean install
     final dir = await getDatabasesPath();
     for (final f in ['quran_kfgqpc_doori_v1.db', 'maanshe_user.db']) {
@@ -127,7 +130,7 @@ void main() {
       // open Al-Kahf from the surah list (search it first)
       await tester.tap(find.text('Quran').last);
       await settle(tester);
-      await tester.tap(find.byKey(const Key('doori')));
+      await tester.tap(find.byKey(const Key('dooriSurahs')));
       await settle(tester);
       await tester.enterText(find.byType(TextField).first, 'kahf');
       await settle(tester);
