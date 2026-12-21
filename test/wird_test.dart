@@ -239,23 +239,27 @@ void main() {
     await tester.tap(find.text('English').hitTestable());
     await settle();
     expect(c.lang.value, AppLang.en);
+    await tester.tap(find.byKey(const Key('reading')));
+    await settle();
     await tester.tap(find.text('Ayah by Ayah').hitTestable());
     await settle();
     expect(c.mode, ReadingMode.ayah);
     await tester.tap(find.text('Mushaf').hitTestable());
     await settle();
     expect(c.mode, ReadingMode.mushaf);
+    for (final k in ['sample', 'meaningSwitch', 'diffSwitch']) {
+      expect(find.byKey(Key(k)), findsOneWidget);
+    }
+    await tester.pageBack();
+    await settle();
     await tester.tap(find.text('Home').first);
     await settle();
 
     await tester.tap(find.text('Settings').last);
     await settle();
-    await tester.scrollUntilVisible(
-        find.text('Daily goal and starting place'), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(find.text('Daily goal and starting place'));
+    await tester.ensureVisible(find.byKey(const Key('plan')));
     await tester.pump();
-    await tester.tap(find.text('Daily goal and starting place'));
+    await tester.tap(find.byKey(const Key('plan')));
     await settle();
     await tester.tap(find.text('Pages'));
     await settle();
@@ -365,12 +369,9 @@ void main() {
     // Reset: no plan, the streak stays, a new plan starts at once
     await tester.tap(find.text('Settings').last);
     await settle();
-    await tester.scrollUntilVisible(
-        find.text('Daily goal and starting place'), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(find.text('Daily goal and starting place'));
+    await tester.ensureVisible(find.byKey(const Key('plan')));
     await tester.pump();
-    await tester.tap(find.text('Daily goal and starting place'));
+    await tester.tap(find.byKey(const Key('plan')));
     await settle();
     await tester.tap(find.text('Reset plan'));
     await settle();

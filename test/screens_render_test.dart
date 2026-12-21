@@ -105,12 +105,9 @@ void main() {
     expect(find.text('Change'), findsNothing);
     await tester.tap(find.text('Settings').last);
     await settle();
-    await tester.scrollUntilVisible(
-        find.text('Daily goal and starting place'), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(find.text('Daily goal and starting place'));
+    await tester.ensureVisible(find.byKey(const Key('plan')));
     await tester.pump();
-    await tester.tap(find.text('Daily goal and starting place'));
+    await tester.tap(find.byKey(const Key('plan')));
     await settle();
     await shot('goal');
     await tester.runAsync(() => c.setLang(AppLang.so));

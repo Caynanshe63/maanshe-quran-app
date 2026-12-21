@@ -215,7 +215,7 @@ class PageZoomRow extends StatelessWidget {
   }
 }
 
-/// Normal, thick or very thick Quran letters.
+/// Normal, bold or very bold Quran letters.
 class InkRow extends StatelessWidget {
   const InkRow({super.key, required this.controller});
   final AppController controller;
@@ -226,7 +226,7 @@ class InkRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(context.t('Letter thickness'),
+            Text(context.t('How bold the letters are'),
                 style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 8),
@@ -239,10 +239,10 @@ class InkRow extends StatelessWidget {
                       value: InkWeight.normal,
                       label: Text(context.t('Normal'))),
                   ButtonSegment(
-                      value: InkWeight.bold, label: Text(context.t('Thick'))),
+                      value: InkWeight.bold, label: Text(context.t('Bold'))),
                   ButtonSegment(
                       value: InkWeight.extra,
-                      label: Text(context.t('Very thick'))),
+                      label: Text(context.t('Very bold'))),
                 ],
                 selected: {ink},
                 onSelectionChanged: (v) => controller.setInk(v.first),

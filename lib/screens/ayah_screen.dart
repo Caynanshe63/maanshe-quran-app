@@ -312,7 +312,7 @@ class _AyahScreenState extends State<AyahScreen> {
                   child: Text(context.t('Somali translation'))),
               PopupMenuItem(value: 'bigger', child: Text(context.t('Larger text  A+'))),
               PopupMenuItem(value: 'smaller', child: Text(context.t('Smaller text  A−'))),
-              PopupMenuItem(value: 'ink', child: Text(context.t('Letter thickness'))),
+              PopupMenuItem(value: 'ink', child: Text(context.t('How bold the letters are'))),
               PopupMenuItem(value: 'full', child: Text(context.t('Full screen'))),
               PopupMenuItem(value: 'dark', child: Text(context.t('Light / dark'))),
             ],
