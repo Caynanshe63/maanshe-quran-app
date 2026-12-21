@@ -1,7 +1,7 @@
 name: maanshe_quran
 description: Maanshe Quran — offline Quran reader, As-Susi narration (KFGQPC text), Flutter + SQLite.
 publish_to: 'none'
-version: 2.3.0+6
+version: 2.4.0+7
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -27,6 +27,7 @@ flutter:
     - assets/quran/hafs.db
     - assets/quran/somali_yacob.db
     - assets/hadith/hadeethenc_so.db
+    - assets/ahkam/ahkam.json
     - assets/icons/icon-512.png
     - assets/adhkar/adhkar.json
     - assets/adhkar/daily.json
