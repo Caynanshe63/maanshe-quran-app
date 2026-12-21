@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/hadith.dart';
+import '../data/hadith_topics.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../widgets/tile.dart';
@@ -8,10 +9,13 @@ import '../widgets/tile.dart';
 void openHadiths(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => const HadithScreen()));
 
-void openHadith(BuildContext context, Hadith h) => Navigator.of(context)
-    .push(MaterialPageRoute<void>(builder: (_) => HadithReader(hadith: h)));
+/// [among]: the list it was opened from, to go on to the next one.
+void openHadith(BuildContext context, Hadith h,
+        {List<Hadith> among = const []}) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => HadithReader(hadith: h, among: among)));
 
-/// The Somali hadith of HadeethEnc.com: the main categories, and a search.
+/// The Somali hadith of HadeethEnc.com: seven parts, and a search.
 class HadithScreen extends StatefulWidget {
   const HadithScreen({super.key});
 
@@ -20,7 +24,6 @@ class HadithScreen extends StatefulWidget {
 }
 
 class _HadithScreenState extends State<HadithScreen> {
-  final _main = Hadiths.instance.categories();
   String _query = '';
   Future<List<Hadith>>? _found;
 
@@ -47,86 +50,201 @@ class _HadithScreenState extends State<HadithScreen> {
             if (_query.trim().length >= 2)
               _HadithList(future: _found!)
             else
-              FutureBuilder(
-                future: _main,
-                builder: (context, snap) => Column(
-                  children: [
-                    for (final c in snap.data ?? const <HadithCategory>[])
-                      _CategoryTile(category: c),
-                  ],
-                ),
-              ),
+              for (final p in hadithParts) _PartTile(part: p),
           ],
         ),
       );
 }
 
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category});
-  final HadithCategory category;
-
-  @override
-  Widget build(BuildContext context) => Tile(
-        margin: const EdgeInsets.only(bottom: 8),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => _CategoryScreen(category: category))),
-        child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-          leading: const IconBadge(Icons.auto_stories_rounded),
-          title: Text(category.title,
-              style:
-                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          trailing: Icon(Icons.chevron_right,
-              color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
-      );
-}
-
-/// A category: the ones under it, then its own hadith.
-class _CategoryScreen extends StatelessWidget {
-  const _CategoryScreen({required this.category});
-  final HadithCategory category;
+class _PartTile extends StatelessWidget {
+  const _PartTile({required this.part});
+  final HadithPart part;
 
   @override
   Widget build(BuildContext context) {
-    final under = Hadiths.instance.categories(category.id);
-    final own = Hadiths.instance.inCategory(category.id);
-    return Scaffold(
-      appBar: AppBar(title: Text(category.title)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        children: [
-          // the categories under this one, then its own hadith, each under
-          // a name of its own so the two are not taken for each other
-          FutureBuilder(
-            future: under,
-            builder: (context, snap) {
-              final list = snap.data ?? const <HadithCategory>[];
-              if (list.isEmpty) return const SizedBox.shrink();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Section(context.t('Categories'), list.length),
-                  for (final c in list) _CategoryTile(category: c),
-                  const SizedBox(height: 10),
-                ],
-              );
-            },
-          ),
-          FutureBuilder(
-            future: own,
-            builder: (context, snap) => (snap.data ?? const []).isEmpty
-                ? const SizedBox.shrink()
-                : _Section(context.t('Hadiths'), snap.data!.length),
-          ),
-          _HadithList(future: own),
-        ],
+    final scheme = Theme.of(context).colorScheme;
+    final count = part.topics.fold(0, (n, t) => n + t.ids.length);
+    return Tile(
+      margin: const EdgeInsets.only(bottom: 8),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => HadithPartScreen(part: part))),
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+        leading: const IconBadge(Icons.auto_stories_rounded),
+        title: Text(part.title,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        subtitle: Text(context.t('{0} hadiths', [count])),
+        trailing: Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
       ),
     );
   }
 }
 
-/// The name over a part of a category's page, and how many are in it.
+/// A part: all its hadith on one page, heading after heading. The buttons
+/// on top leave only one heading; the first one lists them all.
+class HadithPartScreen extends StatefulWidget {
+  const HadithPartScreen({super.key, required this.part});
+  final HadithPart part;
+
+  @override
+  State<HadithPartScreen> createState() => _HadithPartScreenState();
+}
+
+class _HadithPartScreenState extends State<HadithPartScreen> {
+  late final _topics = Hadiths.instance.inPart(widget.part);
+  final _scroll = ScrollController();
+  late final _chips = [for (final _ in widget.part.topics) GlobalKey()];
+
+  /// The heading that is shown alone; null: all of them.
+  int? _only;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _show(int? topic) {
+    setState(() => _only = topic);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    final chip = topic == null ? null : _chips[topic].currentContext;
+    if (chip != null) {
+      Scrollable.ensureVisible(chip,
+          alignment: .5, duration: const Duration(milliseconds: 200));
+    }
+  }
+
+  Future<void> _choose() async {
+    final topics = widget.part.topics;
+    // -1: all
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => ConstrainedBox(
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .8),
+        child: SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+            children: [
+              for (var i = -1; i < topics.length; i++)
+                ListTile(
+                  dense: true,
+                  selected: (_only ?? -1) == i,
+                  title: Text(i < 0 ? context.t('All') : topics[i].title,
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.w600)),
+                  trailing: i < 0 ? null : _Count(topics[i].ids.length),
+                  onTap: () => Navigator.of(context).pop(i),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen != null && mounted) _show(chosen < 0 ? null : chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(widget.part.title)),
+        body: Column(
+          children: [
+            Row(
+              children: [
+                // stays while the headings beside it move
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 6, 8),
+                  child: IconButton.filledTonal(
+                    key: const Key('hadithTopics'),
+                    tooltip: context.t('Categories'),
+                    onPressed: _choose,
+                    icon: const Icon(Icons.format_list_bulleted_rounded),
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(0, 10, 12, 8),
+                    child: Row(
+                      children: [
+                        _Chip(context.t('All'),
+                            selected: _only == null, onTap: () => _show(null)),
+                        for (final (i, t) in widget.part.topics.indexed)
+                          _Chip(t.title,
+                              key: _chips[i],
+                              selected: _only == i,
+                              onTap: () => _show(i)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Expanded(
+              child: FutureBuilder(
+                future: _topics,
+                builder: (context, snap) {
+                  final all = snap.data;
+                  if (all == null) return const SizedBox.shrink();
+                  final shown = _only == null ? all : [all[_only!]];
+                  final among = [for (final t in shown) ...t.hadiths];
+                  // a heading (title, count) or a hadith on each row
+                  final rows = <Object>[
+                    for (final t in shown) ...[
+                      (t.title, t.hadiths.length),
+                      ...t.hadiths,
+                    ],
+                  ];
+                  return ListView.builder(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                    itemCount: rows.length,
+                    itemBuilder: (context, i) => switch (rows[i]) {
+                      (final String title, final int count) => Padding(
+                          padding: EdgeInsets.only(top: i == 0 ? 0 : 14),
+                          child: _Section(title, count),
+                        ),
+                      final Hadith h => _HadithTile(h, among: among),
+                      _ => const SizedBox.shrink(),
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip(this.label,
+      {super.key, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: ChoiceChip(
+          label: Text(label),
+          labelStyle: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color:
+                  selected ? onGold : Theme.of(context).colorScheme.onSurface),
+          selected: selected,
+          showCheckmark: false,
+          selectedColor: gold,
+          onSelected: (_) => onTap(),
+        ),
+      );
+}
+
+/// The name over some hadith, and how many they are.
 class _Section extends StatelessWidget {
   const _Section(this.title, this.count);
   final String title;
@@ -143,100 +261,133 @@ class _Section extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: gold, borderRadius: BorderRadius.circular(2))),
             const SizedBox(width: 8),
-            Text(title,
-                style:
-                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-              decoration: BoxDecoration(
-                color: gold.withValues(alpha: .2),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text('$count',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: accent(context))),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w700)),
             ),
+            const SizedBox(width: 8),
+            _Count(count),
           ],
         ),
       );
 }
 
+class _Count extends StatelessWidget {
+  const _Count(this.count);
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+        decoration: BoxDecoration(
+          color: gold.withValues(alpha: .2),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text('$count',
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: accent(context))),
+      );
+}
+
+/// What a search found.
 class _HadithList extends StatelessWidget {
   const _HadithList({required this.future});
   final Future<List<Hadith>> future;
 
-  /// The first words of the Arabic, to tell apart two with one title.
-  static String _opening(String arabic) {
-    final words = arabic.split(RegExp(r'\s+'));
-    return words.length <= 9 ? arabic : '${words.take(9).join(' ')} …';
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder(
-        future: Future.wait([future, Hadiths.instance.sameTitle()]),
-        builder: (context, snap) {
-          if (snap.data == null) return const SizedBox.shrink();
-          final list = snap.data![0] as List<Hadith>;
-          final same = snap.data![1] as Set<int>;
-          final scheme = Theme.of(context).colorScheme;
-          return Column(
-            children: [
-              for (final h in list)
-                Tile(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  onTap: () => openHadith(context, h),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-                    child: Row(
-                      children: [
-                        const IconBadge(Icons.format_quote_rounded, size: 36),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(h.title,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 17, height: 1.4)),
-                              if (same.contains(h.id) && h.arabic.isNotEmpty)
-                                Text(_opening(h.arabic),
-                                    key: Key('opening${h.id}'),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textDirection: TextDirection.rtl,
-                                    style: TextStyle(
-                                        fontFamily: arabicUiFont,
-                                        fontSize: 17,
-                                        height: 1.7,
-                                        color: accent(context))),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.chevron_right,
-                            color: scheme.onSurfaceVariant),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
+        future: future,
+        builder: (context, snap) => Column(
+          children: [
+            for (final h in snap.data ?? const <Hadith>[])
+              _HadithTile(h, among: snap.data!),
+          ],
+        ),
       );
 }
 
-/// One hadith: the Arabic, the Somali, the explanation and what it teaches.
-class HadithReader extends StatelessWidget {
-  const HadithReader({super.key, required this.hadith});
+class _HadithTile extends StatelessWidget {
+  const _HadithTile(this.hadith, {required this.among});
   final Hadith hadith;
+  final List<Hadith> among;
+
+  @override
+  Widget build(BuildContext context) => Tile(
+        margin: const EdgeInsets.only(bottom: 8),
+        onTap: () => openHadith(context, hadith, among: among),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+          child: Row(
+            children: [
+              const IconBadge(Icons.format_quote_rounded, size: 36),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(hadith.title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, height: 1.4)),
+              ),
+              Icon(Icons.chevron_right,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      );
+}
+
+/// One hadith: the Arabic, the Somali, the explanation and what it teaches;
+/// below, the one before and the one after it in the list.
+class HadithReader extends StatefulWidget {
+  const HadithReader({super.key, required this.hadith, this.among = const []});
+  final Hadith hadith;
+  final List<Hadith> among;
+
+  @override
+  State<HadithReader> createState() => _HadithReaderState();
+}
+
+class _HadithReaderState extends State<HadithReader> {
+  late int _at = widget.among.indexWhere((h) => h.id == widget.hadith.id);
+
+  Widget? _bar(BuildContext context) {
+    final count = widget.among.length;
+    if (_at < 0 || count < 2) return null;
+    void go(int to) => setState(() => _at = to);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+        child: Row(
+          children: [
+            IconButton.filledTonal(
+              key: const Key('hadithBefore'),
+              tooltip: context.t('Previous'),
+              onPressed: _at > 0 ? () => go(_at - 1) : null,
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: Text('${_at + 1} / $count',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
+            IconButton.filledTonal(
+              key: const Key('hadithNext'),
+              tooltip: context.t('Next'),
+              onPressed: _at < count - 1 ? () => go(_at + 1) : null,
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final h = hadith;
+    final h = _at < 0 ? widget.hadith : widget.among[_at];
     final scheme = Theme.of(context).colorScheme;
     Widget heading(String s) => Padding(
           padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
@@ -249,7 +400,10 @@ class HadithReader extends StatelessWidget {
     const body = TextStyle(fontSize: 19, height: 1.65);
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Hadith'))),
+      bottomNavigationBar: _bar(context),
       body: SelectionArea(
+        // another hadith starts at its top
+        key: ValueKey(h.id),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
           children: [

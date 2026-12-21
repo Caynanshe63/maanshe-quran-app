@@ -1,8 +1,13 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/data/hadith.dart';
+import 'package:maanshe_quran/data/hadith_topics.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
 import 'package:maanshe_quran/data/translation.dart';
 import 'package:maanshe_quran/riwaya.dart';
+import 'package:maanshe_quran/screens/hadith_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// The Somali translation (QuranEnc) and the Somali hadith (HadeethEnc), as
@@ -37,11 +42,8 @@ void main() {
     expect(baqarah[1]!.map((m) => m.aya), [1, 2]);
   });
 
-  test('hadith: categories, search, one each day', () async {
-    final main = await Hadiths.instance.categories();
-    expect(main.length, 7);
-    final under = await Hadiths.instance.categories(main.first.id);
-    expect(under, isNotEmpty);
+  test('hadith: parts, search, one each day', () async {
+    expect(hadithParts.length, 7);
     expect(await Hadiths.instance.search('Xaj'), isNotEmpty);
     final a = await Hadiths.instance.ofDay(DateTime(2026, 12, 20));
     final b = await Hadiths.instance.ofDay(DateTime(2026, 12, 21));
@@ -57,27 +59,53 @@ void main() {
     expect(Hadith.isolateArabic('Somali only'), 'Somali only');
   });
 
-  test('no hadith twice on one category page', () async {
-    final h = Hadiths.instance;
-    var hidden = 0;
-    final shown = <int>{};
-    Future<void> walk(int parent) async {
-      for (final c in await h.categories(parent)) {
-        final own = {for (final x in await h.inCategory(c.id)) x.id};
-        shown.addAll(own);
-        hidden += c.count - own.length;
-        for (final sub in await h.categories(c.id)) {
-          final under = {for (final x in await h.inCategory(sub.id)) x.id};
-          expect(own.intersection(under), isEmpty, reason: c.title);
-        }
-        await walk(c.id);
-      }
-    }
+  test('every hadith is under one heading, and only one', () async {
+    final placed = [
+      for (final p in hadithParts)
+        for (final t in p.topics) ...t.ids,
+    ];
+    expect(placed.toSet().length, placed.length); // none twice
+    // with the three the source has a second time: all it has
+    final db = await databaseFactory.openDatabase(
+        File('assets/hadith/hadeethenc_so.db').absolute.path,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false));
+    final all = {
+      for (final r in await db.rawQuery('SELECT id FROM hadeeths')) r['id'],
+    };
+    await db.close();
+    expect({...placed, ...repeatedHadith.keys}, all);
+    expect(placed, containsAll(repeatedHadith.values));
+    expect(placed.toSet().intersection(repeatedHadith.keys.toSet()), isEmpty);
 
-    await walk(0);
-    // the site puts these in a category and also below it: shown below
-    expect(hidden, 18);
-    expect(shown.length, 365); // and every hadith is still on a page
-    expect((await h.sameTitle()).length, 6); // three titles, two hadith each
+    for (final p in hadithParts) {
+      final topics = await Hadiths.instance.inPart(p);
+      expect([for (final t in topics) t.title],
+          [for (final t in p.topics) t.title]);
+      expect([for (final t in topics) ...t.hadiths.map((h) => h.id)],
+          [for (final t in p.topics) ...t.ids]);
+    }
+    // a search does not show them a second time either
+    final found = await Hadiths.instance.search('Xalaashu way cadahay');
+    expect(found.map((h) => h.id), contains(4314));
+    expect(found.map((h) => h.id), isNot(contains(66515)));
+  });
+
+  testWidgets('from one hadith to the next', (tester) async {
+    Hadith h(int id) => Hadith.fromMap(
+        {'id': id, 'title': 't$id', 'hadeeth': 'text $id', 'hadeeth_ar': ''});
+    final list = [h(1), h(2)];
+    await tester.pumpWidget(
+        MaterialApp(home: HadithReader(hadith: list.first, among: list)));
+    expect(find.text('text 1'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('hadithNext')));
+    await tester.pump();
+    expect(find.text('text 2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('hadithNext'))); // the last one
+    await tester.pump();
+    expect(find.text('2 / 2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('hadithBefore')));
+    await tester.pump();
+    expect(find.text('text 1'), findsOneWidget);
   });
 }

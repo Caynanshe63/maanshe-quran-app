@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import 'bundled_db.dart';
+import 'hadith_topics.dart';
 
 /// A hadith in Somali, translated and explained by HadeethEnc.com, shown
 /// unchanged.
@@ -12,7 +13,9 @@ class Hadith {
         title = isolateArabic((m['title'] as String? ?? '').trim()),
         text = isolateArabic((m['hadeeth'] as String? ?? '').trim()),
         explanation = isolateArabic((m['explanation'] as String? ?? '').trim()),
-        lessons = [for (final l in _list(m['hints'] as String?)) isolateArabic(l)],
+        lessons = [
+          for (final l in _list(m['hints'] as String?)) isolateArabic(l)
+        ],
         arabic = (m['hadeeth_ar'] as String? ?? '').trim(),
         grade = (m['grade'] as String? ?? '').trim(),
         attribution = (m['attribution'] as String? ?? '').trim();
@@ -21,8 +24,7 @@ class Hadith {
   final String title, text, explanation, arabic, grade, attribution;
   final List<String> lessons;
 
-  static final _arabic = RegExp(
-      '[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]'
+  static final _arabic = RegExp('[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]'
       '(?:[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF\\s]*'
       '[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF])?');
 
@@ -45,8 +47,6 @@ class Hadith {
   }
 }
 
-typedef HadithCategory = ({int id, String title, int count});
-
 /// The Somali hadith of HadeethEnc.com (assets/hadith/hadeethenc_so.db, the
 /// downloaded so.sqlite as it is; tool/build_hadith.py).
 class Hadiths {
@@ -60,58 +60,30 @@ class Hadiths {
   Future<Database> get _open async => _db ??= await openBundled(
       'assets/hadith/hadeethenc_so.db', 'hadeethenc_so_2026_12_20.db');
 
-  /// The categories under [parent] (0: the main ones).
-  Future<List<HadithCategory>> categories([int parent = 0]) async {
-    final rows = await (await _open).rawQuery(
-        'SELECT c.id, c.title, '
-        '(SELECT COUNT(*) FROM category_hadeeth h WHERE h.category_id = c.id) '
-        'AS n FROM categories c WHERE c.parent_id = ? ORDER BY c.id',
-        [parent]);
+  /// The hadith of [part] by heading, in the order of the headings.
+  Future<List<({String title, List<Hadith> hadiths})>> inPart(
+      HadithPart part) async {
+    final ids = [for (final t in part.topics) ...t.ids];
+    final rows = await (await _open)
+        .rawQuery('SELECT * FROM hadeeths WHERE id IN (${ids.join(',')})');
+    final byId = {for (final r in rows) r['id'] as int: Hadith.fromMap(r)};
     return [
-      for (final r in rows)
-        (
-          id: r['id'] as int,
-          title: (r['title'] as String).trim(),
-          count: r['n'] as int
-        ),
+      for (final t in part.topics)
+        (title: t.title, hadiths: [for (final id in t.ids) byId[id]!]),
     ];
   }
 
-  /// The hadith of a category itself (not of the ones under it). The site
-  /// puts a few in a category and also in one under it: those are shown
-  /// only there, so that one page does not show them twice.
-  Future<List<Hadith>> inCategory(int category) async {
-    final rows = await (await _open).rawQuery(
-        'WITH RECURSIVE below(id) AS ('
-        ' SELECT id FROM categories WHERE parent_id = ?'
-        ' UNION SELECT c.id FROM categories c JOIN below b ON c.parent_id = b.id)'
-        ' SELECT h.* FROM hadeeths h JOIN category_hadeeth c '
-        'ON c.hadeeth_id = h.id WHERE c.category_id = ? '
-        'AND h.id NOT IN (SELECT hadeeth_id FROM category_hadeeth '
-        'WHERE category_id IN (SELECT id FROM below)) '
-        'ORDER BY h.tarteeb, h.id',
-        [category, category]);
-    return rows.map(Hadith.fromMap).toList();
-  }
-
-  Set<int>? _sameTitle;
-
-  /// The hadith whose Somali title another one has as well: different
-  /// hadith (other words, another narrator), told apart by their Arabic.
-  Future<Set<int>> sameTitle() async => _sameTitle ??= {
-        for (final r in await (await _open).rawQuery(
-            'SELECT id FROM hadeeths WHERE title IN '
-            '(SELECT title FROM hadeeths GROUP BY title HAVING COUNT(*) > 1)'))
-          r['id'] as int,
-      };
+  /// Not shown: the ones the source has a second time.
+  static final _once = 'id NOT IN (${repeatedHadith.keys.join(',')})';
 
   /// Hadith with [words] in the Somali text, the title, the explanation or
   /// the Arabic.
   Future<List<Hadith>> search(String words) async {
     final w = '%${words.trim()}%';
     final rows = await (await _open).rawQuery(
-        'SELECT * FROM hadeeths WHERE title LIKE ? OR hadeeth LIKE ? '
-        'OR explanation LIKE ? OR hadeeth_ar LIKE ? ORDER BY id LIMIT 100',
+        'SELECT * FROM hadeeths WHERE $_once AND (title LIKE ? '
+        'OR hadeeth LIKE ? OR explanation LIKE ? OR hadeeth_ar LIKE ?) '
+        'ORDER BY id LIMIT 100',
         [w, w, w, w]);
     return rows.map(Hadith.fromMap).toList();
   }
@@ -132,14 +104,15 @@ class Hadiths {
   Future<Hadith> _ofDay(DateTime day) async {
     final db = await _open;
     final n = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) FROM hadeeths')) ??
+            await db.rawQuery('SELECT COUNT(*) FROM hadeeths WHERE $_once')) ??
         1;
     final index =
         DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
             Duration.millisecondsPerDay %
             n;
     final rows = await db.rawQuery(
-        'SELECT * FROM hadeeths ORDER BY id LIMIT 1 OFFSET ?', [index]);
+        'SELECT * FROM hadeeths WHERE $_once ORDER BY id LIMIT 1 OFFSET ?',
+        [index]);
     return Hadith.fromMap(rows.first);
   }
 }

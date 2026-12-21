@@ -467,7 +467,7 @@ const somali = {
   'Hadith in Somali, translated and explained: HadeethEnc.com':
       'Xadiisyo Af-Soomaali ah oo la tarjumay laguna sharxay: HadeethEnc.com',
   'Categories': 'Qaybaha',
-  'Hadiths': 'Xadiisyada',
+  '{0} hadiths': '{0} xadiis',
   'Ad-Duri and Hafs · works without internet':
       'Ad-Duuri iyo Xafs · internet la’aan ayuu shaqeeyaa',
   'Ad-Duri from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex':
@@ -567,6 +567,7 @@ const somali = {
   'Practise this': 'Ku tababar tan',
   'How is this read?': 'Sidee loo akhriyaa?',
   'Next': 'Xiga',
+  'Previous': 'Hore',
   'All right. Well done!': 'Dhammaan waa sax. Mahadsanid!',
   'Good. Practise once more.': 'Waa fiican. Mar kale ku tababar.',
   'Read the lesson again, then try once more.': 'Casharka mar kale akhri, kadibna isku day.',
