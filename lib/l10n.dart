@@ -381,10 +381,8 @@ const somali = {
       'Wax yar ku bilow. Dejinta ayaad ka beddeli kartaa.',
   'Later': 'Mar dambe',
   'Save your data': 'Kaydi xogtaada',
-  'Make a copy, or put one back': 'Koobi samee, ama mid hore soo celi',
   'What you saved is only in this phone. Copy it and paste it in Notes, or move it to a newly added app.':
       'Waxa aad kaydsatay taleefankan oo keliya ayay ku jiraan. Koobi garee oo Notes ku dheji, ama u rar app-ka oo dib loogu daray.',
-  'Sources and the developer': 'Ilaha qoraallada iyo horumariyaha',
   'Write a word in Somali or Arabic, the name of a surah, an ayah or a page.':
       'Ku qor erey Soomaali ama Carabi ah, magac suuradeed, aayad ama bog.',
   'For example': 'Tusaale',
@@ -473,6 +471,55 @@ const somali = {
   'Reading': 'Akhriska',
   'Text size': 'Cabbirka farta',
   'About': 'Ku saabsan',
+  'General': 'Guud',
+  'Colours': 'Midabka',
+  'Light': 'Iftiin',
+  'Dark': 'Mugdi',
+  'As the phone': 'Sida taleefanka',
+  'No copy was made yet': 'Weli koobi lama samayn',
+  'Last copy: {0}': 'Koobigii ugu dambeeyay: {0}',
+  'The app': 'App-ka',
+  'How to use the app': 'Sida loo isticmaalo app-ka',
+  'Share the app': 'App-ka la wadaag',
+  'The address of the app is copied':
+      'Ciwaanka app-ka waa la koobiyeeyay',
+  'Version {0}': 'Nooca {0}',
+  'Maanshe Quran was made so that reading, understanding and memorising the Quran become easy every day, in Somali. Once it is in your phone it works without internet: at home, on a journey, and where there is no connection.':
+      'Maanshe Quran waxaa loo sameeyay in akhriska, fahamka iyo xifdinta Quraanka ay maalin walba fududaadaan, Af-Soomaali ahaan. Marka uu taleefankaaga ku jiro, internet la’aan ayuu shaqeeyaa: guriga, safarka, iyo meel aan xiriir lahayn.',
+  'You can read the Quran in two riwayat, Ad-Duri from Abu ‘Amr and Hafs from ‘Asim, page by page as in a mushaf or ayah by ayah with its meaning in Somali. The words in which the two differ are coloured, and a tap shows how the other riwaya reads them. The search finds a Somali or an Arabic word, a surah, an ayah or a page.':
+      'Quraanka waxaad ku akhrin kartaa laba riwaayo: Ad-Duuri ee Abu Camr iyo Xafs ee Caasim. Waxaad u akhrin kartaa bog bog sida mushafka, ama aayad aayad oo macnaheeda Soomaaliga ahi la socdo. Ereyada ay labada riwaayo ku kala duwan yihiin midab ayay leeyihiin, taabashaduna waxay ku tusaysaa sida riwaayadda kale u akhrido. Raadintu waxay helaysaa erey Soomaali ama Carabi ah, suurad, aayad ama bog.',
+  'The daily plan shares out the Quran in the amount you choose, remembers where you stopped, and counts the days you kept to it. Memorising goes in small lessons, and tells you when each ayah is to be reviewed, so that it is not forgotten. If you do not read Arabic yet, there are lessons from the first letter on.':
+      'Qorshaha maalinlaha ah wuxuu Quraanka u qaybiyaa inta aad doorato, wuxuu xasuustaa meesha aad joogsatay, wuxuuna tiriyaa maalmaha aad ku dhegganayd. Xifdintu waxay ku socotaa casharro yaryar, waxayna kuu sheegtaa goorta aayad kasta la muraajacaynayo si aan loo iloobin. Haddii aadan weli Carabi akhrin, waxaa jira casharro ka bilaabma xarafka ugu horreeya.',
+  'For the rest of the day there are the prayer times, the Qibla and a record of your prayers, the adhkar of the morning and the evening, many duas, a tasbih, and hadith in Somali with their explanation. You can bookmark an ayah, write a note to it, and share it with others.':
+      'Maalintaada inteeda kale waxaa kuu jira waqtiyada salaadda, qiblada iyo diiwaanka salaadahaaga, adkaarta subaxdii iyo galabtii, ducooyin badan, tasbiix, iyo xadiisyo Af-Soomaali ah oo la sharxay. Aayad waad calaamadayn kartaa, qoraal waad ku dari kartaa, dadka kalena waad la wadaagi kartaa.',
+  'There are no advertisements, and no account is needed. Your plan, notes and bookmarks stay in your phone.':
+      'Xayeysiis ma leh, akoonna uma baahna. Qorshahaaga, qoraalladaada iyo calaamadahaagu taleefankaaga ayay ku jiraan.',
+  'Tap an ayah': 'Aayad taabo',
+  'Bookmark it, write a note, copy its meaning or share it.':
+      'Calaamadee, qoraal ku dar, macnaha koobi garee, ama la wadaag.',
+  'Tap a coloured word': 'Taabo ereyga midabka leh',
+  'It shows how the other riwaya reads it.':
+      'Wuxuu ku tusayaa sida riwaayadda kale u akhrido.',
+  'Tap the name of the surah': 'Taabo magaca suuradda',
+  'Choose another surah without going back.':
+      'Dooro suurad kale adigoon dib u noqon.',
+  'The three dots': 'Saddexda dhibcood',
+  'Read the same ayah in the other riwaya, search, or see your notes.':
+      'Isla aayadda ku akhri riwaayadda kale, wax raadi, ama qoraalladaada fur.',
+  'The letters at the top': 'Xarfaha kor ku yaal',
+  'Text size, full screen, and page by page or ayah by ayah.':
+      'Cabbirka farta, shaashad buuxda, iyo bog bog ama aayad aayad.',
+  'The play button': 'Badhanka socodsiinta',
+  'The pages turn by themselves, at the speed you choose.':
+      'Boggagu iskood ayay u rogmadaan, xawaaraha aad doorato.',
+  'Tap a prayer time': 'Taabo waqtiga salaadda',
+  'It is marked as prayed. Another tap takes the mark away.':
+      'Waxaa lagu calaamadiyaa in la tukaday. Taabasho kale ayaa ka saarta.',
+  'Tap the days in a row': 'Taabo maalmaha isku xiga',
+  'The calendar of what you read each day.':
+      'Jadwalka waxa aad maalin walba akhriday.',
+  'Once a month copy your data in Settings and paste it in Notes. If the phone is lost, it is not.':
+      'Bishii mar xogtaada Dejinta ka koobi garee, Notes-na ku dheji. Haddii taleefanku lumo, xogtu ma lumayso.',
   'Your data': 'Xogtaada',
   'In the old app': 'App-ka hore',
   'In the new app': 'App-ka cusub',
@@ -497,10 +544,6 @@ const somali = {
       'Waa dhammaaday. Qorshahaagii, maalmihii iyo calaamadihii waa joogaan.',
   'This is not a whole copy. Copy it again in the old app.':
       'Qoraalku ma dhamma. Mar kale ka soo koobi garee app-ka hore.',
-  'Quran text': 'Qoraalka Quraanka',
-  'Quran text · Hafs': 'Qoraalka Quraanka · Xafs',
-  'Hafs from ‘Asim, text and font of the King Fahd Glorious Quran Printing Complex':
-      'Riwaayadda Xafs ee Caasim, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
   'Developer': 'Horumariyaha',
   'Surah map': 'Khariidadda suuradaha',
   'Not started': 'Lama bilaabin',
@@ -514,10 +557,6 @@ const somali = {
   '{0} hadiths': '{0} xadiis',
   'Ad-Duri and Hafs · works without internet':
       'Ad-Duuri iyo Xafs · internet la’aan ayuu shaqeeyaa',
-  'Ad-Duri from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex':
-      'Riwaayadda Ad-Duuri ee Abu Camr, qoraalka iyo farta Mujammaca Boqor Fahad ee daabacaadda Quraanka',
-  'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua':
-      'Hisn al-Muslim, Sa‘id al-Qahtani (hisnmuslim.com). Wax dheeraad ah: lifewithallah.com/dhikr-dua',
   'Before sleep': 'Hurdada ka hor',
   'Read Surah Al-Mulk': 'Akhri Suuradda Al-Mulk',
   'Khatma in Ramadan': 'Khatmada Ramadaan',

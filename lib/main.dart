@@ -275,8 +275,23 @@ class _Start extends StatefulWidget {
   State<_Start> createState() => _StartState();
 }
 
-class _StartState extends State<_Start> {
+class _StartState extends State<_Start> with WidgetsBindingObserver {
   late bool _welcome = widget.welcome;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => widget.controller.phoneLookChanged();
 
   @override
   Widget build(BuildContext context) => _welcome

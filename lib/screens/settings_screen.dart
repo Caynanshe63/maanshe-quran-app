@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_controller.dart';
 import '../data/arabic.dart';
@@ -10,17 +11,15 @@ import '../widgets/tile.dart';
 import '../platform/phone.dart';
 import '../prayer_notices.dart';
 import '../prayer_place.dart';
-import 'history_screen.dart';
+import 'about_screen.dart';
 import 'move_data_sheet.dart';
-import 'qibla_screen.dart';
 import 'reader_common.dart';
 import 'wird_goal_sheet.dart';
-import '../data/translation.dart';
 import '../l10n.dart';
+import '../version.dart';
 
-/// Who made the app: the name on the GitHub profile, and the profile.
-const _developer =
-    'Abdirahman Mohamud Ahmed (Caynanshe)\ngithub.com/Caynanshe63';
+/// Where the app is, to send to a friend.
+const _address = 'https://caynanshe63.github.io/maanshe-quran-app/';
 
 /// Once a month: the data lives only in this phone, a copy keeps it safe.
 class _BackupTip extends StatelessWidget {
@@ -109,60 +108,6 @@ Widget _group(BuildContext context, List<Widget> rows, {String? title}) {
   );
 }
 
-/// Where the texts are from, and who made the app.
-class AboutScreen extends StatelessWidget {
-  const AboutScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(context.t('About'))),
-        body: ListView(
-          padding: const EdgeInsets.only(top: 12, bottom: 24),
-          children: [
-            _group(context, [
-              ListTile(
-                title: Text(context.t('Quran text')),
-                subtitle: Text(context.t(
-                    'Ad-Duri from Abu ‘Amr, text and font of the King Fahd Glorious Quran Printing Complex')),
-              ),
-              ListTile(
-                key: const Key('aboutHafs'),
-                title: Text(context.t('Quran text · Hafs')),
-                subtitle: Text(context.t(
-                    'Hafs from ‘Asim, text and font of the King Fahd Glorious Quran Printing Complex')),
-              ),
-              ListTile(
-                title: Text(context.t('Somali translation')),
-                subtitle: Text(context.t(
-                    'Somali translation: Abdullah Hasan Yaqoub · QuranEnc.com · {0}',
-                    [Translation.version])),
-              ),
-              ListTile(
-                title: Text(context.t('Hadith')),
-                subtitle: Text(context.t(
-                    'Hadith in Somali, translated and explained: HadeethEnc.com')),
-              ),
-              ListTile(
-                title: Text(context.t('Adhkar')),
-                subtitle: Text(context.t(
-                    'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua')),
-              ),
-              ListTile(
-                title: Text(context.t('Prayer times')),
-                subtitle: Text(context
-                    .t('Places from GeoNames (geonames.org), CC BY 4.0')),
-              ),
-              ListTile(
-                key: const Key('developer'),
-                title: Text(context.t('Developer')),
-                subtitle: const Text(_developer),
-              ),
-            ]),
-          ],
-        ),
-      );
-}
-
 /// A choice between a few, all of them to be seen.
 class _Choice<T extends Object> extends StatelessWidget {
   const _Choice(
@@ -189,7 +134,9 @@ class _Choice<T extends Object> extends StatelessWidget {
               showSelectedIcon: false,
               segments: [
                 for (final MapEntry(:key, value: name) in names.entries)
-                  ButtonSegment(value: key, label: Text(name)),
+                  ButtonSegment(
+                      value: key,
+                      label: Text(name, textAlign: TextAlign.center)),
               ],
               selected: {value},
               onSelectionChanged: (v) => onChanged(v.first),
@@ -203,37 +150,69 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.controller});
   final AppController controller;
 
+  /// The sheet of the phone; where there is none, the address is copied.
+  Future<void> _share(BuildContext context) async {
+    if (canShareLink) {
+      await shareLink(_address, 'Maanshe Quran');
+      return;
+    }
+    final bar = ScaffoldMessenger.of(context);
+    final said = context.t('The address of the app is copied');
+    try {
+      await Clipboard.setData(const ClipboardData(text: _address));
+    } catch (_) {
+      return; // the browser does not allow it
+    }
+    bar
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+          SnackBar(content: Text(said), duration: const Duration(seconds: 2)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = controller;
     final scheme = Theme.of(context).colorScheme;
-    Widget group(List<Widget> rows, {String? title}) =>
+    Widget group(String title, List<Widget> rows) =>
         _group(context, rows, title: title);
+    void open(Widget screen) => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => screen));
+    const more = Icon(Icons.chevron_right);
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Settings'))),
       body: ListenableBuilder(
-        listenable: Listenable.merge([c, c.wird, Hifz.instance]),
+        listenable: Listenable.merge(
+            [c, c.wird, Hifz.instance, PrayerPlace.instance]),
         builder: (context, _) {
           final w = c.wird;
+          final copied = c.backupDay;
           return ListView(
-            padding: const EdgeInsets.only(top: 12, bottom: 24),
+            padding: const EdgeInsets.only(top: 6, bottom: 24),
             children: [
               if (c.backupDue(memorising: Hifz.instance.surahs.isNotEmpty)) ...[
+                const SizedBox(height: 6),
                 _BackupTip(controller: c),
                 const SizedBox(height: 16),
               ],
-              group([
+              group(context.t('General'), [
                 _Choice<AppLang>(
                   title: context.t('Language'),
                   names: {for (final l in AppLang.values) l: l.label},
                   value: context.lang,
                   onChanged: c.setLang,
                 ),
-                SwitchListTile(
-                  title: Text(context.t('Dark mode')),
-                  value: c.dark.value,
-                  onChanged: (_) => c.toggleDark(),
+                _Choice<Look>(
+                  title: context.t('Colours'),
+                  names: {
+                    Look.light: context.t('Light'),
+                    Look.dark: context.t('Dark'),
+                    Look.phone: context.t('As the phone'),
+                  },
+                  value: c.look,
+                  onChanged: c.setLook,
                 ),
+              ]),
+              group(context.t('Reading'), [
                 _Choice<ReadingMode>(
                   title: context.t('Reading mode'),
                   names: {
@@ -243,44 +222,7 @@ class SettingsScreen extends StatelessWidget {
                   value: c.mode,
                   onChanged: c.setMode,
                 ),
-              ]),
-              group(title: context.t('Daily plan'), [
-                ListTile(
-                  title: Text(context.t('Daily goal and starting place')),
-                  subtitle: Text(w.isSet
-                      ? context.t('{0} every day',
-                          [context.lang.amount(w.unit!, w.count)])
-                      : context.t('Not set yet')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showWirdGoal(context, c),
-                ),
-                ListTile(
-                  title: Text(context.t('Best streak: {0}', [w.bestStreak])),
-                  subtitle: Text(context.t('Days completed: {0} · Khatmas: {1}',
-                      [w.daysTotal, w.khatmas])),
-                ),
-                ListTile(
-                  title: Text(context.t('Reading history')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => openHistory(context, c),
-                ),
-              ]),
-              group(title: context.t('Reading'), [
-                SwitchListTile(
-                  key: const Key('diffSwitch'),
-                  title: Text(context.t('Colour where the riwayat differ')),
-                  subtitle: Text(context.t('Ad-Duri and Hafs, while reading')),
-                  value: c.showDiffs,
-                  onChanged: (_) => c.toggleDiffs(),
-                ),
-                SwitchListTile(
-                  key: const Key('meaningSwitch'),
-                  title: Text(context.t('Somali translation')),
-                  subtitle: Text(context.t('Under each ayah')),
-                  value: c.showMeaning,
-                  onChanged: (_) => c.toggleMeaning(),
-                ),
-                // of the reading mode chosen above
+                // the size of the mode chosen above, and how it looks
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: Text(context.t('Text size'),
@@ -288,7 +230,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 if (c.mode == ReadingMode.mushaf)
                   PageZoomRow(controller: c)
-                else ...[
+                else
                   Slider(
                     value: c.ayahFontSize,
                     min: 18,
@@ -297,49 +239,90 @@ class SettingsScreen extends StatelessWidget {
                     label: '${c.ayahFontSize.round()}',
                     onChanged: c.setAyahFontSize,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(showWasl(c.basmala),
-                        textAlign: TextAlign.center,
-                        textDirection: TextDirection.rtl,
-                        style: quranStyle(context,
-                            size: c.ayahFontSize, color: scheme.onSurface)),
-                  ),
-                ],
+                Padding(
+                  key: const Key('sample'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(showWasl(c.basmala),
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: quranStyle(context,
+                          size: c.mode == ReadingMode.mushaf
+                              ? 21 * c.pageZoom
+                              : c.ayahFontSize,
+                          color: scheme.onSurface)),
+                ),
                 const SizedBox(height: 16),
                 InkRow(controller: c),
-                const SizedBox(height: 8),
-              ]),
-              group(title: context.t('Prayer times'), [
-                ListTile(
-                  title: Text(context.t('City and way of calculation')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showPrayerPlace(context),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  key: const Key('meaningSwitch'),
+                  title: Text(context.t('Somali translation')),
+                  subtitle: Text(context.t('Under each ayah')),
+                  value: c.showMeaning,
+                  onChanged: (_) => c.toggleMeaning(),
                 ),
+                SwitchListTile(
+                  key: const Key('diffSwitch'),
+                  title: Text(context.t('Colour where the riwayat differ')),
+                  subtitle: Text(context.t('Ad-Duri and Hafs, while reading')),
+                  value: c.showDiffs,
+                  onChanged: (_) => c.toggleDiffs(),
+                ),
+              ]),
+              group(context.t('Daily plan'), [
                 ListTile(
-                  title: Text(context.t('Qibla')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => openQibla(context),
+                  title: Text(context.t('Daily goal and starting place')),
+                  subtitle: Text(w.isSet
+                      ? context.t('{0} every day',
+                          [context.lang.amount(w.unit!, w.count)])
+                      : context.t('Not set yet')),
+                  trailing: more,
+                  onTap: () => showWirdGoal(context, c),
+                ),
+              ]),
+              group(context.t('Prayer times'), [
+                ListTile(
+                  key: const Key('city'),
+                  title: Text(context.t('City and way of calculation')),
+                  subtitle: Text(PrayerPlace.instance.city ??
+                      context.t('Not set yet')),
+                  trailing: more,
+                  onTap: () => showPrayerPlace(context),
                 ),
                 if (noticesOffered) const _NoticeSwitch(),
               ]),
-              group(title: context.t('Your data'), [
+              group(context.t('Your data'), [
                 ListTile(
                   title: Text(context.t('Save your data')),
-                  subtitle: Text(context.t('Make a copy, or put one back')),
-                  trailing: const Icon(Icons.chevron_right),
+                  subtitle: Text(copied == null
+                      ? context.t('No copy was made yet')
+                      : context.t(
+                          'Last copy: {0}', [context.lang.date(copied)])),
+                  trailing: more,
                   onTap: () => showMoveData(context, c),
                 ),
               ]),
-              group([
+              group(context.t('The app'), [
+                ListTile(
+                  key: const Key('howTo'),
+                  leading: const Icon(Icons.help_outline),
+                  title: Text(context.t('How to use the app')),
+                  trailing: more,
+                  onTap: () => open(const HowToScreen()),
+                ),
+                ListTile(
+                  key: const Key('shareApp'),
+                  leading: const Icon(Icons.ios_share),
+                  title: Text(context.t('Share the app')),
+                  onTap: () => _share(context),
+                ),
                 ListTile(
                   key: const Key('about'),
+                  leading: const Icon(Icons.info_outline),
                   title: Text(context.t('About')),
-                  subtitle: Text(context.t('Sources and the developer')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => const AboutScreen())),
+                  subtitle: Text(versionText(context.lang)),
+                  trailing: more,
+                  onTap: () => open(const AboutScreen()),
                 ),
               ]),
             ],

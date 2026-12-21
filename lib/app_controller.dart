@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'data/quran_repository.dart';
 import 'db/app_database.dart';
@@ -19,6 +19,20 @@ class ReadingPosition {
   final int aya;
   final int page;
   const ReadingPosition(this.sura, this.aya, this.page);
+}
+
+/// The colours of the app. The dark ones are the usual, until the user
+/// chooses others.
+enum Look {
+  light('0'),
+  dark('1'),
+  phone('phone');
+
+  const Look(this.saved);
+  final String saved;
+
+  static Look parse(String? s) =>
+      values.where((l) => l.saved == s).firstOrNull ?? dark;
 }
 
 /// App-wide state, loaded from SQLite at start-up and written back on change.
@@ -132,9 +146,8 @@ class AppController extends ChangeNotifier {
     basmala = await _quran.meta('basmala');
     final s = await _db.allSettings();
     isNew = s.isEmpty;
-    // The dark look is the usual one, until the user chooses the light one.
-    dark.value = s['dark'] != '0';
-    saveStartupDark(dark.value);
+    look = Look.parse(s['dark']);
+    _applyLook();
     lang.value = AppLang.parse(s['lang']);
     ink.value = InkWeight.parse(s['ink']);
     mode = s['reading_mode'] == 'ayah' ? ReadingMode.ayah : ReadingMode.mushaf;
@@ -249,10 +262,33 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> toggleDark() async {
-    dark.value = !dark.value;
-    saveStartupDark(dark.value);
+    await setLook(dark.value ? Look.light : Look.dark);
+  }
+
+  /// Light, dark, or as the phone has it at the time.
+  Look look = Look.dark;
+
+  Future<void> setLook(Look l) async {
+    look = l;
+    _applyLook();
     notifyListeners();
-    await _db.setSettings({'dark': dark.value ? '1' : '0'});
+    await _db.setSettings({'dark': l.saved});
+  }
+
+  void _applyLook() {
+    dark.value = switch (look) {
+      Look.light => false,
+      Look.dark => true,
+      Look.phone =>
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark,
+    };
+    saveStartupDark(dark.value);
+  }
+
+  /// The phone went from light to dark or back.
+  void phoneLookChanged() {
+    if (look == Look.phone) _applyLook();
   }
 
   Future<void> setAyahFontSize(double size) async {

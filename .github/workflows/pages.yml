@@ -31,7 +31,7 @@ jobs:
           flutter-version: 3.50.3
           cache: true
       - run: flutter pub get
-      - run: flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --base-href "/${{ github.event.repository.name }}/"
+      - run: flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --dart-define=BUILD_DATE=$(date -u +%F) --base-href "/${{ github.event.repository.name }}/"
       - run: python3 tool/gen_web_precache.py --copy "$RUNNER_TEMP/mirror"
       # GitHub Pages is slow on some networks, so the same files are also
       # offered through the jsDelivr CDN (branch web-build, pinned by commit).

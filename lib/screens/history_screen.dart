@@ -53,6 +53,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
             Tile(child: _calendar(context)),
             const SizedBox(height: 12),
             Tile(child: _DayParts(controller: c, day: _day)),
+            const SizedBox(height: 12),
+            Tile(
+              child: ListTile(
+                key: const Key('best'),
+                title: Text(
+                    context.t('Best streak: {0}', [c.wird.bestStreak]),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(context.t('Days completed: {0} · Khatmas: {1}',
+                    [c.wird.daysTotal, c.wird.khatmas])),
+              ),
+            ),
           ],
         ),
       ),

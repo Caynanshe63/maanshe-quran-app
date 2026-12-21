@@ -109,12 +109,6 @@ class _MoreDuasState extends State<MoreDuas> {
                 )),
               ),
             ),
-          const SizedBox(height: 8),
-          Text(
-              context.t(
-                  'Hisn al-Muslim by Sa‘id al-Qahtani (hisnmuslim.com). More to read and learn: lifewithallah.com/dhikr-dua'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
         ],
       ),
     );

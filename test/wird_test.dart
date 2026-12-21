@@ -250,6 +250,11 @@ void main() {
 
     await tester.tap(find.text('Settings').last);
     await settle();
+    await tester.scrollUntilVisible(
+        find.text('Daily goal and starting place'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Daily goal and starting place'));
+    await tester.pump();
     await tester.tap(find.text('Daily goal and starting place'));
     await settle();
     await tester.tap(find.text('Pages'));
@@ -360,6 +365,11 @@ void main() {
     // Reset: no plan, the streak stays, a new plan starts at once
     await tester.tap(find.text('Settings').last);
     await settle();
+    await tester.scrollUntilVisible(
+        find.text('Daily goal and starting place'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Daily goal and starting place'));
+    await tester.pump();
     await tester.tap(find.text('Daily goal and starting place'));
     await settle();
     await tester.tap(find.text('Reset plan'));

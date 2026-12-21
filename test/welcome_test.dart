@@ -13,6 +13,7 @@ import 'package:maanshe_quran/prayer_place.dart';
 import 'package:maanshe_quran/screens/main_shell.dart';
 import 'package:maanshe_quran/screens/welcome_screen.dart';
 import 'package:maanshe_quran/widgets/mushaf_page.dart';
+import 'package:maanshe_quran/version.dart';
 import 'package:maanshe_quran/wird.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -33,6 +34,14 @@ void main() {
                 ByteData.sublistView(File(path).readAsBytesSync()))))
           .load();
     }
+  });
+
+  test('the version is that of pubspec.yaml, with the day it was built', () {
+    expect(File('pubspec.yaml').readAsStringSync(),
+        contains('version: $appVersion+'));
+    expect(versionText(AppLang.so, built: '2026-12-21'),
+        'Nooca $appVersion · 21 Diseembar 2026');
+    expect(versionText(AppLang.en, built: ''), 'Version $appVersion');
   });
 
   testWidgets('three questions, Home, and the mushaf', (tester) async {
@@ -125,6 +134,41 @@ void main() {
     await tap(find.byKey(const Key('doBookmark')));
     final marks = (await tester.runAsync(AppDatabase.instance.bookmarks))!;
     expect(marks.map((b) => (b.sura, b.aya)), [(2, seen.last)]);
+    expect(tester.takeException(), isNull);
+
+    // Settings: the city, the colours of the phone, what the app is
+    await tester.pageBack();
+    await settle();
+    await tap(find.text('Dejinta').last);
+    final list = find.byType(Scrollable).last;
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    expect(c.dark.value, isTrue);
+    await tap(find.text('Sida taleefanka'));
+    expect(c.dark.value, isFalse);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await settle();
+    expect(c.dark.value, isTrue);
+    await tap(find.text('Iftiin'));
+    expect(c.dark.value, isFalse);
+    final third = AppController();
+    await tester.runAsync(third.load);
+    expect(third.look, Look.light);
+    await tester.scrollUntilVisible(find.text('Mogadishu'), 200,
+        scrollable: list);
+    await tester.scrollUntilVisible(find.byKey(const Key('about')), 200,
+        scrollable: list);
+    await settle();
+    await tap(find.byKey(const Key('howTo')));
+    expect(find.text('Aayad taabo'), findsOneWidget);
+    await tester.pageBack();
+    await settle();
+    await tap(find.byKey(const Key('about')));
+    expect(find.textContaining('Xayeysiis ma leh'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('developer')), 300,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.textContaining('QuranEnc.com'), findsOneWidget);
+    expect(find.textContaining('HadeethEnc.com'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

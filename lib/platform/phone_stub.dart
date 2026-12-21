@@ -10,6 +10,9 @@ void stopCompass() {}
 const canShare = false;
 Future<bool> sharePicture(Uint8List png, String name) async => false;
 
+const canShareLink = false;
+Future<bool> shareLink(String url, String title) async => false;
+
 const canNotify = false;
 Future<String> noticeState() async => 'no';
 Future<String> noticesOn(String server, String list, String mark) async => 'no';

@@ -105,6 +105,11 @@ void main() {
     expect(find.text('Change'), findsNothing);
     await tester.tap(find.text('Settings').last);
     await settle();
+    await tester.scrollUntilVisible(
+        find.text('Daily goal and starting place'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Daily goal and starting place'));
+    await tester.pump();
     await tester.tap(find.text('Daily goal and starting place'));
     await settle();
     await shot('goal');

@@ -15,6 +15,10 @@ external void _awake(bool on);
 external bool _shareAble();
 @JS('mqPhone.share.picture')
 external JSPromise<JSBoolean> _share(JSUint8Array png, String name);
+@JS('mqPhone.share.canLink')
+external bool _canLink();
+@JS('mqPhone.share.link')
+external JSPromise<JSBoolean> _shareLink(String url, String title);
 @JS('mqPhone.ownBack')
 external bool get _ownBack;
 @JS('mqPhone.notices.state')
@@ -40,6 +44,10 @@ void stopCompass() => _stop();
 bool get canShare => _shareAble();
 Future<bool> sharePicture(Uint8List png, String name) async =>
     (await _share(png.toJS, name).toDart).toDart;
+
+bool get canShareLink => _canLink();
+Future<bool> shareLink(String url, String title) async =>
+    (await _shareLink(url, title).toDart).toDart;
 
 const canNotify = true;
 Future<String> noticeState() async => (await _state().toDart).toDart;
