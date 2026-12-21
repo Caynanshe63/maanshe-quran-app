@@ -571,6 +571,7 @@ const somali = {
       'Xadiisyo Af-Soomaali ah oo la tarjumay laguna sharxay: HadeethEnc.com',
   'Categories': 'Qaybaha',
   '{0} hadiths': '{0} xadiis',
+  '{0} topics': '{0} qaybood',
   'Ad-Duri and Hafs · works without internet':
       'Ad-Duuri iyo Xafs · internet la’aan ayuu shaqeeyaa',
   'Before sleep': 'Hurdada ka hor',

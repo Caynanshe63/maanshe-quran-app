@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/screens/ahkam_screen.dart';
-import 'package:maanshe_quran/widgets/tile.dart';
+import 'package:maanshe_quran/widgets/topics.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,44 +61,39 @@ void main() {
   });
 
   for (final lang in AppLang.values) {
-    testWidgets('one rule is open at a time, ${lang.name}', (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
+    testWidgets('every matter is written out on its page, ${lang.name}',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 6000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      String of(Words w) => lang == AppLang.so ? w.so : w.en;
       final groups = (await tester.runAsync(loadRulings))!;
       for (final prayer in [false, true]) {
         await tester.pumpWidget(L10n(
             lang: lang,
             child: MaterialApp(
+                builder: (_, child) => L10n(lang: lang, child: child!),
                 home: Scaffold(
                     body: RulingList(key: ValueKey(prayer), prayer: prayer)))));
         await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 100)));
         await tester.pumpAndSettle();
-        expect(find.byType(Tile), findsWidgets);
-        String? last;
         for (final g in groups.where((g) => g.prayer == prayer)) {
+          await tester.tap(find.text(of(g.name)));
+          await tester.pumpAndSettle();
           for (final r in g.rules) {
-            final name = find.text(lang == AppLang.so ? r.name.so : r.name.en);
-            await Scrollable.ensureVisible(tester.element(name), alignment: .4);
-            await tester.pumpAndSettle();
-            final before = tester.getTopLeft(name).dy;
-            await tester.tap(name);
-            await tester.pumpAndSettle();
             expect(find.text(r.arabic), findsOneWidget, reason: r.id);
-            if (last != null) expect(find.text(last), findsNothing);
-            // the name stays on the screen, higher if the list was at its top
-            expect(tester.getTopLeft(name).dy, inInclusiveRange(0, before + .1),
-                reason: r.id);
-            last = r.arabic;
           }
+          // a button leaves its rule alone
+          final chip = find.widgetWithText(TopicChip, of(g.rules.last.name));
+          await tester.ensureVisible(chip);
+          await tester.tap(chip);
+          await tester.pumpAndSettle();
+          expect(find.text(g.rules.last.arabic), findsOneWidget);
+          expect(find.text(g.rules.first.arabic), findsNothing);
+          await tester.pageBack();
+          await tester.pumpAndSettle();
         }
-        // a second tap closes it
-        final end = groups.lastWhere((g) => g.prayer == prayer).rules.last;
-        await tester
-            .tap(find.text(lang == AppLang.so ? end.name.so : end.name.en));
-        await tester.pumpAndSettle();
-        expect(find.text(last!), findsNothing);
       }
       expect(tester.takeException(), isNull);
     });

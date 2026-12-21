@@ -5,6 +5,7 @@ import '../data/hadith_topics.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../widgets/tile.dart';
+import '../widgets/topics.dart';
 
 void openHadiths(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => const HadithScreen()));
@@ -144,7 +145,7 @@ class _HadithPartScreenState extends State<HadithPartScreen> {
                   title: Text(i < 0 ? context.t('All') : topics[i].title,
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w600)),
-                  trailing: i < 0 ? null : _Count(topics[i].ids.length),
+                  trailing: i < 0 ? null : CountBadge(topics[i].ids.length),
                   onTap: () => Navigator.of(context).pop(i),
                 ),
             ],
@@ -178,10 +179,10 @@ class _HadithPartScreenState extends State<HadithPartScreen> {
                     padding: const EdgeInsets.fromLTRB(0, 10, 12, 8),
                     child: Row(
                       children: [
-                        _Chip(context.t('All'),
+                        TopicChip(context.t('All'),
                             selected: _only == null, onTap: () => _show(null)),
                         for (final (i, t) in widget.part.topics.indexed)
-                          _Chip(t.title,
+                          TopicChip(t.title,
                               key: _chips[i],
                               selected: _only == i,
                               onTap: () => _show(i)),
@@ -213,7 +214,7 @@ class _HadithPartScreenState extends State<HadithPartScreen> {
                     itemBuilder: (context, i) => switch (rows[i]) {
                       (final String title, final int count) => Padding(
                           padding: EdgeInsets.only(top: i == 0 ? 0 : 14),
-                          child: _Section(title, count),
+                          child: TopicHeading(title, count),
                         ),
                       final Hadith h => _HadithTile(h, among: among),
                       _ => const SizedBox.shrink(),
@@ -224,79 +225,6 @@ class _HadithPartScreenState extends State<HadithPartScreen> {
             ),
           ],
         ),
-      );
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip(this.label,
-      {super.key, required this.selected, required this.onTap});
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: ChoiceChip(
-          label: Text(label),
-          labelStyle: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color:
-                  selected ? onGold : Theme.of(context).colorScheme.onSurface),
-          selected: selected,
-          showCheckmark: false,
-          selectedColor: gold,
-          onSelected: (_) => onTap(),
-        ),
-      );
-}
-
-/// The name over some hadith, and how many they are.
-class _Section extends StatelessWidget {
-  const _Section(this.title, this.count);
-  final String title;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-        child: Row(
-          children: [
-            Container(
-                width: 4,
-                height: 18,
-                decoration: BoxDecoration(
-                    color: gold, borderRadius: BorderRadius.circular(2))),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(title,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w700)),
-            ),
-            const SizedBox(width: 8),
-            _Count(count),
-          ],
-        ),
-      );
-}
-
-class _Count extends StatelessWidget {
-  const _Count(this.count);
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-        decoration: BoxDecoration(
-          color: gold.withValues(alpha: .2),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Text('$count',
-            style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: accent(context))),
       );
 }
 
