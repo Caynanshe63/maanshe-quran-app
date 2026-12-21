@@ -80,7 +80,6 @@ class _AyahScreenState extends State<AyahScreen> {
 
   AppController get c => widget.controller;
   Surah get surah => c.surahOf(widget.riwaya, widget.sura);
-  bool get _main => widget.riwaya == Riwaya.doori;
   QuranRepository get _quran => widget.riwaya.quran;
 
   @override
@@ -119,8 +118,7 @@ class _AyahScreenState extends State<AyahScreen> {
   }
 
   Future<void> _loadBookmarks() async {
-    if (!_main) return; // bookmarks belong to Ad-Duri's ayat
-    final all = await AppDatabase.instance.bookmarks();
+    final all = await AppDatabase.instance.bookmarks(widget.riwaya);
     if (!mounted) return;
     setState(() => _marked =
         all.where((b) => b.sura == widget.sura).map((b) => b.aya).toSet());
@@ -159,8 +157,8 @@ class _AyahScreenState extends State<AyahScreen> {
   }
 
   Future<void> _toggleBookmark(Ayah a) async {
-    final now =
-        await AppDatabase.instance.toggleBookmark(a.sura, a.aya, a.page);
+    final now = await AppDatabase.instance
+        .toggleBookmark(a.sura, a.aya, a.page, widget.riwaya);
     if (!mounted) return;
     setState(() => now ? _marked.add(a.aya) : _marked.remove(a.aya));
     ScaffoldMessenger.of(context)
@@ -244,12 +242,11 @@ class _AyahScreenState extends State<AyahScreen> {
             icon: const Icon(Icons.play_circle_outline),
             onPressed: _auto ? null : _startAuto,
           ),
-          if (_main)
           IconButton(
             tooltip: context.t('Search'),
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
+                MaterialPageRoute(builder: (_) => SearchScreen(controller: c, riwaya: widget.riwaya))),
           ),
           PopupMenuButton<String>(
             onSelected: (v) {
@@ -381,7 +378,7 @@ class _AyahScreenState extends State<AyahScreen> {
                   bookmarked: _marked.contains(a.aya),
                   highlighted:
                       widget.initialAya > 1 && widget.initialAya == a.aya,
-                  onLongPress: _main ? () => _toggleBookmark(a) : null,
+                  onLongPress: () => _toggleBookmark(a),
                   // While it moves by itself a touch only stops it.
                   onTap: _auto
                       ? null
@@ -390,14 +387,12 @@ class _AyahScreenState extends State<AyahScreen> {
                           riwaya: widget.riwaya,
                           meanings: (_meanings ?? const {})[a.aya] ?? const [],
                           bookmarked: _marked.contains(a.aya),
-                          onBookmark: _main ? () => _toggleBookmark(a) : null,
-                          onNote: _main
-                              ? () => editNote(this.context, c, a.sura, a.aya)
-                              : null),
-                  note: _main ? Notes.instance.of(a.sura, a.aya) : null,
-                  onNote: _main
-                      ? () => editNote(context, c, a.sura, a.aya)
-                      : null,
+                          onBookmark: () => _toggleBookmark(a),
+                          onNote: () => editNote(this.context, c, a.sura,
+                              a.aya, widget.riwaya)),
+                  note: Notes.instance.of(a.sura, a.aya, widget.riwaya),
+                  onNote: () =>
+                      editNote(context, c, a.sura, a.aya, widget.riwaya),
                 );
               },
             ),

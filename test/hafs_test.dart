@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maanshe_quran/app_controller.dart';
+import 'package:maanshe_quran/db/app_database.dart';
 import 'package:maanshe_quran/data/arabic.dart';
 import 'package:maanshe_quran/data/quran_repository.dart';
 import 'package:maanshe_quran/data/translation.dart';
@@ -210,7 +211,25 @@ void main() {
     expect(screen.riwaya, Riwaya.hafs);
     expect(tester.widget<MushafPage>(find.byType(MushafPage).first).riwaya,
         Riwaya.hafs);
-    expect(find.byTooltip('Bookmark'), findsNothing);
+    // Hafs has its own bookmarks and its own search
+    await tester.tap(find.byTooltip('Bookmark'));
+    await settle();
+    final marks = (await tester.runAsync(
+        () => AppDatabase.instance.bookmarks(Riwaya.hafs)))!;
+    expect(marks.map((b) => (b.sura, b.aya)), [(67, 1)]);
+    expect(await tester.runAsync(AppDatabase.instance.bookmarks), isEmpty);
+    await tester.tap(find.byKey(const Key('readerMenu')));
+    await settle();
+    await tester.tap(find.text('Search'));
+    await settle();
+    await tester.enterText(find.byType(TextField), 'ملك يوم');
+    await tester.pump(const Duration(milliseconds: 300));
+    await settle();
+    // 1:4 in Hafs, 1:3 in Ad-Duri
+    expect(find.textContaining('1:4 '), findsOneWidget);
+    expect(find.textContaining('1:3 '), findsNothing);
+    await tester.pageBack();
+    await settle();
     expect(c.hafsPosition.sura, 67);
     expect(c.position.sura, 2, reason: 'Ad-Duri keeps its place');
     expect(tester.takeException(), isNull);

@@ -167,7 +167,7 @@ class HowToScreen extends StatelessWidget {
           (
             Icons.schedule_rounded,
             context.t('The small time under it'),
-            context.t('The iqama. Tap the prayer card, then Iqama, to set its minutes as at your mosque.')
+            context.t('The iqama. Tap the prayer card, then Adhan and iqama, to make the times those of your mosque.')
           ),
           (
             Icons.local_fire_department_outlined,

@@ -62,6 +62,7 @@ String _mark(PrayerPlace p, AppLang lang, DateTime now) => [
       p.method.name,
       p.hanafi,
       p.wait.values.join(','),
+      p.shift.values.join(','),
       lang.name,
     ].join('|');
 

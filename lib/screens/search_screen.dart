@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../data/arabic.dart';
-import '../data/quran_repository.dart';
 import '../data/somali_search.dart';
 import '../l10n.dart';
 import '../main.dart';
 import '../models/surah.dart';
+import '../riwaya.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
 import 'reader_common.dart';
@@ -16,8 +16,12 @@ import 'reader_common.dart';
 /// One field for everything in the Quran (works offline): a word of the
 /// Somali meaning, words of the Arabic text, a surah, an ayah, a page, a juz.
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.controller});
+  const SearchScreen(
+      {super.key, required this.controller, this.riwaya = Riwaya.doori});
   final AppController controller;
+
+  /// In whose text the Arabic is looked for, and where what is found opens.
+  final Riwaya riwaya;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -36,6 +40,7 @@ class _SearchScreenState extends State<SearchScreen> {
   List<MeaningHit> _somali = const [];
 
   AppController get c => widget.controller;
+  Riwaya get r => widget.riwaya;
   static bool _isArabic(String s) => RegExp('[\u0621-\u064A]').hasMatch(s);
 
   @override
@@ -69,9 +74,9 @@ class _SearchScreenState extends State<SearchScreen> {
       return;
     }
     setState(() => _busy = true);
-    final places = await findPlaces(c.surahs, q);
+    final places = await findPlaces(c.surahs, q, riwaya: r);
     final arabic = _isArabic(q) && normalizeArabic(q).length >= 2
-        ? await QuranRepository.instance.search(q, limit: _limit)
+        ? await r.quran.search(q, limit: _limit)
         : const <SearchHit>[];
     final somali = _isArabic(q) || RegExp(r'\d').hasMatch(q)
         ? const <MeaningHit>[]
@@ -177,19 +182,20 @@ class _SearchScreenState extends State<SearchScreen> {
       at = to;
     }
     spans.add(TextSpan(text: h.text.substring(at)));
-    final hafs = h.hafsAya == h.aya
+    final aya = r == Riwaya.hafs ? h.hafsAya : h.aya;
+    final hafs = h.hafsAya == aya
         ? ''
         : ' · ${context.t('Hafs')} ${h.sura}:${h.hafsAya}';
     return Tile(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: InkWell(
-        onTap: () => openReader(context, c, sura: h.sura, aya: h.aya),
+        onTap: () => openReader(context, c, sura: h.sura, aya: aya, riwaya: r),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('${c.surah(h.sura).nameEn} ${h.sura}:${h.aya}$hafs',
+              Text('${c.surah(h.sura).nameEn} ${h.sura}:$aya$hafs',
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -210,9 +216,10 @@ class _SearchScreenState extends State<SearchScreen> {
     return Tile(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: ListTile(
-        onTap: () => openReader(context, c, sura: h.ayah.sura, aya: h.ayah.aya),
+        onTap: () => openReader(context, c,
+            sura: h.ayah.sura, aya: h.ayah.aya, riwaya: r),
         title: Text(
-          showWasl(h.ayah.text),
+          r.show(h.ayah.text),
           textDirection: TextDirection.rtl,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
@@ -278,7 +285,10 @@ class _SearchScreenState extends State<SearchScreen> {
           style: TextStyle(color: bar, fontSize: 19),
           decoration: InputDecoration(
             border: InputBorder.none,
-            hintText: context.t('Word, surah, 2:255…'),
+            hintText: [
+              if (r == Riwaya.hafs) context.t('Hafs'),
+              context.t('Word, surah, 2:255…'),
+            ].join(' · '),
             hintStyle: TextStyle(color: bar?.withValues(alpha: .6)),
           ),
         ),
@@ -291,7 +301,10 @@ class _SearchScreenState extends State<SearchScreen> {
               : const SizedBox(height: 2),
         ),
       ),
-      body: places == null ? _start(context) : _results(context, places),
+      body: RiwayaScope(
+          riwaya: r,
+          child:
+              places == null ? _start(context) : _results(context, places)),
     );
   }
 }

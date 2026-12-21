@@ -10,6 +10,7 @@ import 'package:maanshe_quran/db/app_database.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/notes.dart';
+import 'package:maanshe_quran/riwaya.dart';
 import 'package:maanshe_quran/prayer_notices.dart';
 import 'package:maanshe_quran/prayer_place.dart';
 import 'package:maanshe_quran/cities.dart';
@@ -92,9 +93,18 @@ void main() {
     await notes.save(1, 2, 'Second');
     await notes.save(3, 1, 'x');
     await notes.save(3, 1, ' ');
+    // the same number in Hafs is another ayah, with its own note
+    await notes.save(1, 2, 'Xafs', Riwaya.hafs);
+    await AppDatabase.instance.toggleBookmark(1, 2, 1, Riwaya.hafs);
     const kept = [
-      ((1, 2), 'Second'),
-      ((2, 255), 'Halkan waan ku khaldamaa'),
+      (riwaya: Riwaya.doori, sura: 1, aya: 2, text: 'Second'),
+      (riwaya: Riwaya.hafs, sura: 1, aya: 2, text: 'Xafs'),
+      (
+        riwaya: Riwaya.doori,
+        sura: 2,
+        aya: 255,
+        text: 'Halkan waan ku khaldamaa'
+      ),
     ];
     expect(notes.all, kept);
     final copy = await Backup.write();
@@ -102,8 +112,15 @@ void main() {
         .import({'bookmarks': [], 'settings': [], 'wird_days': []});
     await notes.load();
     expect(notes.all, isEmpty);
+    expect(await AppDatabase.instance.allBookmarks(), isEmpty);
     expect(await Backup.read(copy, c), isTrue);
     expect(notes.all, kept);
+    expect(notes.of(1, 2), 'Second');
+    expect(notes.of(1, 2, Riwaya.hafs), 'Xafs');
+    final marks = await AppDatabase.instance.bookmarks(Riwaya.hafs);
+    expect(marks.map((b) => (b.riwaya, b.sura, b.aya)), [(Riwaya.hafs, 1, 2)]);
+    expect(await AppDatabase.instance.isBookmarked(1, 2), isFalse);
+    await AppDatabase.instance.toggleBookmark(1, 2, 1, Riwaya.hafs);
     expect(c.wird.partsOn(DateTime(2026, 12, 17)), [(100, 109)]);
 
     // a copy made by the version before this one

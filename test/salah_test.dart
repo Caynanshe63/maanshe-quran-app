@@ -132,12 +132,25 @@ void main() {
     // after the iqama the next prayer comes
     expect(place2.next(iqama)!.$1, Prayer.asr);
     // the minutes are set and kept
-    showIqama(tester.element(find.byType(PrayerCard)));
+    showMosqueTimes(tester.element(find.byType(PrayerCard)));
     await settle();
-    await tap(find.byKey(const Key('more dhuhr')));
-    await tap(find.byKey(const Key('less fajr')));
+    await tap(find.byKey(const Key('more iqama dhuhr')));
+    await tap(find.byKey(const Key('less iqama fajr')));
     await tester.runAsync(place2.load);
     expect((place2.wait[Prayer.dhuhr], place2.wait[Prayer.fajr]), (15, 19));
+    // the adhan two minutes later, and the iqama with it; every day
+    await tap(find.byKey(const Key('more adhan dhuhr')));
+    await tap(find.byKey(const Key('more adhan dhuhr')));
+    await tap(find.byKey(const Key('less adhan asr')));
+    await tester.runAsync(place2.load);
+    expect((place2.shift[Prayer.dhuhr], place2.shift[Prayer.asr]), (2, -1));
+    final later = place2.times(DateTime(2026, 12, 21))![Prayer.dhuhr]!;
+    expect(later.difference(dhuhr), const Duration(minutes: 2));
+    expect(place2.iqama(Prayer.dhuhr, later)!.difference(dhuhr),
+        const Duration(minutes: 17));
+    expect(find.text('Dhuhr (+2)'), findsOneWidget);
+    await tester.runAsync(() => place2.setShift(Prayer.dhuhr, 0));
+    await tester.runAsync(() => place2.setShift(Prayer.asr, 0));
     await tester.runAsync(() => place2.setWait(Prayer.maghrib, 0));
     expect(prayerSpan(place2, Prayer.maghrib, dhuhr), at(dhuhr));
     expect(tester.takeException(), isNull);

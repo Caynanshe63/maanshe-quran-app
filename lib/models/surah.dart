@@ -1,3 +1,5 @@
+import '../riwaya.dart';
+
 class Surah {
   final int number;
   final String nameAr;
@@ -103,15 +105,22 @@ class Bookmark {
   final int page;
   final DateTime createdAt;
 
+  /// Whose ayah it is: the two riwayat number them differently.
+  final Riwaya riwaya;
+
   const Bookmark({
     required this.id,
     required this.sura,
     required this.aya,
     required this.page,
     required this.createdAt,
+    this.riwaya = Riwaya.doori,
   });
 
-  factory Bookmark.fromMap(Map<String, Object?> m) => Bookmark(
+  factory Bookmark.fromMap(Map<String, Object?> m,
+          [Riwaya riwaya = Riwaya.doori]) =>
+      Bookmark(
+        riwaya: riwaya,
         id: m['id'] as int,
         sura: m['sura'] as int,
         aya: m['aya'] as int,

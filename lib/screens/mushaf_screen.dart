@@ -190,8 +190,8 @@ class _MushafScreenState extends State<MushafScreen> {
     }
     if (!initial) _zoomTo(1);
     final first = await _quran.firstAyahOnPage(page);
-    final marked = _main &&
-        await AppDatabase.instance.isBookmarked(first.sura, first.aya);
+    final marked = await AppDatabase.instance
+        .isBookmarked(first.sura, first.aya, widget.riwaya);
     if (!mounted || _page != page) return;
     // Keep the exact ayah when the page was opened for it.
     final pos = c.positionOf(widget.riwaya);
@@ -212,12 +212,12 @@ class _MushafScreenState extends State<MushafScreen> {
   bool _hasNotes = false; // to an ayah of this page
 
   Future<void> _checkNotes(int page) async {
-    if (!_main) return; // notes belong to Ad-Duri's ayat
     await Notes.instance.loadOnce();
     final ayat = await _quran.ayahsOnPage(page);
     if (!mounted || _page != page) return;
     setState(() => _hasNotes =
-        ayat.any((a) => Notes.instance.of(a.sura, a.aya) != null));
+        ayat.any((a) =>
+            Notes.instance.of(a.sura, a.aya, widget.riwaya) != null));
   }
 
   void _goTo(int page) {
@@ -245,7 +245,7 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 
   Future<void> _openNotes() async {
-    await showPageNotes(context, c, _page);
+    await showPageNotes(context, c, _page, widget.riwaya);
     _checkNotes(_page);
   }
 
@@ -256,7 +256,9 @@ class _MushafScreenState extends State<MushafScreen> {
         openInOther(context, c, from: widget.riwaya, sura: sura, aya: aya);
       case 'search':
         Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => SearchScreen(controller: c)));
+            MaterialPageRoute(
+                builder: (_) =>
+                    SearchScreen(controller: c, riwaya: widget.riwaya)));
       case 'notes':
         _openNotes();
     }
@@ -277,29 +279,27 @@ class _MushafScreenState extends State<MushafScreen> {
     try {
       final a = await _quran.ayah(sura, aya);
       final all = await Translation.instance.surah(widget.riwaya, sura);
-      final marked =
-          _main && await AppDatabase.instance.isBookmarked(sura, aya);
+      final marked = await AppDatabase.instance
+          .isBookmarked(sura, aya, widget.riwaya);
       if (a == null || !mounted) return;
       await showAyahActions(context, c,
           ayah: a,
           riwaya: widget.riwaya,
           meanings: all[aya] ?? const [],
           bookmarked: marked,
-          onBookmark: _main ? () => _markAyah(a) : null,
-          onNote: _main
-              ? () async {
-                  await editNote(context, c, sura, aya);
-                  if (mounted) _checkNotes(_page);
-                }
-              : null);
+          onBookmark: () => _markAyah(a),
+          onNote: () async {
+            await editNote(context, c, sura, aya, widget.riwaya);
+            if (mounted) _checkNotes(_page);
+          });
     } finally {
       _opening = false;
     }
   }
 
   Future<void> _markAyah(Ayah a) async {
-    final now =
-        await AppDatabase.instance.toggleBookmark(a.sura, a.aya, a.page);
+    final now = await AppDatabase.instance
+        .toggleBookmark(a.sura, a.aya, a.page, widget.riwaya);
     if (!mounted) return;
     // the sign of the page is that of its first ayah
     if (_first?.sura == a.sura && _first?.aya == a.aya) {
@@ -318,7 +318,8 @@ class _MushafScreenState extends State<MushafScreen> {
   Future<void> _toggleBookmark() async {
     final f = _first;
     if (f == null) return;
-    final now = await AppDatabase.instance.toggleBookmark(f.sura, f.aya, _page);
+    final now = await AppDatabase.instance
+        .toggleBookmark(f.sura, f.aya, _page, widget.riwaya);
     if (!mounted) return;
     setState(() => _bookmarked = now);
     ScaffoldMessenger.of(context)
@@ -400,14 +401,13 @@ class _MushafScreenState extends State<MushafScreen> {
         ),
         actions: [
           // Shown where there is a note; to write one is in the menu.
-          if (_main && _hasNotes)
+          if (_hasNotes)
             IconButton(
               visualDensity: VisualDensity.compact,
               tooltip: context.t('Notes'),
               icon: Icon(Icons.edit_note, color: accent(context)),
               onPressed: _openNotes,
             ),
-          if (_main)
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: context.t('Bookmark'),
@@ -430,24 +430,19 @@ class _MushafScreenState extends State<MushafScreen> {
                 fullScreen: () => _setFull(true),
                 byAyah: _otherMode),
           ),
-          if (_main || !widget.wird)
-            PopupMenuButton<String>(
-              key: const Key('readerMenu'),
-              onSelected: _onMenu,
-              itemBuilder: (_) => [
-                if (!widget.wird)
-                  PopupMenuItem(
-                      value: 'riwaya',
-                      child: Text(context.t('Read in {0}',
-                          [context.t(otherRiwaya(widget.riwaya).name)]))),
-                if (_main) ...[
-                  PopupMenuItem(
-                      value: 'search', child: Text(context.t('Search'))),
-                  PopupMenuItem(
-                      value: 'notes', child: Text(context.t('Notes'))),
-                ],
-              ],
-            ),
+          PopupMenuButton<String>(
+            key: const Key('readerMenu'),
+            onSelected: _onMenu,
+            itemBuilder: (_) => [
+              if (!widget.wird)
+                PopupMenuItem(
+                    value: 'riwaya',
+                    child: Text(context.t('Read in {0}',
+                        [context.t(otherRiwaya(widget.riwaya).name)]))),
+              PopupMenuItem(value: 'search', child: Text(context.t('Search'))),
+              PopupMenuItem(value: 'notes', child: Text(context.t('Notes'))),
+            ],
+          ),
         ],
       ),
       body: SafeArea(

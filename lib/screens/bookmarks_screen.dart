@@ -7,6 +7,7 @@ import '../dhikr_bookmarks.dart';
 import '../l10n.dart';
 import '../models/surah.dart';
 import '../notes.dart';
+import '../riwaya.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/pill_tabs.dart';
 import '../widgets/tile.dart';
@@ -103,18 +104,18 @@ class _QuranList extends StatefulWidget {
 }
 
 class _QuranListState extends State<_QuranList> {
-  late Future<List<Bookmark>> _items = AppDatabase.instance.bookmarks();
+  late Future<List<Bookmark>> _items = AppDatabase.instance.allBookmarks();
 
   // The lines stay on the screen until the new ones are read.
   @override
   void didUpdateWidget(_QuranList old) {
     super.didUpdateWidget(old);
-    if (old.visit != widget.visit) _items = AppDatabase.instance.bookmarks();
+    if (old.visit != widget.visit) _items = AppDatabase.instance.allBookmarks();
   }
 
   void _reload() {
     if (!mounted) return;
-    setState(() => _items = AppDatabase.instance.bookmarks());
+    setState(() => _items = AppDatabase.instance.allBookmarks());
   }
 
   @override
@@ -137,20 +138,22 @@ class _QuranListState extends State<_QuranList> {
             final b = items[i];
             final s = c.surah(b.sura);
             return _line(
-              key: ValueKey(b.id),
+              key: ValueKey((b.riwaya, b.id)),
               onDelete: () async {
-                await AppDatabase.instance.deleteBookmark(b.id);
+                await AppDatabase.instance.deleteBookmark(b);
                 _reload();
               },
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 title: Text('${s.nameEn} ${b.sura}:${b.aya}'),
-                subtitle: Text(context.t('Page {0}', [b.page])),
+                subtitle: Text('${context.t('Page {0}', [b.page])} · '
+                    '${context.t(b.riwaya.name)}'),
                 trailing: Text(s.nameAr,
                     textDirection: TextDirection.rtl,
                     style: const TextStyle(fontSize: 20)),
                 onTap: () async {
-                  await openReader(context, c, sura: b.sura, aya: b.aya);
+                  await openReader(context, c,
+                      sura: b.sura, aya: b.aya, riwaya: b.riwaya);
                   _reload();
                 },
               ),
@@ -178,8 +181,8 @@ class _NoteListState extends State<_NoteList> {
     Notes.instance.loadOnce();
   }
 
-  void _delete(int sura, int aya, String text) {
-    Notes.instance.save(sura, aya, '');
+  void _delete(int sura, int aya, String text, Riwaya riwaya) {
+    Notes.instance.save(sura, aya, '', riwaya);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -187,7 +190,7 @@ class _NoteListState extends State<_NoteList> {
         persist: false,
         action: SnackBarAction(
             label: context.t('Undo'),
-            onPressed: () => Notes.instance.save(sura, aya, text)),
+            onPressed: () => Notes.instance.save(sura, aya, text, riwaya)),
       ));
   }
 
@@ -208,12 +211,13 @@ class _NoteListState extends State<_NoteList> {
           itemCount: items.length,
           separatorBuilder: (context, __) => const SizedBox(height: 8),
           itemBuilder: (context, i) {
-            final ((sura, aya), text) = items[i];
+            final (:riwaya, :sura, :aya, :text) = items[i];
             return _line(
-              key: ValueKey((sura, aya)),
-              onDelete: () => _delete(sura, aya, text),
+              key: ValueKey((riwaya, sura, aya)),
+              onDelete: () => _delete(sura, aya, text, riwaya),
               child: InkWell(
-                onTap: () => openReader(context, c, sura: sura, aya: aya),
+                onTap: () => openReader(context, c,
+                    sura: sura, aya: aya, riwaya: riwaya),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 6, 6, 14),
                   child: Column(
@@ -222,14 +226,23 @@ class _NoteListState extends State<_NoteList> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text('${c.surah(sura).nameEn} $sura:$aya',
-                                style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w500)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('${c.surah(sura).nameEn} $sura:$aya',
+                                    style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500)),
+                                Text(context.t(riwaya.name),
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        color: scheme.onSurfaceVariant)),
+                              ],
+                            ),
                           ),
                           IconButton(
                             tooltip: context.t('Note'),
-                            onPressed: () => editNote(context, c, sura, aya),
+                            onPressed: () => editNote(context, c, sura, aya, riwaya),
                             icon: Icon(Icons.edit_outlined,
                                 size: 20, color: scheme.onSurfaceVariant),
                           ),

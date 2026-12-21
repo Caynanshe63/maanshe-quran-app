@@ -1,7 +1,7 @@
 import 'l10n.dart';
 
 /// The version, as in pubspec.yaml.
-const appVersion = '2.2.1';
+const appVersion = '2.3.0';
 
 /// The day it was built, "2026-12-21"; given by .github/workflows/pages.yml,
 /// so that a user can see whether an update has come.

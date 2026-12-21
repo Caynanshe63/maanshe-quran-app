@@ -2,6 +2,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/surah.dart';
+import '../riwaya.dart';
 
 /// The user's own data (separate from the read-only Quran database):
 ///  - bookmarks : saved ayat
@@ -11,6 +12,8 @@ import '../models/surah.dart';
 ///  - notes     : the user's own words to an ayah
 ///  - hifz      : ayat that are being memorised (lib/hifz.dart)
 ///  - prayers   : prayers marked as prayed (lib/salah.dart)
+///  - hafs_bookmarks, hafs_notes: the same for the ayat of Hafs, which are
+///    numbered differently; the first two are of Ad-Duri
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
@@ -23,7 +26,7 @@ class AppDatabase {
     final path = p.join(await getDatabasesPath(), 'maanshe_user.db');
     return openDatabase(
       path,
-      version: 5,
+      version: 6,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE bookmarks(
@@ -43,6 +46,7 @@ class AppDatabase {
         await _createPartsAndNotes(db);
         await _createHifz(db);
         await _createPrayers(db);
+        await _createHafs(db);
       },
       onUpgrade: (db, from, to) async {
         if (from < 2) await _createWirdDays(db);
@@ -52,6 +56,7 @@ class AppDatabase {
         }
         if (from < 4) await _createHifz(db);
         if (from < 5) await _createPrayers(db);
+        if (from < 6) await _createHafs(db);
       },
     );
   }
@@ -98,6 +103,29 @@ class AppDatabase {
           PRIMARY KEY(day, prayer)
         )''');
 
+  static Future<void> _createHafs(Database db) async {
+    await db.execute('''
+        CREATE TABLE hafs_bookmarks(
+          id         INTEGER PRIMARY KEY AUTOINCREMENT,
+          sura       INTEGER NOT NULL,
+          aya        INTEGER NOT NULL,
+          page       INTEGER NOT NULL,
+          created_at INTEGER NOT NULL,
+          UNIQUE(sura, aya)
+        )''');
+    await db.execute('''
+        CREATE TABLE hafs_notes(
+          sura       INTEGER NOT NULL,
+          aya        INTEGER NOT NULL,
+          text       TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY(sura, aya)
+        )''');
+  }
+
+  static String _of(String table, Riwaya r) =>
+      r == Riwaya.hafs ? 'hafs_$table' : table;
+
   /// Before version 3 a day had one row only. After a new plan on the same day
   /// its beginning and end belong to two plans; that day keeps no part.
   static Future<void> _partsFromDays(DatabaseExecutor db) =>
@@ -143,26 +171,39 @@ class AppDatabase {
 
   // ---------------- Bookmarks ----------------
 
-  Future<List<Bookmark>> bookmarks() async {
-    final rows = await (await db).query('bookmarks', orderBy: 'sura, aya');
-    return rows.map(Bookmark.fromMap).toList();
+  Future<List<Bookmark>> bookmarks([Riwaya riwaya = Riwaya.doori]) async {
+    final rows = await (await db)
+        .query(_of('bookmarks', riwaya), orderBy: 'sura, aya');
+    return [for (final r in rows) Bookmark.fromMap(r, riwaya)];
   }
 
-  Future<bool> isBookmarked(int sura, int aya) async {
-    final rows = await (await db).query('bookmarks',
+  /// Those of both riwayat, in the order of the Quran.
+  Future<List<Bookmark>> allBookmarks() async => [
+        for (final r in Riwaya.values) ...await bookmarks(r),
+      ]..sort((a, b) => a.sura != b.sura
+          ? a.sura - b.sura
+          : a.aya != b.aya
+              ? a.aya - b.aya
+              : a.riwaya.index - b.riwaya.index);
+
+  Future<bool> isBookmarked(int sura, int aya,
+      [Riwaya riwaya = Riwaya.doori]) async {
+    final rows = await (await db).query(_of('bookmarks', riwaya),
         where: 'sura = ? AND aya = ?', whereArgs: [sura, aya], limit: 1);
     return rows.isNotEmpty;
   }
 
   /// Adds the bookmark if missing, removes it if present. Returns the new state.
-  Future<bool> toggleBookmark(int sura, int aya, int page) async {
+  Future<bool> toggleBookmark(int sura, int aya, int page,
+      [Riwaya riwaya = Riwaya.doori]) async {
     final d = await db;
-    if (await isBookmarked(sura, aya)) {
-      await d.delete('bookmarks',
+    final table = _of('bookmarks', riwaya);
+    if (await isBookmarked(sura, aya, riwaya)) {
+      await d.delete(table,
           where: 'sura = ? AND aya = ?', whereArgs: [sura, aya]);
       return false;
     }
-    await d.insert('bookmarks', {
+    await d.insert(table, {
       'sura': sura,
       'aya': aya,
       'page': page,
@@ -171,20 +212,23 @@ class AppDatabase {
     return true;
   }
 
-  Future<void> deleteBookmark(int id) async {
-    await (await db).delete('bookmarks', where: 'id = ?', whereArgs: [id]);
+  Future<void> deleteBookmark(Bookmark b) async {
+    await (await db).delete(_of('bookmarks', b.riwaya),
+        where: 'id = ?', whereArgs: [b.id]);
   }
 
   // ---------------- Notes ----------------
 
-  Future<Map<(int, int), String>> notes() async => {
-        for (final r in await (await db).query('notes', orderBy: 'sura, aya'))
+  Future<Map<(int, int), String>> notes(
+          [Riwaya riwaya = Riwaya.doori]) async => {
+        for (final r in await (await db)
+            .query(_of('notes', riwaya), orderBy: 'sura, aya'))
           (r['sura'] as int, r['aya'] as int): r['text'] as String,
       };
 
-  Future<void> saveNote(int sura, int aya, String text) async {
+  Future<void> saveNote(int sura, int aya, String text, Riwaya riwaya) async {
     await (await db).insert(
-        'notes',
+        _of('notes', riwaya),
         {
           'sura': sura,
           'aya': aya,
@@ -194,8 +238,8 @@ class AppDatabase {
         conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<void> deleteNote(int sura, int aya) async {
-    await (await db).delete('notes',
+  Future<void> deleteNote(int sura, int aya, Riwaya riwaya) async {
+    await (await db).delete(_of('notes', riwaya),
         where: 'sura = ? AND aya = ?', whereArgs: [sura, aya]);
   }
 
@@ -265,6 +309,8 @@ class AppDatabase {
     'notes': ['sura', 'aya', 'text', 'updated_at'],
     'hifz': ['sura', 'aya', 'level', 'due'],
     'prayers': ['day', 'prayer', 'mark'],
+    'hafs_bookmarks': ['sura', 'aya', 'page', 'created_at'],
+    'hafs_notes': ['sura', 'aya', 'text', 'updated_at'],
   };
 
   Future<Map<String, List<List<Object?>>>> export() async => {
@@ -283,7 +329,14 @@ class AppDatabase {
         await t.delete(table);
         final rows = data[table];
         if (rows == null && table == 'wird_parts') await _partsFromDays(t);
-        const newer = {'wird_parts', 'notes', 'hifz', 'prayers'};
+        const newer = {
+          'wird_parts',
+          'notes',
+          'hifz',
+          'prayers',
+          'hafs_bookmarks',
+          'hafs_notes',
+        };
         if (rows == null && newer.contains(table)) continue;
         for (final row in rows as List) {
           final values = (row as List).cast<Object>();

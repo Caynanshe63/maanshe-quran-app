@@ -141,37 +141,42 @@ typedef FoundPlace = ({
   Riwaya riwaya
 });
 
-Future<List<FoundPlace>> findPlaces(List<Surah> surahs, String query) async {
+/// Surahs, pages and juz are those of [riwaya].
+Future<List<FoundPlace>> findPlaces(List<Surah> surahs, String query,
+    {Riwaya riwaya = Riwaya.doori}) async {
   final q = latinDigits(query.trim());
-  final doori = Riwaya.doori.quran;
+  final quran = riwaya.quran;
   final out = <FoundPlace>[];
   void add(PlaceKind kind, int number, int sura, int aya,
-          [Riwaya riwaya = Riwaya.doori]) =>
+          [Riwaya? of]) =>
       out.add((
         kind: kind,
         number: number,
         sura: sura,
         aya: aya,
-        riwaya: riwaya
+        riwaya: of ?? riwaya
       ));
 
   Future<void> page(int n) async {
     if (n < 1 || n > 604) return;
     // one that begins on the page, so that the page itself opens
-    final a = (await doori.pageAyahs(n)).firstOrNull ??
-        await doori.firstAyahOnPage(n);
+    final a = (await quran.pageAyahs(n)).firstOrNull ??
+        await quran.firstAyahOnPage(n);
     add(PlaceKind.page, n, a.sura, a.aya);
   }
 
   Future<void> juz(int n) async {
     if (n < 1 || n > 30) return;
-    final a = await doori.firstOfJuz(n);
+    final a = await quran.firstOfJuz(n);
     add(PlaceKind.juz, n, a.sura, a.aya);
   }
 
   // The two riwayat number the ayat each in its own way: both are offered.
   Future<void> ayah(int sura, int aya) async {
-    for (final r in Riwaya.values) {
+    for (final r in [
+      riwaya,
+      ...Riwaya.values.where((o) => o != riwaya),
+    ]) {
       if (await r.quran.ayah(sura, aya) != null) {
         add(PlaceKind.ayah, aya, sura, aya, r);
       }

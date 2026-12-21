@@ -36,14 +36,12 @@ class _RiwayaSurahsScreenState extends State<RiwayaSurahsScreen> {
       appBar: AppBar(
         title: Text(context.t(r.name)),
         actions: [
-          // Search reads Ad-Duri's text only.
-          if (r == Riwaya.doori)
-            IconButton(
-              tooltip: context.t('Search the Quran'),
-              icon: const Icon(Icons.search),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => SearchScreen(controller: c))),
-            ),
+          IconButton(
+            tooltip: context.t('Search the Quran'),
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => SearchScreen(controller: c, riwaya: r))),
+          ),
         ],
       ),
       body: FutureBuilder<void>(

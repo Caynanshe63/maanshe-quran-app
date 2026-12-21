@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
-import '../data/arabic.dart';
-import '../data/quran_repository.dart';
 import '../l10n.dart';
 import '../models/surah.dart';
 import '../notes.dart';
+import '../riwaya.dart';
 import '../widgets/quran_ink.dart';
 
 /// A note as it was written: from the right when it begins in Arabic.
@@ -35,16 +34,21 @@ class NoteText extends StatelessWidget {
 
 /// Writes, changes or deletes the note of one ayah.
 Future<void> editNote(
-    BuildContext context, AppController c, int sura, int aya) async {
+    BuildContext context, AppController c, int sura, int aya,
+    [Riwaya riwaya = Riwaya.doori]) async {
   await Notes.instance.loadOnce();
   if (!context.mounted) return;
-  final old = Notes.instance.of(sura, aya);
+  final old = Notes.instance.of(sura, aya, riwaya);
   final written = await showDialog<String>(
       context: context,
       barrierDismissible: false, // a touch beside it would lose the words
-      builder: (_) =>
-          _NoteDialog(title: '${c.surah(sura).nameEn} $sura:$aya', old: old));
-  if (written != null) await Notes.instance.save(sura, aya, written);
+      builder: (context) => _NoteDialog(
+          title: [
+            '${c.surah(sura).nameEn} $sura:$aya',
+            if (riwaya == Riwaya.hafs) context.t('Hafs'),
+          ].join(' · '),
+          old: old));
+  if (written != null) await Notes.instance.save(sura, aya, written, riwaya);
 }
 
 class _NoteDialog extends StatefulWidget {
@@ -99,8 +103,9 @@ class _NoteDialogState extends State<_NoteDialog> {
 
 /// The ayat of a mushaf page, to choose the one to write about.
 Future<void> showPageNotes(
-    BuildContext context, AppController c, int page) async {
-  final ayat = await QuranRepository.instance.ayahsOnPage(page);
+    BuildContext context, AppController c, int page,
+    [Riwaya riwaya = Riwaya.doori]) async {
+  final ayat = await riwaya.quran.ayahsOnPage(page);
   await Notes.instance.loadOnce();
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
@@ -124,7 +129,10 @@ Future<void> showPageNotes(
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w700)),
             ),
-            for (final a in ayat) _PageAyah(controller: c, ayah: a),
+            for (final a in ayat)
+              RiwayaScope(
+                  riwaya: riwaya,
+                  child: _PageAyah(controller: c, ayah: a, riwaya: riwaya)),
           ],
         ),
       ),
@@ -133,17 +141,19 @@ Future<void> showPageNotes(
 }
 
 class _PageAyah extends StatelessWidget {
-  const _PageAyah({required this.controller, required this.ayah});
+  const _PageAyah(
+      {required this.controller, required this.ayah, required this.riwaya});
+  final Riwaya riwaya;
   final AppController controller;
   final Ayah ayah;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final note = Notes.instance.of(ayah.sura, ayah.aya);
+    final note = Notes.instance.of(ayah.sura, ayah.aya, riwaya);
     return InkWell(
       key: Key('note ${ayah.sura}:${ayah.aya}'),
-      onTap: () => editNote(context, controller, ayah.sura, ayah.aya),
+      onTap: () => editNote(context, controller, ayah.sura, ayah.aya, riwaya),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
         child: Column(
@@ -160,7 +170,7 @@ class _PageAyah extends StatelessWidget {
                           color: scheme.primary)),
                 ),
                 Expanded(
-                  child: Text(showWasl(ayah.text),
+                  child: Text(riwaya.show(ayah.text),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textDirection: TextDirection.rtl,

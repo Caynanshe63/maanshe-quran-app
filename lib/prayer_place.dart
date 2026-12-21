@@ -25,6 +25,11 @@ class PrayerPlace extends ChangeNotifier {
     Prayer.isha: 15,
   };
   static const maxWait = 60;
+
+  /// Minutes the adhan of the user's mosque is after (or before) the time
+  /// worked out.
+  static const maxShift = 30;
+  Map<Prayer, int> shift = const {};
   Map<Prayer, int> wait = usualWait;
   bool loaded = false;
 
@@ -35,7 +40,14 @@ class PrayerPlace extends ChangeNotifier {
     lng = double.tryParse(s['prayer_lng'] ?? '') ?? 0;
     method = PrayerMethod.parse(s['prayer_method']);
     hanafi = s['prayer_hanafi'] == '1';
-    final w = (s['prayer_iqama'] ?? '').split(',').map(int.tryParse).toList();
+    List<int?> numbers(String key) =>
+        (s[key] ?? '').split(',').map(int.tryParse).toList();
+    final off = numbers('prayer_shift');
+    shift = {
+      for (final (i, p) in usualWait.keys.indexed)
+        p: (i < off.length ? off[i] : null)?.clamp(-maxShift, maxShift) ?? 0,
+    };
+    final w = numbers('prayer_iqama');
     wait = {
       for (final (i, p) in usualWait.keys.indexed)
         p: (i < w.length ? w[i] : null)?.clamp(0, maxWait) ?? usualWait[p]!,
@@ -57,6 +69,14 @@ class PrayerPlace extends ChangeNotifier {
     this.method = method ?? this.method;
     this.hanafi = hanafi ?? this.hanafi;
     return _save();
+  }
+
+  Future<void> setShift(Prayer p, int minutes) {
+    shift = {...shift, p: minutes.clamp(-maxShift, maxShift)};
+    notifyListeners();
+    return _db.setSettings({
+      'prayer_shift': [for (final p in usualWait.keys) shift[p] ?? 0].join(','),
+    });
   }
 
   /// 0 minutes: no iqama is shown for [p].
@@ -87,7 +107,8 @@ class PrayerPlace extends ChangeNotifier {
   }
 
   Map<Prayer, DateTime>? times(DateTime day) =>
-      prayerTimes(day, lat, lng, method: method, hanafi: hanafi);
+      prayerTimes(day, lat, lng, method: method, hanafi: hanafi)?.map(
+          (p, at) => MapEntry(p, at.add(Duration(minutes: shift[p] ?? 0))));
 
   /// The next of the five prayers after [now], or the one whose adhan was
   /// and whose iqama is still to come.
