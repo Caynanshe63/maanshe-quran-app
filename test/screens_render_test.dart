@@ -117,7 +117,7 @@ void main() {
     await settle();
     await tester.tap(find.text('Save'));
     await settle();
-    for (final tab in ['Adhkar', 'Settings', 'Quran']) {
+    for (final tab in ['Adhkar', 'Settings', 'Study', 'Quran']) {
       await tester.tap(find.text(tab).last);
       await settle();
       await shot(tab.toLowerCase());

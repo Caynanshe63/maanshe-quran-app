@@ -125,6 +125,7 @@ const somali = {
   // navigation and common
   'Home': 'Hoyga',
   'Quran': 'Quraan',
+  'Study': 'Cilmi',
   'Adhkar': 'Adkaar',
   'Bookmarks': 'Calaamado',
   'Settings': 'Dejinta',
@@ -448,7 +449,6 @@ const somali = {
   'Hadith of the day': 'Xadiiska maanta',
   'All hadith': 'Dhammaan xadiisyada',
   'Rulings of prayer': 'Axkaamta salaadda',
-  'Purity and prayer, in short': 'Daahirnimada iyo salaadda oo kooban',
   'Purity': 'Daahirnimo',
   'Prayer': 'Salaad',
   'In Arabic': 'Af-Carabi',

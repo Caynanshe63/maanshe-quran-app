@@ -1,11 +1,11 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 import '../main.dart';
-import '../widgets/pill_tabs.dart';
 import '../widgets/tile.dart';
 
 /// Words in both languages of the app.
@@ -49,65 +49,66 @@ Future<List<RulingGroup>> loadRulings() async {
   ];
 }
 
-/// Purity and prayer on one page: a card for each matter, and a rule opens
-/// where it stands.
-class AhkamScreen extends StatefulWidget {
-  const AhkamScreen({super.key});
+/// The rules of purity, or those of prayer: a card for each matter. A rule
+/// opens where it stands, and closes the one that was open.
+class RulingList extends StatefulWidget {
+  const RulingList({super.key, required this.prayer});
+  final bool prayer;
 
   @override
-  State<AhkamScreen> createState() => _AhkamScreenState();
+  State<RulingList> createState() => _RulingListState();
 }
 
-class _AhkamScreenState extends State<AhkamScreen> {
-  late final Future<List<RulingGroup>> _groups = loadRulings();
-  int _part = 0;
+class _RulingListState extends State<RulingList> {
+  late final Future<List<RulingGroup>> _all = loadRulings();
+  final _bodies = <String, GlobalKey>{};
+  String? _open;
 
-  @override
-  Widget build(BuildContext context) {
-    final soft = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Scaffold(
-      appBar: AppBar(title: Text(context.t('Rulings of prayer'))),
-      body: FutureBuilder(
-        future: _groups,
-        builder: (context, snap) {
-          final groups = snap.data;
-          if (groups == null) return const SizedBox.shrink();
-          return ListView(
-            key: PageStorageKey('ahkam$_part'),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            children: [
-              PillTabs(
-                names: [context.t('Purity'), context.t('Prayer')],
-                selected: _part,
-                onSelected: (i) => setState(() => _part = i),
-              ),
-              for (final g in groups)
-                if (g.prayer == (_part == 1)) _GroupCard(g),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 18, 8, 0),
-                child: Text(
-                    context.t(
-                        'According to the Shafi‘i school. Ask a scholar about what is not clear to you.'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, height: 1.4, color: soft)),
-              ),
-            ],
-          );
-        },
-      ),
-    );
+  /// [row]: the row that was tapped. It stays under the finger, also when
+  /// the text that closes was above it.
+  void _toggle(BuildContext row, String id) {
+    final body = _bodies[_open]?.currentContext?.findRenderObject();
+    final tapped = row.findRenderObject();
+    if (_open != id && body is RenderBox && tapped is RenderBox) {
+      final above = body.localToGlobal(Offset.zero).dy <
+          tapped.localToGlobal(Offset.zero).dy;
+      if (above) {
+        final position = Scrollable.of(row).position;
+        position.jumpTo(math.max(0, position.pixels - body.size.height));
+      }
+    }
+    setState(() => _open = _open == id ? null : id);
   }
-}
-
-String _in(BuildContext context, Words w) =>
-    context.lang == AppLang.so ? w.so : w.en;
-
-class _GroupCard extends StatelessWidget {
-  const _GroupCard(this.group);
-  final RulingGroup group;
 
   @override
-  Widget build(BuildContext context) => Tile(
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _all,
+        builder: (context, snap) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final g in snap.data ?? const <RulingGroup>[])
+                if (g.prayer == widget.prayer) _card(context, g),
+              if (snap.hasData)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 18, 8, 0),
+                  child: Text(
+                      context.t(
+                          'According to the Shafi‘i school. Ask a scholar about what is not clear to you.'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 14,
+                          height: 1.4,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant)),
+                ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _card(BuildContext context, RulingGroup group) => Tile(
         margin: const EdgeInsets.only(top: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,7 +126,17 @@ class _GroupCard extends StatelessWidget {
             ),
             for (final (i, r) in group.rules.indexed) ...[
               if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
-              _RuleRow(r),
+              Builder(
+                builder: (row) => _RuleName(
+                    name: _in(context, r.name),
+                    open: _open == r.id,
+                    onTap: () => _toggle(row, r.id)),
+              ),
+              if (_open == r.id)
+                KeyedSubtree(
+                  key: _bodies[r.id] ??= GlobalKey(),
+                  child: _RuleText(r),
+                ),
             ],
             const SizedBox(height: 6),
           ],
@@ -133,8 +144,50 @@ class _GroupCard extends StatelessWidget {
       );
 }
 
-class _RuleRow extends StatelessWidget {
-  const _RuleRow(this.rule);
+String _in(BuildContext context, Words w) =>
+    context.lang == AppLang.so ? w.so : w.en;
+
+class _RuleName extends StatelessWidget {
+  const _RuleName(
+      {required this.name, required this.open, required this.onTap});
+  final String name;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        expanded: open,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(name,
+                      style: TextStyle(
+                          fontSize: 16,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                          color: open ? accent(context) : null)),
+                ),
+                const SizedBox(width: 8),
+                AnimatedRotation(
+                  turns: open ? .5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(Icons.expand_more,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class _RuleText extends StatelessWidget {
+  const _RuleText(this.rule);
   final Ruling rule;
 
   @override
@@ -142,62 +195,57 @@ class _RuleRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     const text = TextStyle(fontSize: 16, height: 1.45);
     var n = 0;
-    return ExpansionTile(
-      key: PageStorageKey(rule.id),
-      shape: const Border(),
-      collapsedShape: const Border(),
-      tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      title: Text(_in(context, rule.name),
-          style: const TextStyle(
-              fontSize: 16, height: 1.3, fontWeight: FontWeight.w600)),
-      children: [
-        for (final p in rule.points)
-          if (p.en.startsWith('# '))
-            Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 6),
-              child: Text(_in(context, p).substring(2),
-                  style: text.copyWith(fontWeight: FontWeight.w700)),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 30,
-                    // points under headings are not one count
-                    child: Text(rule.hasHeadings ? '•' : '${++n}.',
-                        style: text.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: accent(context))),
-                  ),
-                  Expanded(child: Text(_in(context, p), style: text)),
-                ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final p in rule.points)
+            if (p.en.startsWith('# '))
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 6),
+                child: Text(_in(context, p).substring(2),
+                    style: text.copyWith(fontWeight: FontWeight.w700)),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 30,
+                      // points under headings are not one count
+                      child: Text(rule.hasHeadings ? '•' : '${++n}.',
+                          style: text.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: accent(context))),
+                    ),
+                    Expanded(child: Text(_in(context, p), style: text)),
+                  ],
+                ),
               ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+            decoration: BoxDecoration(
+              color: gold.withValues(alpha: .1),
+              borderRadius: BorderRadius.circular(12),
             ),
-        const SizedBox(height: 4),
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-          decoration: BoxDecoration(
-            color: gold.withValues(alpha: .1),
-            borderRadius: BorderRadius.circular(12),
+            child: Semantics(
+              label: context.t('In Arabic'),
+              child: Text(rule.arabic,
+                  textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                      fontFamily: arabicUiFont,
+                      fontSize: 17,
+                      height: 1.8,
+                      color: scheme.onSurfaceVariant)),
+            ),
           ),
-          child: Semantics(
-            label: context.t('In Arabic'),
-            child: Text(rule.arabic,
-                textDirection: TextDirection.rtl,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontFamily: arabicUiFont,
-                    fontSize: 17,
-                    height: 1.8,
-                    color: scheme.onSurfaceVariant)),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

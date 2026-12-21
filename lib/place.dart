@@ -57,7 +57,7 @@ class Place extends NavigatorObserver {
     final screen = _screen(top);
     savePlace(
       jsonEncode({
-        'tabs': tab, // the five tabs, since Hisn joined Adhkar
+        'tabs': tab, // the tabs, since Hisn joined Adhkar
         'scroll': scroll,
         'screen': screen,
         'item': item,

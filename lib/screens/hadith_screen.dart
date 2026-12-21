@@ -16,14 +16,25 @@ void openHadith(BuildContext context, Hadith h,
         builder: (_) => HadithReader(hadith: h, among: among)));
 
 /// The Somali hadith of HadeethEnc.com: seven parts, and a search.
-class HadithScreen extends StatefulWidget {
+class HadithScreen extends StatelessWidget {
   const HadithScreen({super.key});
 
   @override
-  State<HadithScreen> createState() => _HadithScreenState();
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(context.t('Hadith'))),
+        body: const HadithParts(),
+      );
 }
 
-class _HadithScreenState extends State<HadithScreen> {
+/// What is on it; also shown on the page "Study".
+class HadithParts extends StatefulWidget {
+  const HadithParts({super.key});
+
+  @override
+  State<HadithParts> createState() => _HadithPartsState();
+}
+
+class _HadithPartsState extends State<HadithParts> {
   String _query = '';
   Future<List<Hadith>>? _found;
 
@@ -33,26 +44,23 @@ class _HadithScreenState extends State<HadithScreen> {
       });
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(context.t('Hadith'))),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-          children: [
-            TextField(
-              key: const Key('hadithSearch'),
-              onChanged: _search,
-              decoration: InputDecoration(
-                hintText: context.t('Search hadith'),
-                prefixIcon: const Icon(Icons.search),
-              ),
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        children: [
+          TextField(
+            key: const Key('hadithSearch'),
+            onChanged: _search,
+            decoration: InputDecoration(
+              hintText: context.t('Search hadith'),
+              prefixIcon: const Icon(Icons.search),
             ),
-            const SizedBox(height: 12),
-            if (_query.trim().length >= 2)
-              _HadithList(future: _found!)
-            else
-              for (final p in hadithParts) _PartTile(part: p),
-          ],
-        ),
+          ),
+          const SizedBox(height: 12),
+          if (_query.trim().length >= 2)
+            _HadithList(future: _found!)
+          else
+            for (final p in hadithParts) _PartTile(part: p),
+        ],
       );
 }
 

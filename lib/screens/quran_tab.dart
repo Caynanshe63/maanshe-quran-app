@@ -4,16 +4,14 @@ import '../app_controller.dart';
 import '../main.dart';
 import '../riwaya.dart';
 import '../widgets/tile.dart';
-import 'ahkam_screen.dart';
-import 'hadith_screen.dart';
 import 'learn_screen.dart';
 import 'reader_common.dart';
 import 'riwaya_screens.dart';
 import 'search_screen.dart';
 import '../l10n.dart';
 
-/// Six cards: the two riwayat as the covers of two mushafs, learning to
-/// read, where the riwayat differ, the hadith, and the rulings of prayer.
+/// Four cards: the two riwayat as the covers of two mushafs, learning to
+/// read, and where the riwayat differ.
 class QuranTab extends StatelessWidget {
   const QuranTab({super.key, required this.controller});
   final AppController controller;
@@ -85,35 +83,6 @@ class QuranTab extends StatelessWidget {
                     subtitle: context.t('Ad-Duri and Hafs side by side'),
                     arabic: 'الفروق',
                     onTap: () => open(DifferencesScreen(controller: c)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _Card(
-                    key: const Key('hadith'),
-                    icon: Icons.format_quote_rounded,
-                    title: context.t('Hadith'),
-                    subtitle: context.t('Hadith in Somali, explained'),
-                    arabic: 'الحديث',
-                    onTap: () => openHadiths(context),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _Card(
-                    key: const Key('ahkam'),
-                    icon: Icons.checklist_rounded,
-                    title: context.t('Rulings of prayer'),
-                    subtitle: context.t('Purity and prayer, in short'),
-                    arabic: 'الأحكام',
-                    onTap: () => open(const AhkamScreen()),
                   ),
                 ),
               ],

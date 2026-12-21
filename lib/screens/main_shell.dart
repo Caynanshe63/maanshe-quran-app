@@ -14,6 +14,7 @@ import 'qibla_screen.dart';
 import 'quran_tab.dart';
 import 'salah_screen.dart';
 import 'settings_screen.dart';
+import 'study_tab.dart';
 import '../l10n.dart';
 import '../widgets/bottom_bar.dart';
 import '../place.dart';
@@ -21,7 +22,7 @@ import '../prayer_notices.dart';
 import '../prayer_place.dart';
 import 'reader_common.dart';
 
-/// The five main sections with the navigation bar at the bottom.
+/// The six main sections with the navigation bar at the bottom.
 class MainShell extends StatefulWidget {
   const MainShell({super.key, required this.controller});
   final AppController controller;
@@ -31,6 +32,10 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
+  /// The sections as they stand in the bar. "Study" came last: the others
+  /// keep the numbers under which a place was saved.
+  static const _inBar = [0, 1, 5, 2, 3, 4];
+
   int _tab = 0;
   int _bookmarkVisits = 0;
   final _opened = {0}; // the tabs that are built
@@ -45,6 +50,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       1 => QuranTab(controller: c),
       2 => const AdhkarScreen(),
       3 => BookmarksScreen(controller: c, visit: _bookmarkVisits),
+      5 => const StudyTab(),
       _ => SettingsScreen(controller: c),
     };
   }
@@ -53,7 +59,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// are there when they are opened.
   void _buildAhead() {
     _ahead = Timer.periodic(const Duration(milliseconds: 700), (timer) {
-      final next = [1, 2, 3, 4].where((i) => !_opened.contains(i));
+      final next = _inBar.where((i) => !_opened.contains(i));
       if (next.isEmpty) {
         timer.cancel();
       } else if (!_touched && (ModalRoute.isCurrentOf(context) ?? true)) {
@@ -63,7 +69,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   bool _touched = false; // a finger is on the screen
-  final _scrolls = [for (var i = 0; i < 5; i++) ScrollController()];
+  final _scrolls = [for (var i = 0; i < _inBar.length; i++) ScrollController()];
 
   @override
   void initState() {
@@ -82,7 +88,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Future<void> _restore() async {
     final was = Place.instance.restored();
     if (was == null) return;
-    final tab = was.tab.clamp(0, 4);
+    final tab = was.tab.clamp(0, _inBar.length - 1);
     if (tab == 3) {
       _bookmarkVisits++;
     } else {
@@ -181,7 +187,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           child: IndexedStack(
             index: _tab,
             children: [
-              for (var i = 0; i < 5; i++)
+              for (var i = 0; i < _inBar.length; i++)
                 if (!_opened.contains(i))
                   const SizedBox.shrink()
                 else
@@ -199,17 +205,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           listenable: Listenable.merge(
               [widget.controller, widget.controller.wird, Hifz.instance]),
           builder: (context, _) => BottomBar(
-          selected: _tab,
+          selected: _inBar.indexOf(_tab),
           // a dot on Settings when a copy of the data is due
           dots: {
             if (widget.controller
                 .backupDue(memorising: Hifz.instance.surahs.isNotEmpty))
-              4,
+              _inBar.indexOf(4),
           },
-          onSelected: _open,
+          onSelected: (i) => _open(_inBar[i]),
           items: [
             (Icons.home_outlined, Icons.home, context.t('Home')),
             (Icons.menu_book_outlined, Icons.menu_book, context.t('Quran')),
+            (Icons.school_outlined, Icons.school, context.t('Study')),
             (
               Icons.wb_twilight_outlined,
               Icons.wb_twilight,

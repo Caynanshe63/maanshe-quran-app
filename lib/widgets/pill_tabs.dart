@@ -35,17 +35,22 @@ class PillTabs extends StatelessWidget {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 44),
                         child: Center(
-                          child: Text(name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: i == selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: i == selected
-                                      ? scheme.onPrimary
-                                      : scheme.onSurfaceVariant)),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(name,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: i == selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: i == selected
+                                          ? scheme.onPrimary
+                                          : scheme.onSurfaceVariant)),
+                            ),
+                          ),
                         ),
                       ),
                     ),
