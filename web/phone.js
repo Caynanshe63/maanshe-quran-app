@@ -169,5 +169,17 @@
     },
   };
 
-  window.mqPhone = { compass, notices, awake };
+  // On the home screen of an iPhone, a swipe from the edge is the app's own
+  // way back. Safari has one too: it draws its picture of the page before,
+  // which here is the start screen, over the app. So it gets no page before
+  // (phone_web.dart), and no touch that starts at the edge.
+  const ownBack = navigator.standalone === true;
+  if (ownBack) {
+    window.addEventListener('touchstart', (e) => {
+      const x = e.touches[0].clientX;
+      if (e.cancelable && (x < 24 || x > window.innerWidth - 24)) e.preventDefault();
+    }, { capture: true, passive: false });
+  }
+
+  window.mqPhone = { compass, notices, awake, ownBack };
 })();

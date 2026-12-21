@@ -1,4 +1,5 @@
 import 'dart:js_interop';
+import 'dart:ui_web' as ui_web;
 
 // web/phone.js
 @JS('mqPhone.compass.asks')
@@ -9,6 +10,8 @@ external JSPromise<JSBoolean> _start(JSFunction onHeading);
 external void _stop();
 @JS('mqPhone.awake.set')
 external void _awake(bool on);
+@JS('mqPhone.ownBack')
+external bool get _ownBack;
 @JS('mqPhone.notices.state')
 external JSPromise<JSString> _state();
 @JS('mqPhone.notices.on')
@@ -35,6 +38,12 @@ Future<String> noticesOn(String server, String list, String mark) async =>
 Future<void> noticesOff(String server) => _off(server).toDart;
 Future<void> renewNotices(String server, String list, String mark) =>
     _renew(server, list, mark).toDart;
+
+/// On the home screen of an iPhone: no entry in the browser's history, so
+/// that a swipe from the edge is the app's alone. Before anything else.
+void useOwnBack() {
+  if (_ownBack) ui_web.urlStrategy = null;
+}
 
 /// Keeps the screen on while the Quran moves by itself.
 void keepAwake(bool on) => _awake(on);

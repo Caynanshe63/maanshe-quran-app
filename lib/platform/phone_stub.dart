@@ -9,4 +9,5 @@ Future<String> noticeState() async => 'no';
 Future<String> noticesOn(String server, String list, String mark) async => 'no';
 Future<void> noticesOff(String server) async {}
 Future<void> renewNotices(String server, String list, String mark) async {}
+void useOwnBack() {}
 void keepAwake(bool on) {}

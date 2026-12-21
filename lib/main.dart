@@ -7,6 +7,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'app_controller.dart';
 import 'l10n.dart';
 import 'place.dart';
+import 'platform/phone.dart';
 import 'screens/main_shell.dart';
 import 'widgets/quran_ink.dart';
 
@@ -74,6 +75,7 @@ const quranFont = 'Doori';
 const arabicUiFont = 'ArabicUi';
 
 Future<void> main() async {
+  useOwnBack();
   WidgetsFlutterBinding.ensureInitialized();
   // Web / iPhone home-screen app: SQLite runs as WebAssembly, stored in the
   // browser (IndexedDB), so it keeps working offline.
