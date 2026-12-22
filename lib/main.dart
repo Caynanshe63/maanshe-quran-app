@@ -157,7 +157,12 @@ ThemeData buildTheme(Brightness b) {
       foregroundColor: dark ? const Color(0xFFF2E8D9) : const Color(0xFF2B2118),
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
+      // A style given here replaces the theme's font, so each one names the
+      // fallbacks again: otherwise an Arabic word fetches a font from the
+      // internet, and without it shows empty boxes.
       titleTextStyle: TextStyle(
+          fontFamily: _uiFont,
+          fontFamilyFallback: _fallback,
           fontSize: 20,
           fontWeight: FontWeight.w700,
           color: dark ? const Color(0xFFF2E8D9) : const Color(0xFF2B2118)),
@@ -166,11 +171,15 @@ ThemeData buildTheme(Brightness b) {
     listTileTheme: ListTileThemeData(
       titleTextStyle: TextStyle(
           fontFamily: _uiFont,
+          fontFamilyFallback: _fallback,
           fontSize: 15.5,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface),
       subtitleTextStyle: TextStyle(
-          fontFamily: _uiFont, fontSize: 12.5, color: scheme.onSurfaceVariant),
+          fontFamily: _uiFont,
+          fontFamilyFallback: _fallback,
+          fontSize: 12.5,
+          color: scheme.onSurfaceVariant),
     ),
     // back: a chevron in a soft rounded square, on every page
     actionIconTheme: ActionIconThemeData(
