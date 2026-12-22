@@ -272,6 +272,8 @@ void main() {
             theme: buildTheme(Brightness.light),
             home: MushafScreen(controller: c, initialPage: 50))));
     await settle(tester);
+    // under the page number: the hizb, and what is left of juz 3 (to page 61)
+    expect(find.text('Hizb 5  ·  11 pages left in the juz'), findsOneWidget);
 
     await tester.dragFrom(const Offset(100, 400), const Offset(250, 0));
     await settle(tester);

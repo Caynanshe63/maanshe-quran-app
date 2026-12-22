@@ -6,6 +6,15 @@
 /// differ, the mark of this mushaf is used (for example hizb 22 at 10:31).
 /// Juz 11 and 26 begin at the sign of the mushaf, 9:95 and 46:1, not where
 /// the data's juz numbers change (see tool/build_quran_db.py).
+/// The hizb (1 to 60) the ayah [sura]:[aya] of Ad-Duri is in.
+int hizbOf(int sura, int aya) {
+  var n = 1;
+  for (final (i, (s, a)) in hizbStarts.indexed) {
+    if (s < sura || (s == sura && a <= aya)) n = i + 1;
+  }
+  return n;
+}
+
 const hizbStarts = <(int, int)>[
   (1, 1), (2, 74), // juz 1
   (2, 141), (2, 201), // juz 2

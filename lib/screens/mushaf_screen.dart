@@ -9,6 +9,7 @@ import '../data/difference_marks.dart';
 import '../widgets/difference_pop.dart';
 import '../data/translation.dart';
 import '../db/app_database.dart';
+import '../data/hizb.dart';
 import '../main.dart';
 import '../models/surah.dart';
 import '../notes.dart';
@@ -57,6 +58,13 @@ class _MushafScreenState extends State<MushafScreen> {
   String? _upTo;
   late int _page;
   Ayah? _first; // first ayah on the current page
+  // The ayah it was opened at, coloured until the page is turned; not when
+  // it is the first of the page, which says nothing more than the page.
+  (int, int)? _stopped;
+  // The last page of the juz, and the hizb (Ad-Duri only: its table is
+  // checked against the signs of the mushaf).
+  int? _juzEnd;
+  int? _hizb;
   // The surah of the title: the one the page was opened for, if it begins
   // further down the page.
   int? _sura;
@@ -115,7 +123,8 @@ class _MushafScreenState extends State<MushafScreen> {
   /// "1:30" on a page.
   String _perPage(BuildContext context) {
     final s = _seconds[c.autoSpeed];
-    return context.t('{0} a page', ['${s ~/ 60}:${'${s % 60}'.padLeft(2, '0')}']);
+    return context
+        .t('{0} a page', ['${s ~/ 60}:${'${s % 60}'.padLeft(2, '0')}']);
   }
 
   @override
@@ -192,6 +201,7 @@ class _MushafScreenState extends State<MushafScreen> {
     final first = await _quran.firstAyahOnPage(page);
     final marked = await AppDatabase.instance
         .isBookmarked(first.sura, first.aya, widget.riwaya);
+    final juzEnd = await _lastPageOfJuz(first.juz);
     if (!mounted || _page != page) return;
     // Keep the exact ayah when the page was opened for it.
     final pos = c.positionOf(widget.riwaya);
@@ -200,6 +210,11 @@ class _MushafScreenState extends State<MushafScreen> {
       _first = first;
       _sura = exact ? pos.sura : first.sura;
       _bookmarked = marked;
+      _juzEnd = juzEnd;
+      _hizb = _main ? hizbOf(first.sura, first.aya) : null;
+      _stopped = exact && (pos.sura, pos.aya) != (first.sura, first.aya)
+          ? (pos.sura, pos.aya)
+          : null;
     });
     if (!exact) {
       c.setPositionOf(widget.riwaya, first.sura, first.aya, page);
@@ -209,15 +224,37 @@ class _MushafScreenState extends State<MushafScreen> {
     }
   }
 
+  /// The page the juz [juz] ends on: the page before the next juz, or the
+  /// page the next juz begins on when it begins further down it.
+  Future<int> _lastPageOfJuz(int juz) async {
+    if (juz >= 30) return totalPages;
+    final next = await _quran.firstOfJuz(juz + 1);
+    final top = await _quran.firstAyahOnPage(next.page);
+    return (top.sura, top.aya) == (next.sura, next.aya)
+        ? next.page - 1
+        : next.page;
+  }
+
+  /// "Hizb 5 · 6 pages left in the juz", under the page number.
+  String _more(BuildContext context) {
+    final end = _juzEnd;
+    return [
+      if (_hizb != null) context.t('Hizb {0}', [_hizb!]),
+      if (end != null)
+        end <= _page
+            ? context.t('Last page of the juz')
+            : context.t('{0} pages left in the juz', [end - _page]),
+    ].join('  ·  ');
+  }
+
   bool _hasNotes = false; // to an ayah of this page
 
   Future<void> _checkNotes(int page) async {
     await Notes.instance.loadOnce();
     final ayat = await _quran.ayahsOnPage(page);
     if (!mounted || _page != page) return;
-    setState(() => _hasNotes =
-        ayat.any((a) =>
-            Notes.instance.of(a.sura, a.aya, widget.riwaya) != null));
+    setState(() => _hasNotes = ayat
+        .any((a) => Notes.instance.of(a.sura, a.aya, widget.riwaya) != null));
   }
 
   void _goTo(int page) {
@@ -255,10 +292,9 @@ class _MushafScreenState extends State<MushafScreen> {
         final (sura, aya) = _at;
         openInOther(context, c, from: widget.riwaya, sura: sura, aya: aya);
       case 'search':
-        Navigator.of(context).push(
-            MaterialPageRoute(
-                builder: (_) =>
-                    SearchScreen(controller: c, riwaya: widget.riwaya)));
+        Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) =>
+                SearchScreen(controller: c, riwaya: widget.riwaya)));
       case 'notes':
         _openNotes();
     }
@@ -279,8 +315,8 @@ class _MushafScreenState extends State<MushafScreen> {
     try {
       final a = await _quran.ayah(sura, aya);
       final all = await Translation.instance.surah(widget.riwaya, sura);
-      final marked = await AppDatabase.instance
-          .isBookmarked(sura, aya, widget.riwaya);
+      final marked =
+          await AppDatabase.instance.isBookmarked(sura, aya, widget.riwaya);
       if (a == null || !mounted) return;
       await showAyahActions(context, c,
           ayah: a,
@@ -378,6 +414,7 @@ class _MushafScreenState extends State<MushafScreen> {
                     controller: c,
                     page: _min + i,
                     riwaya: widget.riwaya,
+                    stopped: _min + i == _page ? _stopped : null,
                     onAyah: _openAyah),
               ),
             );
@@ -387,64 +424,69 @@ class _MushafScreenState extends State<MushafScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final surah = c.surahOf(widget.riwaya,
-        _sura ?? (_main ? c.surahForPage(_page).number : 1));
+    final surah = c.surahOf(
+        widget.riwaya, _sura ?? (_main ? c.surahForPage(_page).number : 1));
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: _full ? null : AppBar(
-        titleSpacing: 0,
-        title: ReaderTitle(
-          surah: '${surah.nameEn} · ${surah.nameAr}',
-          riwaya: widget.riwaya,
-          onTap: widget.wird ? null : _pickSurah,
-        ),
-        actions: [
-          // Shown where there is a note; to write one is in the menu.
-          if (_hasNotes)
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: context.t('Notes'),
-              icon: Icon(Icons.edit_note, color: accent(context)),
-              onPressed: _openNotes,
+      appBar: _full
+          ? null
+          : AppBar(
+              titleSpacing: 0,
+              title: ReaderTitle(
+                surah: '${surah.nameEn} · ${surah.nameAr}',
+                riwaya: widget.riwaya,
+                onTap: widget.wird ? null : _pickSurah,
+              ),
+              actions: [
+                // Shown where there is a note; to write one is in the menu.
+                if (_hasNotes)
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: context.t('Notes'),
+                    icon: Icon(Icons.edit_note, color: accent(context)),
+                    onPressed: _openNotes,
+                  ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: context.t('Bookmark'),
+                  icon: Icon(
+                      _bookmarked ? Icons.bookmark : Icons.bookmark_border),
+                  onPressed: _toggleBookmark,
+                ),
+                IconButton(
+                  key: const Key('meaning'),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: context.t('Somali translation'),
+                  icon: const Icon(Icons.translate),
+                  onPressed: () => _showMeanings(context, widget.riwaya, _page),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: context.t('Text size'),
+                  icon: const Icon(Icons.format_size),
+                  onPressed: () => _showDisplay(context, c,
+                      zoomIn: () => _zoomTo(1.5),
+                      fullScreen: () => _setFull(true),
+                      byAyah: _otherMode),
+                ),
+                PopupMenuButton<String>(
+                  key: const Key('readerMenu'),
+                  onSelected: _onMenu,
+                  itemBuilder: (_) => [
+                    if (!widget.wird)
+                      PopupMenuItem(
+                          value: 'riwaya',
+                          child: Text(context.t('Read in {0}',
+                              [context.t(otherRiwaya(widget.riwaya).name)]))),
+                    PopupMenuItem(
+                        value: 'search', child: Text(context.t('Search'))),
+                    PopupMenuItem(
+                        value: 'notes', child: Text(context.t('Notes'))),
+                  ],
+                ),
+              ],
             ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: context.t('Bookmark'),
-            icon: Icon(_bookmarked ? Icons.bookmark : Icons.bookmark_border),
-            onPressed: _toggleBookmark,
-          ),
-          IconButton(
-            key: const Key('meaning'),
-            visualDensity: VisualDensity.compact,
-            tooltip: context.t('Somali translation'),
-            icon: const Icon(Icons.translate),
-            onPressed: () => _showMeanings(context, widget.riwaya, _page),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: context.t('Text size'),
-            icon: const Icon(Icons.format_size),
-            onPressed: () => _showDisplay(context, c,
-                zoomIn: () => _zoomTo(1.5),
-                fullScreen: () => _setFull(true),
-                byAyah: _otherMode),
-          ),
-          PopupMenuButton<String>(
-            key: const Key('readerMenu'),
-            onSelected: _onMenu,
-            itemBuilder: (_) => [
-              if (!widget.wird)
-                PopupMenuItem(
-                    value: 'riwaya',
-                    child: Text(context.t('Read in {0}',
-                        [context.t(otherRiwaya(widget.riwaya).name)]))),
-              PopupMenuItem(value: 'search', child: Text(context.t('Search'))),
-              PopupMenuItem(value: 'notes', child: Text(context.t('Notes'))),
-            ],
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Stack(
           children: [
@@ -488,54 +530,76 @@ class _MushafScreenState extends State<MushafScreen> {
               ),
             )
           : _full && !(widget.wird && _page == _max)
-          ? null
-          : SafeArea(
-        top: false,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: scheme.outlineVariant))),
-          child: Row(
-            children: [
-              // The last page of the wird has Finish in place of "next".
-              if (widget.wird && _page == _max)
-                Expanded(child: FinishWirdButton(controller: c, upTo: _upTo))
-              else ...[
-                IconButton(
-                  tooltip: context.t('Next page'),
-                  onPressed: _page < _max ? () => _goTo(_page + 1) : null,
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                IconButton(
-                  key: const Key('auto'),
-                  tooltip: context.t('Turn pages by itself'),
-                  onPressed: _auto || _page >= _max ? null : _startAuto,
-                  icon: const Icon(Icons.play_circle_outline),
-                ),
-                Expanded(
-                  child: TextButton(
-                    onPressed: () async {
-                      final p = await askNumber(context,
-                          title: context.t('Go to page'),
-                          initial: _page,
-                          min: _min,
-                          max: _max);
-                      if (p != null) _goTo(p);
-                    },
-                    child: Text(_position(context),
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
+              ? null
+              : SafeArea(
+                  top: false,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                        border: Border(
+                            top: BorderSide(color: scheme.outlineVariant))),
+                    child: Row(
+                      children: [
+                        // The last page of the wird has Finish in place of "next".
+                        if (widget.wird && _page == _max)
+                          Expanded(
+                              child:
+                                  FinishWirdButton(controller: c, upTo: _upTo))
+                        else ...[
+                          IconButton(
+                            tooltip: context.t('Next page'),
+                            onPressed:
+                                _page < _max ? () => _goTo(_page + 1) : null,
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+                          IconButton(
+                            key: const Key('auto'),
+                            tooltip: context.t('Turn pages by itself'),
+                            onPressed:
+                                _auto || _page >= _max ? null : _startAuto,
+                            icon: const Icon(Icons.play_circle_outline),
+                          ),
+                          Expanded(
+                            child: TextButton(
+                              onPressed: () async {
+                                final p = await askNumber(context,
+                                    title: context.t('Go to page'),
+                                    initial: _page,
+                                    min: _min,
+                                    max: _max);
+                                if (p != null) _goTo(p);
+                              },
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(_position(context),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis),
+                                  if (_more(context).isNotEmpty)
+                                    Text(_more(context),
+                                        key: const Key('juzLeft'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: scheme.onSurfaceVariant)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        IconButton(
+                          tooltip: context.t('Previous page'),
+                          onPressed:
+                              _page > _min ? () => _goTo(_page - 1) : null,
+                          icon: const Icon(Icons.chevron_right),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
-              IconButton(
-                tooltip: context.t('Previous page'),
-                onPressed: _page > _min ? () => _goTo(_page - 1) : null,
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -710,10 +774,12 @@ class _PageItem extends StatefulWidget {
       {required this.controller,
       required this.page,
       required this.riwaya,
-      required this.onAyah});
+      required this.onAyah,
+      this.stopped});
   final AppController controller;
   final int page;
   final Riwaya riwaya;
+  final (int, int)? stopped;
   final void Function(int sura, int aya) onAyah;
 
   @override
@@ -730,9 +796,9 @@ class _PageItemState extends State<_PageItem> {
   Map<(int, int), Set<int>> _marks = const {};
 
   /// A tapped coloured word: what the other riwaya reads there.
-  void _onMark(int sura, int aya, int word, Offset at) => showDifferencePop(
-      context,
-      at: at, riwaya: widget.riwaya, sura: sura, aya: aya, word: word);
+  void _onMark(int sura, int aya, int word, Offset at) =>
+      showDifferencePop(context,
+          at: at, riwaya: widget.riwaya, sura: sura, aya: aya, word: word);
 
   void _onAyah(int sura, int aya) => widget.onAyah(sura, aya);
 
@@ -753,13 +819,17 @@ class _PageItemState extends State<_PageItem> {
   // out again each time another page becomes the current one.
   MushafPage? _shown;
   MushafPage _page(BuildContext context, List<MushafLine> lines) {
-    final marks = controller.showDiffs ? _marks : const <(int, int), Set<int>>{};
+    final marks =
+        controller.showDiffs ? _marks : const <(int, int), Set<int>>{};
     final mark = diffColor(context);
     final s = _shown;
+    final tint = gold.withValues(alpha: .22);
     if (s != null &&
         s.zoom == controller.pageZoom &&
         identical(s.marks, marks) &&
-        s.mark == mark) {
+        s.mark == mark &&
+        s.stopped == widget.stopped &&
+        s.tint == tint) {
       return s;
     }
     return _shown = MushafPage(
@@ -770,7 +840,9 @@ class _PageItemState extends State<_PageItem> {
         marks: marks,
         mark: mark,
         onMark: _onMark,
-        onAyah: _onAyah);
+        onAyah: _onAyah,
+        stopped: widget.stopped,
+        tint: tint);
   }
 
   @override

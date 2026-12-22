@@ -100,6 +100,15 @@ void main() {
     }
   });
 
+  test('the hizb of an ayah', () {
+    expect(hizbOf(1, 1), 1);
+    expect(hizbOf(2, 73), 1);
+    expect(hizbOf(2, 74), 2);
+    expect(hizbOf(9, 94), 20);
+    expect(hizbOf(9, 95), 21);
+    expect(hizbOf(114, 6), 60);
+  });
+
   test('parts for every unit', () async {
     final w = c.wird;
     await w.setGoal(WirdUnit.ayah, 5, startId: 1);

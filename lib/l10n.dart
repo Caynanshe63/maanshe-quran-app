@@ -155,6 +155,9 @@ const somali = {
   'pages {0}–{1}': 'bogagga {0}–{1}',
   'Page {0}': 'Bogga {0}',
   'Juz {0}': 'Juzka {0}',
+  'Hizb {0}': 'Xizbiga {0}',
+  'Last page of the juz': 'Bogga ugu dambeeya ee juzka',
+  '{0} pages left in the juz': '{0} bog ayaa ka haray juzka',
   // reading history
   'Reading history': 'Taariikhda akhriska',
   'Previous month': 'Bishii hore',

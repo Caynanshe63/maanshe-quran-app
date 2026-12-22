@@ -30,6 +30,8 @@ class MushafPage extends StatelessWidget {
     this.mark,
     this.onMark,
     this.onAyah,
+    this.stopped,
+    this.tint,
   });
 
   final int pageNumber;
@@ -49,6 +51,10 @@ class MushafPage extends StatelessWidget {
   /// Called with the ayah that was tapped, beside the coloured words.
   final void Function(int sura, int aya)? onAyah;
 
+  /// The ayah the reader stopped at, behind it the colour [tint].
+  final (int, int)? stopped;
+  final Color? tint;
+
   /// Ad-Duri ayat split over two pages: their words are not counted from the
   /// start of the line, so they are not coloured.
   static const _split = {(2, 218), (4, 44), (14, 27), (24, 36), (24, 42)};
@@ -67,7 +73,9 @@ class MushafPage extends StatelessWidget {
 
   List<Size> get _lineSizes => _sizes[pageNumber] ??= [
         for (final l in lines)
-          l.kind == LineKind.ayah ? _measure(_words(l), riwaya.font) : Size.zero,
+          l.kind == LineKind.ayah
+              ? _measure(_words(l), riwaya.font)
+              : Size.zero,
       ];
 
   String _words(MushafLine l) =>
@@ -92,9 +100,8 @@ class MushafPage extends StatelessWidget {
         final fs = zoom > 1
             ? width / 16 * zoom
             : _fit(context, width, box.maxHeight, accent, opening);
-        return _flowing(
-            quranStyle(context, size: fs, color: color, height: 1), width,
-            accent, opening,
+        return _flowing(quranStyle(context, size: fs, color: color, height: 1),
+            width, accent, opening,
             scroll: zoom > 1, height: box.maxHeight);
       }
       final rows = opening ? math.max(lines.length, 8) : _rows;
@@ -229,7 +236,12 @@ class MushafPage extends StatelessWidget {
         TextSpan(style: style.copyWith(height: _flowHeight), children: [
           for (final (i, l) in words.indexed) ...[
             if (i > 0) const TextSpan(text: ' '),
-            quranSpan(riwaya.show(l.text).trim(), const TextStyle(), accent,
+            quranSpan(
+                riwaya.show(l.text).trim(),
+                (l.sura, l.aya) == stopped && tint != null
+                    ? TextStyle(backgroundColor: tint)
+                    : const TextStyle(),
+                accent,
                 marked: _marked(l),
                 mark: mark,
                 onMark: onMark == null
@@ -273,8 +285,7 @@ class MushafPage extends StatelessWidget {
         child: scroll
             ? column
             : ConstrainedBox(
-                constraints: BoxConstraints(minHeight: height),
-                child: column),
+                constraints: BoxConstraints(minHeight: height), child: column),
       ),
     );
   }
@@ -296,8 +307,9 @@ class MushafPage extends StatelessWidget {
             look(context.findRenderObject()!);
             final p = drawn;
             if (p == null) return;
-            final at =
-                p.getPositionForOffset(p.globalToLocal(d.globalPosition)).offset;
+            final at = p
+                .getPositionForOffset(p.globalToLocal(d.globalPosition))
+                .offset;
             var end = 0;
             for (final l in ayat) {
               end += riwaya.show(l.text).trim().length + 1; // and the space
