@@ -90,8 +90,10 @@ void main() {
       expect(id, greaterThan(last));
       last = id;
       final ayah = await QuranRepository.instance.ayahById(id);
-      // every hizb and juz begins at a sign of the mushaf, or a surah
-      expect(a == 1 || ayah.text.contains('۞'), isTrue, reason: '$s:$a');
+      // every hizb and juz begins at a sign of the mushaf, or a surah;
+      // juz 7 where it begins in Hafs, at "latajidanna"
+      expect(a == 1 || ayah.text.contains('۞') || (s, a) == (5, 84), isTrue,
+          reason: '$s:$a');
       if (i.isEven) {
         expect(id, juz[i ~/ 2]['id'], reason: 'juz ${i ~/ 2 + 1}');
       } else {

@@ -136,10 +136,34 @@ void main() {
     await tester.tap(find.byKey(const Key('count 75')));
     await settle();
     await shot('daily');
-    await tester.tap(find.text('Read them one by one'));
+    // only the main adhkar, all of them a tap away
+    final daily = find.byType(ListView).first;
+    await tester.dragUntilVisible(
+        find.byKey(const Key('all adhkar')), daily, const Offset(0, -300));
     await settle();
-    await tester.tap(find.byKey(const Key('count')));
+    expect(find.text('Show all 23'), findsOneWidget);
+    expect(find.byKey(const Key('count 80')), findsNothing);
+    await tester.tap(find.byKey(const Key('all adhkar')));
     await settle();
+    await tester.dragUntilVisible(
+        find.byKey(const Key('all adhkar')), daily, const Offset(0, -300));
+    await settle();
+    expect(find.text('Only the main ones'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('all adhkar')));
+    await settle();
+    await tester.dragUntilVisible(
+        find.text('Read them all'), daily, const Offset(0, 300));
+    await settle();
+    expect(find.text('1 of 12 done'), findsOneWidget);
+    // all on one page; one tap marks even a hundred said
+    await tester.tap(find.text('Read them all'));
+    await settle();
+    expect(find.text('1 of 12 done'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('said 76')));
+    await settle();
+    await tester.tap(find.byKey(const Key('said 76')));
+    await settle();
+    expect(find.text('2 of 12 done'), findsOneWidget);
     await shot('morning');
     await tester.pageBack();
     await settle();

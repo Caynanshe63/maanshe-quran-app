@@ -14,6 +14,7 @@ import '../widgets/celebration.dart';
 import '../widgets/pill_tabs.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
+import 'adhkar_page.dart';
 import 'hisn_screen.dart';
 import 'tasbih_screen.dart';
 
@@ -28,6 +29,15 @@ class AdhkarGroup {
           for (final i in j['items'] as List)
             Dhikr.fromJson(i as Map<String, dynamic>),
         ];
+  /// Only the adhkar of [g] whose ids are in [ids]; kept and counted as [g].
+  AdhkarGroup.part(AdhkarGroup g, Set<int> ids)
+      : id = g.id,
+        en = g.en,
+        ar = g.ar,
+        items = [
+          for (final d in g.items)
+            if (ids.contains(d.id)) d
+        ];
   final String id;
   final String en;
   final String ar;
@@ -37,6 +47,10 @@ class AdhkarGroup {
   int get finished => items.where((d) => left(d) == 0).length;
   bool get isDone => finished == items.length;
 }
+
+/// The best known adhkar of the morning and the evening, shown first; the
+/// others are a tap away ("Show all").
+const mainAdhkar = {75, 76, 77, 78, 79, 82, 83, 84, 86, 87, 88, 91, 97};
 
 enum DhikrPart { text, note, quran }
 
@@ -92,6 +106,23 @@ Future<void> openAdhkar(BuildContext context, AdhkarGroup g,
 Route<void> dhikrRoute(AdhkarGroup g, Dhikr? at) => MaterialPageRoute(
     settings: Place.route('${Place.dhikr}${g.id}'),
     builder: (_) => DhikrReader(group: g, at: at));
+
+/// All the adhkar of [g] on one page, to be read down; [at] is scrolled to.
+void openAdhkarPage(BuildContext context, AdhkarGroup g, {Dhikr? at}) =>
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => AdhkarPage(group: g, at: at)));
+
+/// One tap: said, however many times it is (also 100). With [undo] it is
+/// taken back. After the last one a celebration.
+Future<void> markSaid(BuildContext context, AdhkarGroup g, Dhikr d,
+    {bool undo = false}) async {
+  HapticFeedback.selectionClick();
+  await AdhkarProgress.instance.finish(g.id, d.id, undo: undo);
+  if (undo || !g.isDone || !context.mounted) return;
+  final again =
+      await celebrateAdhkar(context, context.lang.adhkarGroup(g.id, g.en));
+  if (again) await AdhkarProgress.instance.restart(g.id);
+}
 
 void openTasbih(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute(
@@ -202,6 +233,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   /// 0 morning, 1 evening, 2 the other groups.
   int _tab = DateTime.now().hour < 12 ? 0 : 1;
 
+  /// Every morning and evening dhikr, not only [mainAdhkar].
+  bool _all = false;
+
   @override
   void initState() {
     super.initState();
@@ -251,7 +285,14 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               ),
               Expanded(
                 child: _tab < 2
-                    ? _DailyList(key: ValueKey(_tab), group: groups[_tab])
+                    ? _DailyList(
+                        key: ValueKey(_tab),
+                        group: _all
+                            ? groups[_tab]
+                            : AdhkarGroup.part(groups[_tab], mainAdhkar),
+                        all: _all,
+                        everything: groups[_tab].items.length,
+                        onAll: () => setState(() => _all = !_all))
                     : _others(context, groups.skip(2)),
               ),
             ],
@@ -299,10 +340,19 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 }
 
 /// The adhkar of the morning or the evening, each in a card with a button
-/// that counts. A card opens the whole text.
+/// that marks it said. A card opens them all on one page, at that one. At
+/// the end a button shows all of them ([all]) or only [mainAdhkar].
 class _DailyList extends StatelessWidget {
-  const _DailyList({super.key, required this.group});
+  const _DailyList(
+      {super.key,
+      required this.group,
+      required this.all,
+      required this.everything,
+      required this.onAll});
   final AdhkarGroup group;
+  final bool all;
+  final int everything; // how many adhkar there are in all
+  final VoidCallback onAll;
 
   /// These two have a name of their own; the others show their first words.
   static const _names = {
@@ -310,33 +360,32 @@ class _DailyList extends StatelessWidget {
     76: 'Al-Ikhlas, Al-Falaq, An-Nas',
   };
 
-  /// One tap: said, however many times it is (also 100), with a tick. A tap
-  /// on the tick takes it back.
-  Future<void> _count(BuildContext context, Dhikr d,
-      {bool undo = false}) async {
-    HapticFeedback.selectionClick();
-    await AdhkarProgress.instance.finish(group.id, d.id, undo: undo);
-    if (undo) return;
-    if (!group.isDone || !context.mounted) return;
-    final again = await celebrateAdhkar(
-        context, context.lang.adhkarGroup(group.id, group.en));
-    if (again) await AdhkarProgress.instance.restart(group.id);
-  }
-
   @override
   Widget build(BuildContext context) => ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        itemCount: group.items.length + 1,
+        itemCount: group.items.length + 2,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (context, i) =>
-            i == 0 ? _summary(context) : _card(context, group.items[i - 1]),
+        itemBuilder: (context, i) => i == 0
+            ? _summary(context)
+            : i > group.items.length
+                ? Center(
+                    child: TextButton.icon(
+                      key: const Key('all adhkar'),
+                      onPressed: onAll,
+                      icon: Icon(all ? Icons.expand_less : Icons.expand_more),
+                      label: Text(all
+                          ? context.t('Only the main ones')
+                          : context.t('Show all {0}', [everything])),
+                    ),
+                  )
+                : _card(context, group.items[i - 1]),
       );
 
   Widget _summary(BuildContext context) {
     final done = group.finished, all = group.items.length;
     return Tile(
       color: deepCard(context),
-      onTap: () => openAdhkar(context, group),
+      onTap: () => openAdhkarPage(context, group),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Row(
@@ -378,7 +427,7 @@ class _DailyList extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: onDeep)),
                   const SizedBox(height: 2),
-                  Text(context.t('Read them one by one'),
+                  Text(context.t('Read them all'),
                       style:
                           const TextStyle(fontSize: 14, color: onDeepSoft)),
                 ],
@@ -401,7 +450,7 @@ class _DailyList extends StatelessWidget {
     final style =
         quranStyle(context, size: 22, height: 1.7, color: scheme.onSurface);
     return Tile(
-      onTap: () => openAdhkar(context, group, at: d),
+      onTap: () => openAdhkarPage(context, group, at: d),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
         child: Row(
@@ -448,7 +497,7 @@ class _DailyList extends StatelessWidget {
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: () => _count(context, d, undo: done),
+                  onTap: () => markSaid(context, group, d, undo: done),
                   child: SizedBox.square(
                     dimension: 52,
                     child: Icon(done ? Icons.check_rounded : Icons.add,
@@ -725,7 +774,6 @@ class _DhikrPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final words = dhikr.parts
         .where((p) => p.$1 != DhikrPart.note)
         .fold<int>(0, (n, p) => n + p.$2.length);
@@ -739,7 +787,18 @@ class _DhikrPage extends StatelessWidget {
               minHeight: math.max(0, box.maxHeight - 24)),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
+            children: dhikrWords(context, dhikr, size),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The name (where it has one) and the words of [dhikr], in the middle.
+List<Widget> dhikrWords(BuildContext context, Dhikr dhikr, double size) {
+  final scheme = Theme.of(context).colorScheme;
+  return [
               if (dhikr.title.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -777,10 +836,5 @@ class _DhikrPage extends StatelessWidget {
                     textDirection: TextDirection.rtl,
                   ),
                 ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  ];
 }

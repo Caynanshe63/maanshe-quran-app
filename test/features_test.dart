@@ -12,6 +12,7 @@ import 'package:maanshe_quran/dhikr_bookmarks.dart';
 import 'package:maanshe_quran/l10n.dart';
 import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/screens/adhkar_screen.dart';
+import 'package:maanshe_quran/screens/hisn_screen.dart';
 import 'package:maanshe_quran/screens/mushaf_screen.dart';
 import 'package:maanshe_quran/screens/tasbih_screen.dart';
 import 'package:maanshe_quran/widgets/quran_ink.dart';
@@ -250,6 +251,18 @@ void main() {
         expect(d.parts.last.$1, isNot(DhikrPart.note), reason: '${d.id}');
       }
     }
+  });
+
+  test('the main adhkar and duas are there, the rest a tap away', () {
+    final groups = _read('adhkar');
+    final morning = AdhkarGroup.part(groups[0], mainAdhkar);
+    final evening = AdhkarGroup.part(groups[1], mainAdhkar);
+    expect([morning.items.length, evening.items.length], [12, 13]);
+    expect(groups[0].items.length, 23); // nothing was taken out
+    expect(morning.id, 'morning'); // counted as the whole group
+    final hisn = {for (final g in _read('hisn')) int.parse(g.id.substring(5))};
+    expect(mainDuas.length, 30);
+    expect(hisn.containsAll(mainDuas), isTrue);
   });
 
   test('adhkar are only drawn differently', () {

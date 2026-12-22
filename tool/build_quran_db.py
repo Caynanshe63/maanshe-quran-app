@@ -63,8 +63,11 @@ RIWAYAT = {
         line_breaks=False,
         # The data's juz 11 and 26 begin where the mushaf has no juz sign:
         # 9:93 and 45:32. The sign (۞) is at 9:95, "ya'tadhirun", and juz 26
-        # begins with Surah Al-Ahqaf, as the juz are known.
-        juz_starts={11: (9, 95), 26: (46, 1)},
+        # begins with Surah Al-Ahqaf, as the juz are known. Juz 7 begins
+        # where it does in the Hafs mushaf, at "latajidanna" (5:84 here, 5:82
+        # in Hafs), not at the sign (5:85): the user asked for the juz of
+        # both riwayat to begin at the same words.
+        juz_starts={7: (5, 84), 11: (9, 95), 26: (46, 1)},
     ),
 }
 R = RIWAYAT[sys.argv[1] if len(sys.argv) > 1 else "soosi"]

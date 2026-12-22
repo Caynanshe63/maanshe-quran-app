@@ -13,6 +13,13 @@ const _inGroups = {
   95, 96, 97, 98, 105,
 };
 
+/// The duas of Hisn al-Muslim most often needed, listed first; a search
+/// looks in all of them, and "Show all" lists them all.
+const mainDuas = {
+  2, 3, 6, 7, 8, 16, 17, 19, 22, 23, 24, 32, 40, 44, 53, //
+  55, 60, 64, 67, 68, 77, 79, 81, 82, 85, 87, 102, 115, 124, 129,
+};
+
 /// The Others page of Adhkar: [above] (Tasbih and the groups), then the
 /// other duas of Hisn al-Muslim with a search in their names and texts.
 class MoreDuas extends StatefulWidget {
@@ -27,6 +34,7 @@ class _MoreDuasState extends State<MoreDuas> {
   List<AdhkarGroup> _book = const [];
   List<String> _search = const []; // the words of each chapter
   String _query = '';
+  bool _all = false; // all the chapters, not only [mainDuas]
 
   @override
   void initState() {
@@ -58,8 +66,9 @@ class _MoreDuasState extends State<MoreDuas> {
     final words = normalizeArabic(_query).trim();
     final found = [
       for (var i = 0; i < _book.length; i++)
-        if (words.isEmpty ||
-            _search[i].contains(words) ||
+        if (words.isEmpty
+            ? _all || mainDuas.contains(_number(_book[i]))
+            : _search[i].contains(words) ||
             _query.trim() == '${_number(_book[i])}')
           i,
     ];
@@ -107,6 +116,17 @@ class _MoreDuasState extends State<MoreDuas> {
                       style: const TextStyle(fontSize: 20, height: 1.5)),
                   onTap: () => openAdhkar(context, _book[i]),
                 )),
+              ),
+            ),
+          if (words.isEmpty && _book.isNotEmpty)
+            Center(
+              child: TextButton.icon(
+                key: const Key('all duas'),
+                onPressed: () => setState(() => _all = !_all),
+                icon: Icon(_all ? Icons.expand_less : Icons.expand_more),
+                label: Text(_all
+                    ? context.t('Only the main ones')
+                    : context.t('Show all {0}', [_book.length])),
               ),
             ),
         ],

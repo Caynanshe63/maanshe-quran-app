@@ -22,7 +22,7 @@ const hizbStarts = <(int, int)>[
   (3, 91), (3, 171), // juz 4
   (4, 24), (4, 87), // juz 5
   (4, 147), (5, 29), // juz 6
-  (5, 85), (6, 37), // juz 7
+  (5, 84), (6, 37), // juz 7 (as in Hafs, a little before the sign)
   (6, 112), (7, 1), // juz 8
   (7, 87), (7, 171), // juz 9
   (8, 41), (9, 34), // juz 10
