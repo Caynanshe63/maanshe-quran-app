@@ -631,29 +631,24 @@ class _JuzListState extends State<JuzList> {
                       contentPadding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
                       horizontalTitleGap: 12,
                       leading: NumberBox('${i + 1}'),
-                      title: Text(context.t('Juz {0}', [i + 1]),
-                          style: const TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w700)),
+                      // a juz is known by the words it begins with, as
+                      // printed in the mushaf
+                      title: Text(juzOpening(r.show(a.text)),
+                          textDirection: TextDirection.rtl,
+                          textAlign: TextAlign.left,
+                          style: TextStyle(
+                              fontFamily: r.font,
+                              fontSize: 24,
+                              height: 1.7,
+                              color: accent(context))),
                       subtitle: Text(
-                          i == now
-                              ? context.t('You are reading here')
-                              : '${c.surahOf(r, a.sura).nameEn} ${a.sura}:${a.aya} · '
-                                  '${context.t('page {0}', [a.page])}',
+                          [
+                            context.t('Juz {0}', [i + 1]),
+                            i == now
+                                ? context.t('You are reading here')
+                                : context.t('page {0}', [a.page]),
+                          ].join(' · '),
                           style: TextStyle(color: soft)),
-                      // the words it begins with, as printed in the mushaf
-                      trailing: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 150),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(juzOpening(r.show(a.text)),
-                              textDirection: TextDirection.rtl,
-                              style: TextStyle(
-                                  fontFamily: r.font,
-                                  fontSize: 24,
-                                  height: 1.6,
-                                  color: accent(context))),
-                        ),
-                      ),
                     ),
                   ),
               ],
