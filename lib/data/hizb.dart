@@ -4,6 +4,8 @@
 /// omitted in the text where a surah begins). Compared with Tanzil's list of
 /// the Hafs editions every start is the same or within a few ayat; where they
 /// differ, the mark of this mushaf is used (for example hizb 22 at 10:31).
+/// Juz 11 and 26 begin at the sign of the mushaf, 9:95 and 46:1, not where
+/// the data's juz numbers change (see tool/build_quran_db.py).
 const hizbStarts = <(int, int)>[
   (1, 1), (2, 74), // juz 1
   (2, 141), (2, 201), // juz 2
@@ -15,7 +17,7 @@ const hizbStarts = <(int, int)>[
   (6, 112), (7, 1), // juz 8
   (7, 87), (7, 171), // juz 9
   (8, 41), (9, 34), // juz 10
-  (9, 93), (10, 31), // juz 11
+  (9, 95), (10, 31), // juz 11
   (11, 6), (11, 83), // juz 12
   (12, 53), (13, 21), // juz 13
   (15, 1), (16, 51), // juz 14
@@ -30,7 +32,7 @@ const hizbStarts = <(int, int)>[
   (36, 27), (37, 146), // juz 23
   (39, 31), (40, 41), // juz 24
   (41, 46), (43, 23), // juz 25
-  (45, 32), (48, 18), // juz 26
+  (46, 1), (48, 18), // juz 26
   (51, 31), (55, 1), // juz 27
   (58, 1), (62, 1), // juz 28
   (67, 1), (72, 1), // juz 29

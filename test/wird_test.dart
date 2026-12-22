@@ -89,12 +89,13 @@ void main() {
       final id = c.wird.idOf(s, a);
       expect(id, greaterThan(last));
       last = id;
+      final ayah = await QuranRepository.instance.ayahById(id);
+      // every hizb and juz begins at a sign of the mushaf, or a surah
+      expect(a == 1 || ayah.text.contains('۞'), isTrue, reason: '$s:$a');
       if (i.isEven) {
         expect(id, juz[i ~/ 2]['id'], reason: 'juz ${i ~/ 2 + 1}');
       } else {
-        final ayah = await QuranRepository.instance.ayahById(id);
         expect((ayah.sura, ayah.aya), (s, a));
-        expect(a == 1 || ayah.text.contains('۞'), isTrue, reason: '$s:$a');
       }
     }
   });

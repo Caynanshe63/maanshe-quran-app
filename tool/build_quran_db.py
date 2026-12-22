@@ -61,6 +61,10 @@ RIWAYAT = {
         # Only the 5 ayat that go on to the next page mark that break (two
         # spaces); other line breaks are not in the data. Pages flow.
         line_breaks=False,
+        # The data's juz 11 and 26 begin where the mushaf has no juz sign:
+        # 9:93 and 45:32. The sign (۞) is at 9:95, "ya'tadhirun", and juz 26
+        # begins with Surah Al-Ahqaf, as the juz are known.
+        juz_starts={11: (9, 95), 26: (46, 1)},
     ),
 }
 R = RIWAYAT[sys.argv[1] if len(sys.argv) > 1 else "soosi"]
@@ -173,6 +177,12 @@ def main() -> int:
                 search=" " + normalize(text) + " ",
             )
         )
+
+    for juz, start in R.get("juz_starts", {}).items():
+        first = next(i for i, a in enumerate(ayahs) if (a["sura"], a["aya"]) == start)
+        for i, a in enumerate(ayahs):
+            if a["juz"] in (juz - 1, juz):
+                a["juz"] = juz if i >= first else juz - 1
 
     # first ayah of every surah -> its start page and line
     starts = {a["sura"]: a for a in ayahs if a["aya"] == 1}
