@@ -29,7 +29,11 @@ class Ruling {
   bool get hasHeadings => points.any((p) => p.en.startsWith('# '));
 }
 
-typedef RulingGroup = ({bool prayer, Words name, List<Ruling> rules});
+/// [part]: purity, prayer, fasting or zakat.
+typedef RulingGroup = ({String part, Words name, List<Ruling> rules});
+
+/// The parts, in their order on the page.
+const rulingParts = ['purity', 'prayer', 'fasting', 'zakat'];
 
 Words _words(Map<String, dynamic> j) =>
     (so: j['so'] as String, en: j['en'] as String);
@@ -40,7 +44,7 @@ Future<List<RulingGroup>> loadRulings() async {
   return [
     for (final g in (jsonDecode(raw) as List).cast<Map<String, dynamic>>())
       (
-        prayer: g['part'] == 'prayer',
+        part: g['part'] as String,
         name: _words(g),
         rules: [
           for (final r in g['rules'] as List) Ruling(r as Map<String, dynamic>)
@@ -49,11 +53,10 @@ Future<List<RulingGroup>> loadRulings() async {
   ];
 }
 
-/// The rules of purity, or those of prayer: a card for each matter, as the
-/// parts of the hadith.
+/// The rules of purity, prayer, fasting and zakat, each under its name: a
+/// card for each matter, as the parts of the hadith.
 class RulingList extends StatefulWidget {
-  const RulingList({super.key, required this.prayer});
-  final bool prayer;
+  const RulingList({super.key});
 
   @override
   State<RulingList> createState() => _RulingListState();
@@ -68,24 +71,42 @@ class _RulingListState extends State<RulingList> {
         builder: (context, snap) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           children: [
-            for (final g in snap.data ?? const <RulingGroup>[])
-              if (g.prayer == widget.prayer)
-                Tile(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => RulingScreen(group: g))),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-                    leading: IconBadge(_icon(g)),
-                    title: Text(_in(context, g.name),
-                        style: const TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w700)),
-                    subtitle: Text(context.t('{0} topics', [g.rules.length])),
-                    trailing: Icon(Icons.chevron_right,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+            for (final part in rulingParts) ...[
+              if (snap.hasData)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      4, part == rulingParts.first ? 0 : 14, 4, 10),
+                  child: Semantics(
+                    header: true,
+                    child: Text(context.t(_partNames[part]!),
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: accent(context))),
                   ),
                 ),
+              for (final g in snap.data ?? const <RulingGroup>[])
+                if (g.part == part)
+                  Tile(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => RulingScreen(group: g))),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                      leading: IconBadge(_icon(g)),
+                      title: Text(_in(context, g.name),
+                          style: const TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.w700)),
+                      subtitle: g.rules.length < 2
+                          ? null
+                          : Text(context.t('{0} topics', [g.rules.length])),
+                      trailing: Icon(Icons.chevron_right,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+            ],
             if (snap.hasData)
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
@@ -103,14 +124,31 @@ class _RulingListState extends State<RulingList> {
       );
 }
 
+const _partNames = {
+  'purity': 'Purity',
+  'prayer': 'Prayer',
+  'fasting': 'Fasting',
+  'zakat': 'Zakat',
+};
+
 IconData _icon(RulingGroup g) => switch (g.rules.first.id) {
       'istinja' => Icons.soap_outlined,
       'wudu_fard' => Icons.water_drop_outlined,
       'ghusl_causes' => Icons.shower_outlined,
       'tayammum' => Icons.landscape_outlined,
+      'forbidden' => Icons.block_rounded,
       'water' => Icons.waves_rounded,
+      'najasa' => Icons.cleaning_services_outlined,
       'conditions' => Icons.checklist_rounded,
       'pillars' => Icons.mosque_outlined,
+      'jamaa' => Icons.groups_outlined,
+      'jumua' => Icons.campaign_outlined,
+      'qasr' => Icons.luggage_outlined,
+      'ramadan_start' => Icons.nightlight_outlined,
+      'fast_pillars' => Icons.no_food_outlined,
+      'fast_days' => Icons.event_busy_outlined,
+      'zakat_what' => Icons.savings_outlined,
+      'fitr' => Icons.rice_bowl_outlined,
       _ => Icons.replay_rounded,
     };
 
@@ -154,21 +192,23 @@ class _RulingScreenState extends State<RulingScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 10, 10, 8),
-            child: Row(
-              children: [
-                for (final r in [null, ...rules])
-                  Builder(
-                    builder: (chip) => TopicChip(
-                        r == null ? context.t('All') : _in(context, r.name),
-                        selected: _only == r,
-                        onTap: () => _show(chip, r)),
-                  ),
-              ],
+          // one rule alone needs no buttons
+          if (rules.length > 1)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 10, 10, 8),
+              child: Row(
+                children: [
+                  for (final r in [null, ...rules])
+                    Builder(
+                      builder: (chip) => TopicChip(
+                          r == null ? context.t('All') : _in(context, r.name),
+                          selected: _only == r,
+                          onTap: () => _show(chip, r)),
+                    ),
+                ],
+              ),
             ),
-          ),
           Expanded(
             child: ListView(
               controller: _scroll,

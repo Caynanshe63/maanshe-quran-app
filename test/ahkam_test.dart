@@ -29,7 +29,7 @@ void main() {
       for (final g in await loadRulings())
         for (final r in g.rules) r.id: r
     };
-    expect(rules.length, 24);
+    expect(rules.length, 51);
     const counts = {
       'istinja_stones': 8,
       'wudu_fard': 6,
@@ -48,6 +48,24 @@ void main() {
       'abad': 7,
       'sahw': 4,
       'times': 5,
+      'jamaa': 7,
+      'qudwa': 11,
+      'imam_intention': 4,
+      'jamaa_breaks': 2,
+      'jumua': 6,
+      'khutba_pillars': 5,
+      'khutba_conditions': 10,
+      'qasr': 7,
+      'jam_first': 4,
+      'jam_later': 2,
+      'ramadan_start': 5,
+      'fast_obligation': 5,
+      'fast_validity': 4,
+      'fast_pillars': 3,
+      'fast_breaks': 10,
+      'fast_not_break': 7,
+      'fast_sunan': 3,
+      'zakat_what': 5,
     };
     counts.forEach((id, n) => expect(rules[id]!.points.length, n, reason: id));
     for (final r in rules.values) {
@@ -68,29 +86,35 @@ void main() {
       addTearDown(tester.view.reset);
       String of(Words w) => lang == AppLang.so ? w.so : w.en;
       final groups = (await tester.runAsync(loadRulings))!;
-      for (final prayer in [false, true]) {
-        await tester.pumpWidget(L10n(
-            lang: lang,
-            child: MaterialApp(
-                builder: (_, child) => L10n(lang: lang, child: child!),
-                home: Scaffold(
-                    body: RulingList(key: ValueKey(prayer), prayer: prayer)))));
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 100)));
-        await tester.pumpAndSettle();
-        for (final g in groups.where((g) => g.prayer == prayer)) {
+      expect(groups.map((g) => g.part).toSet(), rulingParts.toSet());
+      await tester.pumpWidget(L10n(
+          lang: lang,
+          child: MaterialApp(
+              builder: (_, child) => L10n(lang: lang, child: child!),
+              home: const Scaffold(body: RulingList()))));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      {
+        for (final g in groups) {
+          await tester.ensureVisible(find.text(of(g.name)));
+          await tester.pumpAndSettle();
           await tester.tap(find.text(of(g.name)));
           await tester.pumpAndSettle();
           for (final r in g.rules) {
             expect(find.text(r.arabic), findsOneWidget, reason: r.id);
           }
-          // a button leaves its rule alone
+          // a button leaves its rule alone; one rule alone has none
           final chip = find.widgetWithText(TopicChip, of(g.rules.last.name));
-          await tester.ensureVisible(chip);
-          await tester.tap(chip);
-          await tester.pumpAndSettle();
-          expect(find.text(g.rules.last.arabic), findsOneWidget);
-          expect(find.text(g.rules.first.arabic), findsNothing);
+          if (g.rules.length == 1) {
+            expect(find.byType(TopicChip), findsNothing);
+          } else {
+            await tester.ensureVisible(chip);
+            await tester.tap(chip);
+            await tester.pumpAndSettle();
+            expect(find.text(g.rules.last.arabic), findsOneWidget);
+            expect(find.text(g.rules.first.arabic), findsNothing);
+          }
           await tester.pageBack();
           await tester.pumpAndSettle();
         }

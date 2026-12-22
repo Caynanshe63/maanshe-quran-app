@@ -5,8 +5,8 @@ import '../widgets/pill_tabs.dart';
 import 'ahkam_screen.dart';
 import 'hadith_screen.dart';
 
-/// What is learnt beside the Quran: the hadith, and the rulings of purity
-/// and of prayer.
+/// What is learnt beside the Quran: the hadith, and the rulings of purity,
+/// prayer, fasting and zakat.
 class StudyTab extends StatefulWidget {
   const StudyTab({super.key});
 
@@ -25,19 +25,13 @@ class _StudyTabState extends State<StudyTab> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: PillTabs(
-                names: [
-                  context.t('Hadith'),
-                  context.t('Purity'),
-                  context.t('Prayer'),
-                ],
+                names: [context.t('Hadith'), context.t('Rulings')],
                 selected: _part,
                 onSelected: (i) => setState(() => _part = i),
               ),
             ),
             Expanded(
-              child: _part == 0
-                  ? const HadithParts()
-                  : RulingList(key: ValueKey(_part), prayer: _part == 2),
+              child: _part == 0 ? const HadithParts() : const RulingList(),
             ),
           ],
         ),

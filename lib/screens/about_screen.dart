@@ -66,7 +66,7 @@ class AboutScreen extends StatelessWidget {
                     context.t(
                         'The daily plan shares out the Quran in the amount you choose, remembers where you stopped, and counts the days you kept to it. Memorising goes in small lessons, and tells you when each ayah is to be reviewed, so that it is not forgotten. If you do not read Arabic yet, there are lessons from the first letter on.'),
                     context.t(
-                        'For the rest of the day there are the prayer times, the Qibla and a record of your prayers, the adhkar of the morning and the evening, many duas, a tasbih, hadith in Somali with their explanation, and the rulings of purity and prayer in short. You can bookmark an ayah, write a note to it, and share it with others.'),
+                        'For the rest of the day there are the prayer times, the Qibla and a record of your prayers, the adhkar of the morning and the evening, many duas, a tasbih, hadith in Somali with their explanation, and the rulings of purity, prayer, fasting and zakat in short. You can bookmark an ayah, write a note to it, and share it with others.'),
                     context.t(
                         'There are no advertisements, and no account is needed. Your plan, notes and bookmarks stay in your phone.'),
                   ])
@@ -95,7 +95,7 @@ class AboutScreen extends StatelessWidget {
                       'Hadith in Somali, translated and explained: HadeethEnc.com')),
                 ),
                 ListTile(
-                  title: Text(context.t('Rulings of prayer')),
+                  title: Text(context.t('Rulings')),
                   subtitle: Text(context.t(
                       'After two books of the Shafi‘i school: Safinat an-Naja and Matn Abi Shuja')),
                 ),

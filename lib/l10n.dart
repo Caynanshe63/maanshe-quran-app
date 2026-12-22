@@ -448,7 +448,11 @@ const somali = {
   'Hadith': 'Xadiis',
   'Hadith of the day': 'Xadiiska maanta',
   'All hadith': 'Dhammaan xadiisyada',
-  'Rulings of prayer': 'Axkaamta salaadda',
+  'Rulings': 'Axkaam',
+  'Fasting': 'Soon',
+  'Zakat': 'Sako',
+  'Surahs': 'Suuradaha',
+  'You are reading here': 'Halkan ayaad akhrinaysaa',
   'Purity': 'Daahirnimo',
   'Prayer': 'Salaad',
   'In Arabic': 'Af-Carabi',
@@ -506,8 +510,8 @@ const somali = {
       'Quraanka waxaad ku akhrin kartaa laba riwaayo: Ad-Duuri ee Abu Camr iyo Xafs ee Caasim. Waxaad u akhrin kartaa bog bog sida mushafka, ama aayad aayad oo macnaheeda Soomaaliga ahi la socdo. Ereyada ay labada riwaayo ku kala duwan yihiin midab ayay leeyihiin, taabashaduna waxay ku tusaysaa sida riwaayadda kale u akhrido. Raadintu waxay helaysaa erey Soomaali ama Carabi ah, suurad, aayad ama bog.',
   'The daily plan shares out the Quran in the amount you choose, remembers where you stopped, and counts the days you kept to it. Memorising goes in small lessons, and tells you when each ayah is to be reviewed, so that it is not forgotten. If you do not read Arabic yet, there are lessons from the first letter on.':
       'Qorshaha maalinlaha ah wuxuu Quraanka u qaybiyaa inta aad doorato, wuxuu xasuustaa meesha aad joogsatay, wuxuuna tiriyaa maalmaha aad ku dhegganayd. Xifdintu waxay ku socotaa casharro yaryar, waxayna kuu sheegtaa goorta aayad kasta la muraajacaynayo si aan loo iloobin. Haddii aadan weli Carabi akhrin, waxaa jira casharro ka bilaabma xarafka ugu horreeya.',
-  'For the rest of the day there are the prayer times, the Qibla and a record of your prayers, the adhkar of the morning and the evening, many duas, a tasbih, hadith in Somali with their explanation, and the rulings of purity and prayer in short. You can bookmark an ayah, write a note to it, and share it with others.':
-      'Maalintaada inteeda kale waxaa kuu jira waqtiyada salaadda, qiblada iyo diiwaanka salaadahaaga, adkaarta subaxdii iyo galabtii, ducooyin badan, tasbiix, xadiisyo Af-Soomaali ah oo la sharxay, iyo axkaamta daahirnimada iyo salaadda oo kooban. Aayad waad calaamadayn kartaa, qoraal waad ku dari kartaa, dadka kalena waad la wadaagi kartaa.',
+  'For the rest of the day there are the prayer times, the Qibla and a record of your prayers, the adhkar of the morning and the evening, many duas, a tasbih, hadith in Somali with their explanation, and the rulings of purity, prayer, fasting and zakat in short. You can bookmark an ayah, write a note to it, and share it with others.':
+      'Maalintaada inteeda kale waxaa kuu jira waqtiyada salaadda, qiblada iyo diiwaanka salaadahaaga, adkaarta subaxdii iyo galabtii, ducooyin badan, tasbiix, xadiisyo Af-Soomaali ah oo la sharxay, iyo axkaamta daahirnimada, salaadda, soonka iyo sakada oo kooban. Aayad waad calaamadayn kartaa, qoraal waad ku dari kartaa, dadka kalena waad la wadaagi kartaa.',
   'There are no advertisements, and no account is needed. Your plan, notes and bookmarks stay in your phone.':
       'Xayeysiis ma leh, akoonna uma baahna. Qorshahaaga, qoraalladaada iyo calaamadahaagu taleefankaaga ayay ku jiraan.',
   'Tap an ayah': 'Aayad taabo',

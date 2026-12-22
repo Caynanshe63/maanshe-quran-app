@@ -6,6 +6,7 @@ import '../differ.dart';
 import '../main.dart';
 import '../models/surah.dart';
 import '../riwaya.dart';
+import '../widgets/pill_tabs.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
 import 'reader_common.dart';
@@ -29,6 +30,9 @@ class _RiwayaSurahsScreenState extends State<RiwayaSurahsScreen> {
   late final Future<void> _ready =
       widget.riwaya == Riwaya.hafs ? c.loadHafs() : Future.value();
 
+  /// The juz are shown, not the surahs.
+  bool _juz = false;
+
   @override
   Widget build(BuildContext context) {
     final r = widget.riwaya;
@@ -50,49 +54,66 @@ class _RiwayaSurahsScreenState extends State<RiwayaSurahsScreen> {
           if (snap.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          return SurahList(
-            header: ListenableBuilder(
-              listenable: c,
-              builder: (context, _) {
-                final pos = c.positionOf(r);
-                final last = c.surahOf(r, pos.sura);
-                return Tile(
-                  margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                  color: strongColor(context),
-                  child: InkWell(
-                    key: Key(r == Riwaya.hafs ? 'hafsLast' : 'dooriLast'),
-                    onTap: () => openReader(context, c,
-                        sura: pos.sura, aya: pos.aya, riwaya: r),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(context.t('Continue'),
-                                    style: TextStyle(
-                                        fontSize: 14,
-                                        color: onBarSoft(context))),
-                                Text('${last.nameEn} ${pos.sura}:${pos.aya}',
-                                    style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                        color: onBar(context))),
-                              ],
-                            ),
+          final header = ListenableBuilder(
+            listenable: c,
+            builder: (context, _) {
+              final pos = c.positionOf(r);
+              final last = c.surahOf(r, pos.sura);
+              return Tile(
+                margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                color: strongColor(context),
+                child: InkWell(
+                  key: Key(r == Riwaya.hafs ? 'hafsLast' : 'dooriLast'),
+                  onTap: () => openReader(context, c,
+                      sura: pos.sura, aya: pos.aya, riwaya: r),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(context.t('Continue'),
+                                  style: TextStyle(
+                                      fontSize: 14, color: onBarSoft(context))),
+                              Text('${last.nameEn} ${pos.sura}:${pos.aya}',
+                                  style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                      color: onBar(context))),
+                            ],
                           ),
-                          Icon(Icons.chevron_right, color: accent(context)),
-                        ],
-                      ),
+                        ),
+                        Icon(Icons.chevron_right, color: accent(context)),
+                      ],
                     ),
                   ),
-                );
-              },
-            ),
-            surahs: c.surahsOf(r),
-            onPick: (s) => openReader(context, c, sura: s.number, riwaya: r),
+                ),
+              );
+            },
+          );
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: PillTabs(
+                  names: [context.t('Surahs'), context.t('Juz')],
+                  selected: _juz ? 1 : 0,
+                  onSelected: (i) => setState(() => _juz = i == 1),
+                ),
+              ),
+              Expanded(
+                child: _juz
+                    ? JuzList(controller: c, riwaya: r, header: header)
+                    : SurahList(
+                        header: header,
+                        surahs: c.surahsOf(r),
+                        onPick: (s) =>
+                            openReader(context, c, sura: s.number, riwaya: r),
+                      ),
+              ),
+            ],
           );
         },
       ),
@@ -295,8 +316,7 @@ class _SurahDifferencesState extends State<_SurahDifferences> {
                                 surah: next,
                                 surahs: widget.surahs))),
                     icon: const Icon(Icons.arrow_forward_rounded),
-                    label: Text(
-                        context.t('Next surah: {0}', [next.nameEn])),
+                    label: Text(context.t('Next surah: {0}', [next.nameEn])),
                   ),
                 );
               }
@@ -326,8 +346,9 @@ class _AyahCard extends StatelessWidget {
   final String text; // the ayah in Ad-Duri
 
   /// Half of the card: how [r] has the place, large. A tap reads it there.
-  Widget _word(BuildContext context, Riwaya r, int aya,
-      List<(String, bool)> parts, {required bool named}) {
+  Widget _word(
+      BuildContext context, Riwaya r, int aya, List<(String, bool)> parts,
+      {required bool named}) {
     final scheme = Theme.of(context).colorScheme;
     return Expanded(
       child: InkWell(
@@ -511,7 +532,8 @@ class _Ayah extends StatelessWidget {
     for (final (s, e, parts) in pieces) {
       if (s < at) continue;
       if (s > at) {
-        children.add(quranSpan(shown.substring(at, s), const TextStyle(), numbers));
+        children
+            .add(quranSpan(shown.substring(at, s), const TextStyle(), numbers));
       }
       for (final (t, differs) in parts) {
         // only the colour: another weight would break the joined letters
@@ -545,6 +567,82 @@ class _Ayah extends StatelessWidget {
           textDirection: TextDirection.rtl,
         ),
       ),
+    );
+  }
+}
+
+/// The thirty juz of a riwaya: where each begins. The one read now is marked.
+class JuzList extends StatefulWidget {
+  const JuzList(
+      {super.key,
+      required this.controller,
+      required this.riwaya,
+      required this.header});
+  final AppController controller;
+  final Riwaya riwaya;
+  final Widget header;
+
+  @override
+  State<JuzList> createState() => _JuzListState();
+}
+
+class _JuzListState extends State<JuzList> {
+  late final Future<List<Ayah>> _starts = Future.wait(
+      [for (var j = 1; j <= 30; j++) widget.riwaya.quran.firstOfJuz(j)]);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller, r = widget.riwaya;
+    final soft = Theme.of(context).colorScheme.onSurfaceVariant;
+    return FutureBuilder(
+      future: _starts,
+      builder: (context, snap) {
+        final starts = snap.data ?? const <Ayah>[];
+        return ListenableBuilder(
+          listenable: c,
+          builder: (context, _) {
+            final pos = c.positionOf(r);
+            // the last juz that begins before the place read now
+            final now = starts.lastIndexWhere((a) =>
+                a.sura < pos.sura || (a.sura == pos.sura && a.aya <= pos.aya));
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                widget.header,
+                const SizedBox(height: 14),
+                for (final (i, a) in starts.indexed)
+                  Tile(
+                    key: Key('juz${i + 1}'),
+                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    color: i == now ? strongColor(context) : null,
+                    onTap: () => openReader(context, c,
+                        sura: a.sura, aya: a.aya, riwaya: r),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
+                      horizontalTitleGap: 12,
+                      leading: NumberBox('${i + 1}'),
+                      title: Text(context.t('Juz {0}', [i + 1]),
+                          style: const TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.w700)),
+                      subtitle: Text(
+                          i == now
+                              ? context.t('You are reading here')
+                              : '${c.surahOf(r, a.sura).nameEn} ${a.sura}:${a.aya} · '
+                                  '${context.t('page {0}', [a.page])}',
+                          style: TextStyle(color: soft)),
+                      trailing: Text(c.surahOf(r, a.sura).nameAr,
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                              fontFamily: arabicUiFont,
+                              fontSize: 22,
+                              color: accent(context))),
+                    ),
+                  ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }
