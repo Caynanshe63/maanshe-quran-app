@@ -257,9 +257,19 @@ void main() {
     await tester.tap(find.text('Mushaf').hitTestable());
     await settle();
     expect(c.mode, ReadingMode.mushaf);
-    for (final k in ['sample', 'meaningSwitch', 'diffSwitch']) {
+    for (final k in ['sample', 'meaningSwitch', 'diffSwitch', 'nightSwitch']) {
       expect(find.byKey(Key(k)), findsOneWidget);
     }
+    // night reading: on, kept, and off again
+    await tester.ensureVisible(find.byKey(const Key('nightSwitch')));
+    await tester.tap(find.byKey(const Key('nightSwitch')));
+    await settle();
+    expect(c.nightReading, isTrue);
+    expect((await tester.runAsync(AppDatabase.instance.allSettings))!['night_reading'],
+        '1');
+    await tester.tap(find.byKey(const Key('nightSwitch')));
+    await settle();
+    expect(c.nightReading, isFalse);
     await tester.pageBack();
     await settle();
     await tester.tap(find.text('Home').first);

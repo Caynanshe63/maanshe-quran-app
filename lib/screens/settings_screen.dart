@@ -325,6 +325,14 @@ class _ReadingSettings extends StatelessWidget {
                 value: c.showDiffs,
                 onChanged: (_) => c.toggleDiffs(),
               ),
+              SwitchListTile(
+                key: const Key('nightSwitch'),
+                title: Text(context.t('Night reading')),
+                subtitle: Text(context.t(
+                    'A dark page and soft letters, for reading in the dark')),
+                value: c.nightReading,
+                onChanged: (_) => c.toggleNightReading(),
+              ),
             ]),
           ],
         ),

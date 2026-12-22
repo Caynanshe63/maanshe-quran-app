@@ -297,6 +297,8 @@ class _MushafScreenState extends State<MushafScreen> {
                 SearchScreen(controller: c, riwaya: widget.riwaya)));
       case 'notes':
         _openNotes();
+      case 'night':
+        c.toggleNightReading();
     }
   }
 
@@ -483,6 +485,10 @@ class _MushafScreenState extends State<MushafScreen> {
                         value: 'search', child: Text(context.t('Search'))),
                     PopupMenuItem(
                         value: 'notes', child: Text(context.t('Notes'))),
+                    CheckedPopupMenuItem(
+                        value: 'night',
+                        checked: c.nightReading,
+                        child: Text(context.t('Night reading'))),
                   ],
                 ),
               ],

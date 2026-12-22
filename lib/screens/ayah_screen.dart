@@ -279,6 +279,8 @@ class _AyahScreenState extends State<AyahScreen> {
                   _setFull(true);
                 case 'dark':
                   c.toggleDark();
+                case 'night':
+                  c.toggleNightReading();
                 case 'meaning':
                   c.toggleMeaning();
                 case 'aya':
@@ -312,6 +314,10 @@ class _AyahScreenState extends State<AyahScreen> {
               PopupMenuItem(value: 'ink', child: Text(context.t('How bold the letters are'))),
               PopupMenuItem(value: 'full', child: Text(context.t('Full screen'))),
               PopupMenuItem(value: 'dark', child: Text(context.t('Light / dark'))),
+              CheckedPopupMenuItem(
+                  value: 'night',
+                  checked: c.nightReading,
+                  child: Text(context.t('Night reading'))),
             ],
           ),
         ],

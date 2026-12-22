@@ -54,9 +54,8 @@ const onDeepSoft = Color(0xFFE0CFB8);
 
 /// What differs between Ad-Duri and Hafs: amber at night, a red-brown ink
 /// by day.
-Color diffColor(BuildContext context) => _isDark(context)
-    ? const Color(0xFFF2A65A)
-    : const Color(0xFFB03A2E);
+Color diffColor(BuildContext context) =>
+    _isDark(context) ? const Color(0xFFF2A65A) : const Color(0xFFB03A2E);
 
 /// The page where long text is read: lighter than the other pages.
 Color? readingPage(BuildContext context) =>
@@ -83,8 +82,7 @@ Future<void> main() async {
   if (kIsWeb) databaseFactory = databaseFactoryFfiWeb;
   final controller = AppController();
   await controller.load();
-  runApp(
-      MaansheQuranApp(controller: controller, welcome: controller.isNew));
+  runApp(MaansheQuranApp(controller: controller, welcome: controller.isNew));
 }
 
 /// Material's default styles put space between letters. That breaks joined
@@ -112,6 +110,31 @@ const _textTheme = TextTheme(
 // (Latin: Roboto; Arabic: Amiri).
 const _uiFont = kIsWeb ? 'AppSans' : null;
 const _fallback = [arabicUiFont, quranFont];
+
+/// The reader at night: the page nearly black, the letters a soft amber
+/// and not a bright cream, so that the screen gives less light. Used in
+/// place of the theme while reading, by day and at night.
+ThemeData nightReadingTheme() => _night ??= () {
+      final t = buildTheme(Brightness.dark);
+      const page = Color(0xFF0B0907);
+      return t.copyWith(
+        scaffoldBackgroundColor: page,
+        colorScheme: t.colorScheme.copyWith(
+          surface: page,
+          onSurface: const Color(0xFFC8B28C),
+          onSurfaceVariant: const Color(0xFF8E7F69),
+          primary: const Color(0xFFB98C5E),
+          outlineVariant: const Color(0xFF2A231B),
+        ),
+        appBarTheme: t.appBarTheme.copyWith(
+          backgroundColor: page,
+          foregroundColor: const Color(0xFFC8B28C),
+          titleTextStyle: t.appBarTheme.titleTextStyle
+              ?.copyWith(color: const Color(0xFFC8B28C)),
+        ),
+      );
+    }();
+ThemeData? _night;
 
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
@@ -142,9 +165,11 @@ ThemeData buildTheme(Brightness b) {
   );
   // Plain shapes with thin lines: nothing floats, nothing is a pill.
   final line = scheme.outlineVariant;
-  final corner = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  final corner =
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   OutlineInputBorder box(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c));
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: c));
   return ThemeData(
     colorScheme: scheme,
     useMaterial3: true,

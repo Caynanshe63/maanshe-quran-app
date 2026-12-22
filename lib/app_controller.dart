@@ -93,6 +93,15 @@ class AppController extends ChangeNotifier {
     await _db.setSettings({'show_diffs': showDiffs ? '1' : '0'});
   }
 
+  /// Reading in the dark: a page nearly black, and soft letters.
+  bool nightReading = false;
+
+  Future<void> toggleNightReading() async {
+    nightReading = !nightReading;
+    notifyListeners();
+    await _db.setSettings({'night_reading': nightReading ? '1' : '0'});
+  }
+
   /// The night on which Al-Mulk was opened from Home.
   String _mulkNight = '';
 
@@ -132,7 +141,10 @@ class AppController extends ChangeNotifier {
     backupDay = wird.dayAgo(0);
     notifyListeners();
     final d = backupDay!;
-    await _db.setSettings({'backup_day': '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}'});
+    await _db.setSettings({
+      'backup_day':
+          '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}'
+    });
   }
 
   Future<void> setAutoSpeed(int speed) async {
@@ -160,12 +172,13 @@ class AppController extends ChangeNotifier {
     _mulkNight = s['mulk_night'] ?? '';
     showMeaning = s['show_meaning'] != '0';
     showDiffs = s['show_diffs'] != '0';
+    nightReading = s['night_reading'] == '1';
     backupDay = DateTime.tryParse(s['backup_day'] ?? '');
     final sura = int.tryParse(s['last_sura'] ?? '') ?? 1;
     final aya = int.tryParse(s['last_aya'] ?? '') ?? 1;
     final page = int.tryParse(s['last_page'] ?? '') ?? 1;
-    position = ReadingPosition(sura.clamp(1, 114), aya < 1 ? 1 : aya,
-        page.clamp(1, totalPages));
+    position = ReadingPosition(
+        sura.clamp(1, 114), aya < 1 ? 1 : aya, page.clamp(1, totalPages));
     hafsPosition = ReadingPosition(
         (int.tryParse(s['hafs_sura'] ?? '') ?? 1).clamp(1, 114),
         (int.tryParse(s['hafs_aya'] ?? '') ?? 1).clamp(1, 286),

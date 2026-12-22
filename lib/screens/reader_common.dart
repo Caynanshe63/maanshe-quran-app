@@ -10,7 +10,7 @@ import '../widgets/quran_ink.dart';
 import 'ayah_screen.dart';
 import 'mushaf_screen.dart';
 import '../l10n.dart';
-import '../main.dart' show onBarSoft;
+import '../main.dart' show nightReadingTheme, onBarSoft;
 import '../place.dart';
 
 /// "Al-Baqarah 2:24–36", or two lines for two surahs.
@@ -48,7 +48,9 @@ Future<void> openReader(
   c.setPositionOf(riwaya, at.sura, at.aya, at.page);
   final route = MaterialPageRoute<void>(
     settings: Place.route(wird ? Place.plan : Place.reader),
-    builder: (_) => RiwayaScope(
+    builder: (_) => NightReading(
+      controller: c,
+      child: RiwayaScope(
       riwaya: riwaya,
       child: c.mode == ReadingMode.mushaf
           ? MushafScreen(
@@ -64,6 +66,7 @@ Future<void> openReader(
               wird: wird,
               full: full,
               riwaya: riwaya),
+      ),
     ),
   );
   if (replace) {
@@ -96,6 +99,22 @@ Future<void> openInOtherMode(BuildContext context, AppController c,
       c.mode == ReadingMode.mushaf ? ReadingMode.ayah : ReadingMode.mushaf);
   await openReader(context, c,
       sura: sura, aya: aya, replace: true, wird: wird, riwaya: riwaya);
+}
+
+/// The reader in the colours of night reading, while it is on.
+class NightReading extends StatelessWidget {
+  const NightReading({super.key, required this.controller, required this.child});
+  final AppController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, child) => controller.nightReading
+            ? Theme(data: nightReadingTheme(), child: child!)
+            : child!,
+        child: child,
+      );
 }
 
 /// The title of the reader: the surah, and the riwaya under it. A tap
