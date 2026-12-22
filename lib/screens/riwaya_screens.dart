@@ -571,6 +571,16 @@ class _Ayah extends StatelessWidget {
   }
 }
 
+/// The first two words of [text], the ayah a juz begins with; a juz is
+/// known by them. The ayah numbers and the sign of a quarter (۞) are left
+/// out.
+String juzOpening(String text) => text
+    .replaceAll('۞', '')
+    .split(RegExp('[ \u00A0]'))
+    .where((w) => w.isNotEmpty && !RegExp(r'^[٠-٩]+$').hasMatch(w))
+    .take(2)
+    .join(' ');
+
 /// The thirty juz of a riwaya: where each begins. The one read now is marked.
 class JuzList extends StatefulWidget {
   const JuzList(
@@ -630,12 +640,20 @@ class _JuzListState extends State<JuzList> {
                               : '${c.surahOf(r, a.sura).nameEn} ${a.sura}:${a.aya} · '
                                   '${context.t('page {0}', [a.page])}',
                           style: TextStyle(color: soft)),
-                      trailing: Text(c.surahOf(r, a.sura).nameAr,
-                          textDirection: TextDirection.rtl,
-                          style: TextStyle(
-                              fontFamily: arabicUiFont,
-                              fontSize: 22,
-                              color: accent(context))),
+                      // the words it begins with, as printed in the mushaf
+                      trailing: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(juzOpening(r.show(a.text)),
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                  fontFamily: r.font,
+                                  fontSize: 24,
+                                  height: 1.6,
+                                  color: accent(context))),
+                        ),
+                      ),
                     ),
                   ),
               ],

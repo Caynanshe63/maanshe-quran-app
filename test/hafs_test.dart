@@ -13,6 +13,7 @@ import 'package:maanshe_quran/main.dart';
 import 'package:maanshe_quran/riwaya.dart';
 import 'package:maanshe_quran/screens/ayah_screen.dart';
 import 'package:maanshe_quran/screens/mushaf_screen.dart';
+import 'package:maanshe_quran/screens/riwaya_screens.dart';
 import 'package:maanshe_quran/widgets/mushaf_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -36,6 +37,22 @@ void main() {
             ..addFont(Future.value(
                 ByteData.sublistView(File(path).readAsBytesSync()))))
           .load();
+    }
+  });
+
+  test('a juz is known by the words it begins with', () async {
+    for (final r in Riwaya.values) {
+      Future<String> opening(int juz) async => normalizeArabic(
+          juzOpening(r.show((await r.quran.firstOfJuz(juz)).text)));
+      for (var juz = 1; juz <= 30; juz++) {
+        // one word where the ayah is one, as Ha Mim
+        expect((await opening(juz)).split(' ').length, inInclusiveRange(1, 2),
+            reason: '$juz');
+        expect(await opening(juz), isNot(contains('۞')));
+      }
+      expect(await opening(2), startsWith('سيقول'), reason: r.name);
+      expect(await opening(3), startsWith('تلك'), reason: r.name);
+      expect(await opening(30), startsWith('عم '), reason: r.name);
     }
   });
 
