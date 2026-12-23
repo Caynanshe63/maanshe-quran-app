@@ -689,13 +689,28 @@ class _DhikrReaderState extends State<DhikrReader> {
                               _CountButton(left: left, dhikr: d, onTap: _count),
                               // the same height with or without the button
                               SizedBox(
-                                height: 44,
+                                height: 52,
                                 child: d.repeat > 1 && left > 0
-                                    ? TextButton.icon(
-                                        key: const Key('done'),
-                                        onPressed: _done,
-                                        icon: const Icon(Icons.done_all),
-                                        label: Text(context.t('Done')),
+                                    ? Padding(
+                                        padding: const EdgeInsets.only(top: 10),
+                                        child: OutlinedButton.icon(
+                                          key: const Key('done'),
+                                          onPressed: _done,
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: gold,
+                                            side: const BorderSide(
+                                                color: gold, width: 1.4),
+                                            shape: const StadiumBorder(),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 18),
+                                            textStyle: const TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700),
+                                          ),
+                                          icon: const Icon(Icons.done_all,
+                                              size: 20),
+                                          label: Text(context.t('Done')),
+                                        ),
                                       )
                                     : null,
                               ),
