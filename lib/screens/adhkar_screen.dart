@@ -14,7 +14,6 @@ import '../widgets/celebration.dart';
 import '../widgets/pill_tabs.dart';
 import '../widgets/quran_ink.dart';
 import '../widgets/tile.dart';
-import 'adhkar_page.dart';
 import 'hisn_screen.dart';
 import 'tasbih_screen.dart';
 
@@ -106,11 +105,6 @@ Future<void> openAdhkar(BuildContext context, AdhkarGroup g,
 Route<void> dhikrRoute(AdhkarGroup g, Dhikr? at) => MaterialPageRoute(
     settings: Place.route('${Place.dhikr}${g.id}'),
     builder: (_) => DhikrReader(group: g, at: at));
-
-/// All the adhkar of [g] on one page, to be read down; [at] is scrolled to.
-void openAdhkarPage(BuildContext context, AdhkarGroup g, {Dhikr? at}) =>
-    Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => AdhkarPage(group: g, at: at)));
 
 /// One tap: said, however many times it is (also 100). With [undo] it is
 /// taken back. After the last one a celebration.
@@ -340,7 +334,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 }
 
 /// The adhkar of the morning or the evening, each in a card with a button
-/// that marks it said. A card opens them all on one page, at that one. At
+/// that marks it said. A card opens the reader at that one. At
 /// the end a button shows all of them ([all]) or only [mainAdhkar].
 class _DailyList extends StatelessWidget {
   const _DailyList(
@@ -385,7 +379,7 @@ class _DailyList extends StatelessWidget {
     final done = group.finished, all = group.items.length;
     return Tile(
       color: deepCard(context),
-      onTap: () => openAdhkarPage(context, group),
+      onTap: () => openAdhkar(context, group),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Row(
@@ -427,7 +421,7 @@ class _DailyList extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: onDeep)),
                   const SizedBox(height: 2),
-                  Text(context.t('Read them all'),
+                  Text(context.t('Read them one by one'),
                       style:
                           const TextStyle(fontSize: 14, color: onDeepSoft)),
                 ],
@@ -450,7 +444,7 @@ class _DailyList extends StatelessWidget {
     final style =
         quranStyle(context, size: 22, height: 1.7, color: scheme.onSurface);
     return Tile(
-      onTap: () => openAdhkarPage(context, group, at: d),
+      onTap: () => openAdhkar(context, group, at: d),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
         child: Row(
@@ -578,6 +572,20 @@ class _DhikrReaderState extends State<DhikrReader> {
     if (mounted) await _next();
   }
 
+  /// Said once, marked as said as often as it should be (a dhikr of 100
+  /// need not be counted), and on to the next.
+  Future<void> _done() async {
+    if (_moving) return;
+    final d = _items[_at];
+    HapticFeedback.selectionClick();
+    await _progress.finish(_group.id, d.id);
+    if (!mounted) return;
+    _moving = true;
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    _moving = false;
+    if (mounted) await _next();
+  }
+
   Future<void> _next() async {
     final i = _unfinished(_at);
     if (i != null) return _show(i);
@@ -675,9 +683,23 @@ class _DhikrReaderState extends State<DhikrReader> {
                           icon: const Icon(Icons.chevron_left),
                         ),
                         Expanded(
-                          child: Center(
-                            child: _CountButton(
-                                left: left, dhikr: d, onTap: _count),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _CountButton(left: left, dhikr: d, onTap: _count),
+                              // the same height with or without the button
+                              SizedBox(
+                                height: 44,
+                                child: d.repeat > 1 && left > 0
+                                    ? TextButton.icon(
+                                        key: const Key('done'),
+                                        onPressed: _done,
+                                        icon: const Icon(Icons.done_all),
+                                        label: Text(context.t('Done')),
+                                      )
+                                    : null,
+                              ),
+                            ],
                           ),
                         ),
                         IconButton(

@@ -152,21 +152,24 @@ void main() {
     await tester.tap(find.byKey(const Key('all adhkar')));
     await settle();
     await tester.dragUntilVisible(
-        find.text('Read them all'), daily, const Offset(0, 300));
+        find.text('Read them one by one'), daily, const Offset(0, 300));
     await settle();
     expect(find.text('1 of 12 done'), findsOneWidget);
-    // all on one page; one tap marks even a hundred said
-    await tester.tap(find.text('Read them all'));
+    // one by one, at the first not yet said (3 times): counted, or "Done"
+    await tester.tap(find.text('Read them one by one'));
     await settle();
-    expect(find.text('1 of 12 done'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('said 76')));
+    expect(find.text('2 / 12'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('count')));
     await settle();
-    await tester.tap(find.byKey(const Key('said 76')));
+    expect(find.text('2'), findsOneWidget); // two times left
+    await tester.tap(find.byKey(const Key('done')));
     await settle();
-    expect(find.text('2 of 12 done'), findsOneWidget);
+    expect(find.text('3 / 12'), findsOneWidget);
+    expect(find.byKey(const Key('done')), findsNothing); // said once
     await shot('morning');
     await tester.pageBack();
     await settle();
+    expect(find.text('2 of 12 done'), findsOneWidget);
     await tester.tap(find.text('Others'));
     await settle();
     await tester.tap(find.text('Tasbih').hitTestable());
