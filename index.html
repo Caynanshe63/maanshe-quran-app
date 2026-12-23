@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <base href="/maanshe-quran-app/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Maanshe Quran — offline Quran reader, As-Susi narration">
+  <meta name="theme-color" content="#17130F">
+
+  <!-- iPhone home-screen app -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Maanshe Quran">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Maanshe Quran</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #FAF5EC; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; color: #221e19; text-align: center;
+      font: 15px -apple-system, system-ui, sans-serif; }
+    #splash img { width: 112px; height: 112px; border-radius: 26px; background: #6F4521; }
+    #splash b { font-size: 21px; margin: 18px 0 22px; }
+    #bar { width: 220px; height: 8px; border-radius: 4px; background: #e2d9c8; overflow: hidden; }
+    #fill { width: 0; height: 100%; border-radius: 4px; background: #8A5A2B; transition: width .3s; }
+    #msg { margin-top: 12px; min-height: 40px; line-height: 20px; color: #6e665a; }
+    html.dark, html.dark body { background: #17130F; }
+    .dark #splash { color: #F2E8D9; }
+    .dark #bar { background: #32291F; }
+    .dark #fill { background: #D4A373; }
+    .dark #msg { color: #B5A690; }
+    #update { position: fixed; z-index: 9; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 24px; text-align: center; touch-action: none;
+      background: #FAF5EC; color: #221e19; font: 16px/1.45 -apple-system, system-ui, sans-serif; }
+    #update img { width: 96px; height: 96px; border-radius: 22px; }
+    #update b { font-size: 24px; margin: 22px 0 8px; }
+    #update p { max-width: 300px; margin: 0 0 26px; color: #6e665a; }
+    #update button { min-width: 240px; min-height: 54px; border: 0; border-radius: 16px;
+      background: #8A5A2B; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; }
+    .dark #update { background: #17130F; color: #F2E8D9; }
+    .dark #update p { color: #B5A690; }
+    .dark #update button { background: #D4A373; color: #2B1A0C; }
+    #coming { position: fixed; z-index: 8; left: 50%; transform: translateX(-50%);
+      bottom: calc(env(safe-area-inset-bottom) + 84px); padding: 8px 16px; border-radius: 18px;
+      background: #8A5A2B; color: #FFF8EE; font: 600 14px -apple-system, system-ui, sans-serif;
+      white-space: nowrap; pointer-events: none; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+    .dark #coming { background: #D4A373; color: #2B1A0C; }
+    #loading { visibility: hidden; display: flex; flex-direction: column; align-items: center; }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <img src="icons/Icon-192.png" alt=""><b>Maanshe Quran</b>
+    <div id="loading"><div id="bar"><div id="fill"></div></div><div id="msg" dir="ltr"></div></div>
+  </div>
+  <script src="phone.js"></script>
+  <script src="offline.js"></script>
+  <script src="install.js"></script>
+</body>
+</html>

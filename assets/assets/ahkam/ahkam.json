@@ -1,0 +1,1955 @@
+[
+ {
+  "part": "purity",
+  "so": "Istinjo",
+  "en": "Cleaning after the toilet",
+  "rules": [
+   {
+    "id": "istinja",
+    "so": "Sida loo istinjoodo",
+    "en": "How it is done",
+    "ar": "والاستنجاء واجب من البول والغائط والأفضل أن يستنجي بالأحجار ثم يتبعها بالماء ويجوز أن يقتصر على الماء أو على ثلاثة أحجار ينقي بهن المحل فإذا أراد الاقتصار على أحدهما فالماء أفضل",
+    "book": "ghaya",
+    "points": [
+     [
+      "Waa waajib marka la kaadiyo ama la saxaroodo.",
+      "It is obligatory after urine and stool."
+     ],
+     [
+      "Waxaa ugu fiican in marka hore dhagax la isticmaalo, kadibna biyo.",
+      "Best is to use stones first and then water."
+     ],
+     [
+      "Biyo keliya way ku filan yihiin.",
+      "Water alone is enough."
+     ],
+     [
+      "Saddex dhagax oo meesha nadiifiya way ku filan yihiin.",
+      "Three stones that clean the place are enough."
+     ],
+     [
+      "Haddii mid keliya la isticmaalayo, biyaha ayaa fiican.",
+      "If only one of the two is used, water is better."
+     ]
+    ]
+   },
+   {
+    "id": "istinja_stones",
+    "so": "Shuruudaha istinjada dhagaxa",
+    "en": "Conditions of cleaning with stones",
+    "ar": "شروط إجزاء الحجر ثمانية: أن يكون بثلاثة أحجار، وأن ينقي المحل، وألا يجف النجس، ولا ينتقل، ولا يطرأ عليه آخر، ولا يجاوز صفحته وحشفته، ولا يصيبه ماء، وأن تكون الأحجار طاهرة",
+    "book": "safina",
+    "points": [
+     [
+      "In saddex dhagax la isticmaalo.",
+      "Three stones are used."
+     ],
+     [
+      "In meeshu nadiif noqoto.",
+      "The place becomes clean."
+     ],
+     [
+      "In aanay najaasadu qallalin.",
+      "The impurity has not dried."
+     ],
+     [
+      "In aanay najaasadu meel kale u guurin.",
+      "It has not moved to another place."
+     ],
+     [
+      "In aanay najaaso kale ku darsamin.",
+      "No other impurity has come upon it."
+     ],
+     [
+      "In aanay ka gudbin meesha ay ka soo baxdo iyo hareeraheeda.",
+      "It has not spread beyond the place it comes from and its edges."
+     ],
+     [
+      "In aanay biyo gaarin.",
+      "No water has reached it."
+     ],
+     [
+      "In dhagaxyadu daahir yihiin.",
+      "The stones are pure."
+     ]
+    ]
+   },
+   {
+    "id": "toilet",
+    "so": "Aadaabta musqusha",
+    "en": "Manners of the toilet",
+    "ar": "ويجتنب استقبال القبلة واستدبارها في الصحراء ويجتنب البول والغائط في الماء الراكد وتحت الشجرة المثمرة وفي الطريق والظل والثقب ولا يتكلم على البول ولا يستقبل الشمس والقمر ولا يستدبرهما",
+    "book": "ghaya",
+    "points": [
+     [
+      "Qiblada ha u jeesan, dhabarkana ha u jeedin, marka bannaanka la joogo.",
+      "In the open, do not face the Qibla or turn the back to it."
+     ],
+     [
+      "Ha ku kaadin, hana ku saxaroon biyo fadhiya.",
+      "Not in standing water."
+     ],
+     [
+      "Ha ku samayn geed miro leh hoostiis.",
+      "Not under a fruit tree."
+     ],
+     [
+      "Ha ku samayn jidka iyo harka.",
+      "Not on a road or in the shade."
+     ],
+     [
+      "Ha ku samayn god.",
+      "Not into a hole."
+     ],
+     [
+      "Ha hadlin inta aad kaadinayso.",
+      "Do not speak meanwhile."
+     ],
+     [
+      "Qorraxda iyo dayaxa ha u jeesan, dhabarkana ha u jeedin.",
+      "Do not face the sun or the moon, or turn the back to them."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "purity",
+  "so": "Weyso",
+  "en": "Wudu",
+  "rules": [
+   {
+    "id": "wudu_fard",
+    "so": "Waajibaadka weysada",
+    "en": "Obligations of wudu",
+    "ar": "فروض الوضوء ستة: الأول النية، الثاني غسل الوجه، الثالث غسل اليدين مع المرفقين، الرابع مسح شيء من الرأس، الخامس غسل الرجلين مع الكعبين، السادس الترتيب",
+    "book": "safina",
+    "points": [
+     [
+      "Niyada",
+      "The intention"
+     ],
+     [
+      "Wejiga oo la mayro",
+      "Washing the face"
+     ],
+     [
+      "Gacmaha oo la mayro ilaa xusullada",
+      "Washing the arms with the elbows"
+     ],
+     [
+      "Madaxa oo qayb ka mid ah la masaxo",
+      "Wiping a part of the head"
+     ],
+     [
+      "Lugaha oo la mayro ilaa anqawyada",
+      "Washing the feet with the ankles"
+     ],
+     [
+      "Sida ay u kala horreeyaan oo la raaciyo",
+      "Keeping this order"
+     ]
+    ]
+   },
+   {
+    "id": "wudu_sunan",
+    "so": "Sunnooyinka weysada",
+    "en": "Sunnahs of wudu",
+    "ar": "وسننه عشرة أشياء التسمية وغسل الكفين قبل إدخالهما الإناء والمضمضة والاستنشاق ومسح جميع الرأس ومسح الأذنين ظاهرهما وباطنهما بماء جديد وتخليل اللحية الكثة وتخليل أصابع اليدين والرجلين وتقديم اليمنى على اليسرى والطهارة ثلاثا ثلاثا والموالاة",
+    "book": "ghaya",
+    "points": [
+     [
+      "Bisinka",
+      "Saying Bismillah"
+     ],
+     [
+      "Calaacalaha oo la mayro inta aan weelka la gelin",
+      "Washing the hands before putting them into the vessel"
+     ],
+     [
+      "Luqluqashada iyo sanka oo biyo la geliyo",
+      "Rinsing the mouth and drawing water into the nose"
+     ],
+     [
+      "Madaxa oo dhan oo la masaxo",
+      "Wiping the whole head"
+     ],
+     [
+      "Dhegaha oo la masaxo, gudaha iyo dibadda, biyo cusub",
+      "Wiping the ears, inside and outside, with new water"
+     ],
+     [
+      "Garka cufan oo faraha la dhex mariyo",
+      "Passing the fingers through a thick beard"
+     ],
+     [
+      "Faraha gacmaha iyo lugaha oo la dhex mariyo",
+      "Washing between the fingers and the toes"
+     ],
+     [
+      "Midigta oo laga hormariyo bidixda",
+      "The right before the left"
+     ],
+     [
+      "Saddex jeer oo la mayro",
+      "Three times each"
+     ],
+     [
+      "Isku xigsiinta",
+      "No break in it"
+     ]
+    ]
+   },
+   {
+    "id": "wudu_conditions",
+    "so": "Shuruudaha weysada",
+    "en": "Conditions of wudu",
+    "ar": "شروط الوضوء عشرة: الإسلام، والتمييز، والنقاء عن الحيض، والنفاس، وعما يمنع وصول الماء إلى البشرة، وألا يكون على العضو ما يغير الماء، والعلم بفرضيته، وألا يعتقد فرضا من فروضه سنة، والماء الطهور، ودخول الوقت، والموالاة لدائم الحدث",
+    "book": "safina",
+    "points": [
+     [
+      "Muslim in uu yahay qofku",
+      "Being a Muslim"
+     ],
+     [
+      "In uu wax kala garanayo",
+      "Being able to tell things apart"
+     ],
+     [
+      "In aanay jirin caado iyo dhiigga dhalmada",
+      "Being free of menstruation and bleeding after birth"
+     ],
+     [
+      "In aanay jirin wax biyaha u diidaya jirka",
+      "Nothing that keeps the water from the skin"
+     ],
+     [
+      "In aanay xubinta saarnayn wax biyaha beddela",
+      "Nothing on the limb that changes the water"
+     ],
+     [
+      "In uu ogyahay in weysadu waajib tahay",
+      "Knowing that wudu is obligatory"
+     ],
+     [
+      "In aanu waajib ka mid ah u haysan sunno",
+      "Not taking one of its obligations for a sunnah"
+     ],
+     [
+      "Biyo daahir ah oo wax daahiriya",
+      "Purifying water"
+     ],
+     [
+      "Waqtiga oo gala, qofka xadathkiisu joogtada yahay (sida kaadi-celin la’aanta)",
+      "For someone who cannot keep wudu: that the time has begun"
+     ],
+     [
+      "Isku xigsiinta, isla qofkaas",
+      "For the same person: no break in it"
+     ]
+    ]
+   },
+   {
+    "id": "wudu_breaks",
+    "so": "Waxyaabaha weysada buriya",
+    "en": "What breaks wudu",
+    "ar": "نواقض الوضوء أربعة أشياء: الأول الخارج من أحد السبيلين من قبل أو دبر ريح أو غيره إلا المنى. الثاني زوال العقل بنوم أو غيره إلا نوم قاعد ممكن مقعده من الأرض. الثالث التقاء بشرتي رجل وامرأة كبيرين أجنبيين من غير حائل. الرابع مس قبل الآدمي أو حلقة دبره ببطن الراحة أو بطون الأصابع",
+    "book": "safina",
+    "points": [
+     [
+      "Wax kasta oo ka soo baxa labada dariiq (hore iyo gadaal), sida neef, marka laga reebo manida (iyadu qubays ayay waajibisaa)",
+      "Whatever comes out in front or behind, wind too, except semen (it calls for ghusl)"
+     ],
+     [
+      "Miyirka oo taga, hurdo ama wax kale, marka laga reebo qof fadhiya oo dhulka si fiican ugu fadhiya",
+      "Losing the mind by sleep or otherwise, except the sleep of one who sits firmly on the ground"
+     ],
+     [
+      "Nin iyo naag qaan-gaar ah oo aan mahram isku ahayn oo jirkoodu is taabto, wax u dhexeeya la’aan",
+      "The skin of a grown man and a grown woman who are not mahram to each other touching with nothing between"
+     ],
+     [
+      "Cawrada (hore ama gadaal) oo lagu taabto calaacasha ama faraha gudahooda",
+      "Touching the private parts, front or back, with the palm or the inside of the fingers"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "purity",
+  "so": "Qubays",
+  "en": "Ghusl",
+  "rules": [
+   {
+    "id": "ghusl_causes",
+    "so": "Waxyaabaha qubayska waajibiya",
+    "en": "What makes ghusl obligatory",
+    "ar": "موجبات الغسل ستة: إيلاج الحشفة في الفرج، وخروج المني، والحيض، والنفاس، والولادة، والموت",
+    "book": "safina",
+    "points": [
+     [
+      "Galmada, xataa haddii aanay mani iman",
+      "Intercourse, also without semen"
+     ],
+     [
+      "Manida oo soo baxda",
+      "Semen coming out"
+     ],
+     [
+      "Caadada (xaydka)",
+      "Menstruation"
+     ],
+     [
+      "Dhiigga dhalmada (nifaaska)",
+      "Bleeding after birth"
+     ],
+     [
+      "Dhalmada",
+      "Giving birth"
+     ],
+     [
+      "Dhimashada",
+      "Death"
+     ]
+    ]
+   },
+   {
+    "id": "ghusl_fard",
+    "so": "Waajibaadka qubayska",
+    "en": "Obligations of ghusl",
+    "ar": "فروض الغسل اثنان: النية، وتعميم البدن بالماء",
+    "book": "safina",
+    "points": [
+     [
+      "Niyada",
+      "The intention"
+     ],
+     [
+      "Biyaha oo jirka oo dhan la gaarsiiyo",
+      "Water reaching the whole body"
+     ]
+    ]
+   },
+   {
+    "id": "ghusl_sunan",
+    "so": "Sunnooyinka qubayska",
+    "en": "Sunnahs of ghusl",
+    "ar": "وسننه خمسة أشياء التسمية والوضوء قبله وإمرار اليد على الجسد والموالاة وتقديم اليمنى على اليسرى",
+    "book": "ghaya",
+    "points": [
+     [
+      "Bisinka",
+      "Saying Bismillah"
+     ],
+     [
+      "Weysada oo laga hormariyo",
+      "Wudu before it"
+     ],
+     [
+      "Gacanta oo jirka la mariyo",
+      "Passing the hand over the body"
+     ],
+     [
+      "Isku xigsiinta",
+      "No break in it"
+     ],
+     [
+      "Midigta oo laga hormariyo bidixda",
+      "The right before the left"
+     ]
+    ]
+   },
+   {
+    "id": "menses",
+    "so": "Muddada caadada iyo dhiigga dhalmada",
+    "en": "How long menstruation and bleeding after birth last",
+    "ar": "أقل الحيض يوم وليلة. وغالبه ست أو سبع. وأكثره خمسة عشرة يوما بلياليها. أقل الطهر بين الحيضتين خمسة عشرة يوما. وغالبه أربعة وعشرون يوما أو ثلاثة وعشرون يوما. ولا حد لأكثره. أقل النفاس مجة. وغالبه أربعون يوما. وأكثره ستون يوما",
+    "book": "safina",
+    "points": [
+     [
+      "# Caadada",
+      "# Menstruation"
+     ],
+     [
+      "Ugu yaraan: maalin iyo habeen",
+      "At least: a day and a night"
+     ],
+     [
+      "Badanaa: lix ama toddoba maalmood",
+      "Mostly: six or seven days"
+     ],
+     [
+      "Ugu badnaan: 15 maalmood iyo habeennadooda",
+      "At most: 15 days with their nights"
+     ],
+     [
+      "Nadiifnimada laba caado u dhexaysa ugu yaraan: 15 maalmood",
+      "Purity between two: at least 15 days"
+     ],
+     [
+      "# Dhiigga dhalmada",
+      "# After birth"
+     ],
+     [
+      "Ugu yaraan: in yar oo keliya",
+      "At least: a moment"
+     ],
+     [
+      "Badanaa: 40 maalmood",
+      "Mostly: 40 days"
+     ],
+     [
+      "Ugu badnaan: 60 maalmood",
+      "At most: 60 days"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "purity",
+  "so": "Waxa xaaraanka ah daahirnimo la’aan",
+  "en": "What is forbidden without purity",
+  "rules": [
+   {
+    "id": "forbidden",
+    "so": "Weyso ama qubays la’aan",
+    "en": "Without wudu or ghusl",
+    "ar": "من انتقض وضوءه حرم عليه أربعة أشياء: الصلاة، والطواف، ومس المصحف، وحمله. ويحرم على الجنب ستة أشياء: الصلاة، والطواف، ومس المصحف، وحمله، واللبث في المسجد، وقراءة القرآن. ويحرم بالحيض عشرة أشياء: الصلاة، والطواف، ومس المصحف، وحمله، واللبث في المسجد، وقراءة القرآن، والصوم، والطلاق، والمرور في المسجد إن خافت تلويثه، والاستمتاع بما بين السرة والركبة",
+    "book": "safina",
+    "points": [
+     [
+      "# Qofka aan weyso lahayn",
+      "# Without wudu"
+     ],
+     [
+      "Salaadda",
+      "Prayer"
+     ],
+     [
+      "Dawaafka",
+      "Tawaf"
+     ],
+     [
+      "Mus-xafka oo la taabto",
+      "Touching the mushaf"
+     ],
+     [
+      "Mus-xafka oo la qaado",
+      "Carrying the mushaf"
+     ],
+     [
+      "# Qofka janaabada leh",
+      "# In janaba"
+     ],
+     [
+      "Afartaas kore",
+      "Those four"
+     ],
+     [
+      "Masaajidka oo la fadhiyo",
+      "Staying in the mosque"
+     ],
+     [
+      "Quraanka oo la akhriyo",
+      "Reciting the Quran"
+     ],
+     [
+      "# Haweeneyda caadada qabta",
+      "# In menstruation"
+     ],
+     [
+      "Lixdaas kore",
+      "Those six"
+     ],
+     [
+      "Soonka",
+      "Fasting"
+     ],
+     [
+      "In la furo (dalaaqda)",
+      "Being divorced"
+     ],
+     [
+      "Masaajidka oo la dhex maro, haddii ay ka baqayso inay wasakhayso",
+      "Passing through the mosque if she fears to soil it"
+     ],
+     [
+      "In laga raaxaysto inta u dhexaysa xudunta iyo jilibka",
+      "Enjoyment of what is between the navel and the knee"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "purity",
+  "so": "Tayamum",
+  "en": "Tayammum",
+  "rules": [
+   {
+    "id": "tayammum",
+    "so": "Tayamumka: goorta la sameeyo",
+    "en": "Tayammum: when it is done",
+    "ar": "أسباب التيمم ثلاثة: فقد الماء، والمرض، والاحتياج إليه لعطش حيوان محترم",
+    "book": "safina",
+    "points": [
+     [
+      "Biyo la waayo",
+      "There is no water"
+     ],
+     [
+      "Jirro",
+      "Illness"
+     ],
+     [
+      "Biyaha oo loo baahan yahay cabbitaanka dad ama xoolo",
+      "The water is needed for people or animals to drink"
+     ]
+    ]
+   },
+   {
+    "id": "tayammum_fard",
+    "so": "Waajibaadka tayamumka",
+    "en": "Obligations of tayammum",
+    "ar": "فروض التيمم خمسة: الأول نقل التراب. الثاني النية. الثالث مسح الوجه. الرابع مسح اليدين إلى المرفقين. الخامس الترتيب بين المسحتين",
+    "book": "safina",
+    "points": [
+     [
+      "Carrada oo la soo qaado",
+      "Taking up the earth"
+     ],
+     [
+      "Niyada",
+      "The intention"
+     ],
+     [
+      "Wejiga oo la masaxo",
+      "Wiping the face"
+     ],
+     [
+      "Gacmaha oo la masaxo ilaa xusullada",
+      "Wiping the arms to the elbows"
+     ],
+     [
+      "Wejiga oo laga hormariyo gacmaha",
+      "The face before the arms"
+     ]
+    ]
+   },
+   {
+    "id": "tayammum_breaks",
+    "so": "Waxyaabaha tayamumka buriya",
+    "en": "What breaks tayammum",
+    "ar": "مبطلات التيمم ثلاثة: ما أبطل الوضوء، والردة، وتوهم الماء إن تيمم لفقده",
+    "book": "safina",
+    "points": [
+     [
+      "Wax kasta oo weysada buriya",
+      "Whatever breaks wudu"
+     ],
+     [
+      "Diinta oo laga baxo",
+      "Leaving Islam"
+     ],
+     [
+      "In la moodo in biyo la helay, haddii biyo la’aan loo tayamumay",
+      "Thinking that there is water, if it was done for want of water"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "purity",
+  "so": "Biyaha",
+  "en": "Water",
+  "rules": [
+   {
+    "id": "water",
+    "so": "Biyaha yar iyo kuwa badan",
+    "en": "Little and much water",
+    "ar": "الماء قليل وكثير. القليل ما دون القلتين. والكثير قلتان فأكثر. القليل يتنجس بوقوع النجاسة فيه وإن لم يتغير. والماء الكثير لا يتنجس إلا إذا تغير طعمه أو لونه أو ريحه",
+    "book": "safina",
+    "points": [
+     [
+      "Biyo yar waa wax ka yar laba qullo; biyo badan waa laba qullo iyo wixii ka badan.",
+      "Little water is less than two qullas; much water is two qullas or more."
+     ],
+     [
+      "Biyaha yar najaaso ku dhacda way najaasaysaa, xataa haddii aanay isbeddelin.",
+      "Little water becomes impure when an impurity falls into it, even if it does not change."
+     ],
+     [
+      "Biyaha badan ma najaasoobaan ilaa dhadhankoodu, midabkoodu ama urtoodu isbeddesho.",
+      "Much water becomes impure only when its taste, colour or smell changes."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "purity",
+  "so": "Najaasada",
+  "en": "Impurity",
+  "rules": [
+   {
+    "id": "najasa",
+    "so": "Najaasada iyo sida loo daahiriyo",
+    "en": "Impurities and how they are cleaned",
+    "ar": "النجاسات ثلاث: مغلظة، ومخففة، ومتوسطة. المغلظة نجاسة الكلب والخنزير وفرع أحدهما. والمخففة بول الصبي الذي لم يطعم غير اللبن ولم يبلغ الحولين. والمتوسطة سائر النجاسات. المغلظة تطهر بسبع غسلات بعد إزالة عينها، إحداهن بتراب. والمخففة تطهر برش الماء عليها مع الغلبة وإزالة عينها. والمتوسطة تنقسم على قسمين: عينية، وحكمية. العينية التي لها لون وريح وطعم، فلا بد من إزالة لونها وريحها وطعمها. والحكمية التي لا لون ولا ريح ولا طعم، يكفيك جري الماء عليها",
+    "book": "safina",
+    "points": [
+     [
+      "# Tan culus: eyga iyo doofaarka",
+      "# Heavy: dog and pig"
+     ],
+     [
+      "Marka hore najaasada laga saaro, kadibna toddoba jeer la mayro, mid ka mid ahna carro lagu daro.",
+      "It is removed, then washed seven times, one of them with earth."
+     ],
+     [
+      "# Tan fudud: kaadida wiilka aan laba jir gaarin ee aan caano mooyee wax kale cunin",
+      "# Light: urine of a boy under two who takes nothing but milk"
+     ],
+     [
+      "Najaasada laga saaro, kadibna biyo lagu rusheeyo ilaa ay qariyaan.",
+      "It is removed, then water is sprinkled until it covers it."
+     ],
+     [
+      "# Tan dhexe: inta kale oo dhan",
+      "# Middle: all others"
+     ],
+     [
+      "Haddii la arko: midabka, urta iyo dhadhanka waa in la tirtiro.",
+      "If it is seen: its colour, smell and taste must go."
+     ],
+     [
+      "Haddii aan midab, ur iyo dhadhan lahayn: in biyo la mariyo way ku filan tahay.",
+      "If it has no colour, smell or taste: water running over it is enough."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "prayer",
+  "so": "Salaadda ka hor",
+  "en": "Before the prayer",
+  "rules": [
+   {
+    "id": "conditions",
+    "so": "Shuruudaha salaadda",
+    "en": "Conditions of prayer",
+    "ar": "شروط الصلاة ثمانية: طهارة الحدثين، والطهارة عن النجاسة في الثوب والبدن والمكان، وستر العورة، واستقبال القبلة، ودخول الوقت، والعلم بفرضيتها، وألا يعتقد فرضا من فروضها سنة، واجتناب المبطلات",
+    "book": "safina",
+    "points": [
+     [
+      "In la leeyahay weyso, qubayskii waajibayna la qubaystay",
+      "Having wudu, and ghusl where it was due"
+     ],
+     [
+      "In dharka, jirka iyo meeshu najaaso ka nadiif yihiin",
+      "No impurity on the clothes, the body and the place"
+     ],
+     [
+      "Cawrada oo la asturo",
+      "Covering the awrah"
+     ],
+     [
+      "Qiblada oo loo jeesto",
+      "Facing the Qibla"
+     ],
+     [
+      "Waqtiga oo gala",
+      "The time having begun"
+     ],
+     [
+      "In la ogyahay in salaaddu waajib tahay",
+      "Knowing that it is obligatory"
+     ],
+     [
+      "In aan waajib ka mid ah loo haysan sunno",
+      "Not taking one of its obligations for a sunnah"
+     ],
+     [
+      "Waxyaabaha buriya oo laga fogaado",
+      "Avoiding what breaks it"
+     ]
+    ]
+   },
+   {
+    "id": "awrah",
+    "so": "Cawrada salaadda",
+    "en": "The awrah in prayer",
+    "ar": "العورات أربع: عورة الرجل مطلقا والأمة في الصلاة ما بين السرة والركبة. وعورة الحرة في الصلاة جميع بدنها ما سوى الوجه والكفين",
+    "book": "safina",
+    "points": [
+     [
+      "Ninka: inta u dhexaysa xudunta iyo jilibka",
+      "A man: what is between the navel and the knee"
+     ],
+     [
+      "Haweeneyda: jirka oo dhan, wejiga iyo calaacalaha mooyee",
+      "A woman: the whole body except the face and the hands"
+     ]
+    ]
+   },
+   {
+    "id": "times",
+    "so": "Waqtiyada aan la tukan sunnada aan sabab lahayn",
+    "en": "When a prayer without a cause is forbidden",
+    "ar": "تحرم الصلاة التي ليس لها سبب متقدم ولا مقارن في خمسة أوقات: عند طلوع الشمس حتى ترتفع قدر رمح، وعند الاستواء في غير يوم الجمعة حتى تزول، وعند الاصفرار حتى تغرب وبعد صلاة الصبح حتى تطلع الشمس، وبعد صلاة العصر حتى تغرب",
+    "book": "safina",
+    "points": [
+     [
+      "Marka qorraxdu soo baxdo, ilaa ay waran qiyaastii kor u kacdo",
+      "At sunrise, until the sun is a spear high"
+     ],
+     [
+      "Marka qorraxdu bartamaha joogto, ilaa ay ka weecato, Jimcaha mooyee",
+      "When it stands at its highest, until it passes, except on Friday"
+     ],
+     [
+      "Marka qorraxdu huruud noqoto, ilaa ay dhacdo",
+      "When it turns yellow, until it sets"
+     ],
+     [
+      "Salaadda Subax kadib, ilaa qorraxdu ka soo baxdo",
+      "After the Fajr prayer, until sunrise"
+     ],
+     [
+      "Salaadda Casar kadib, ilaa qorraxdu ka dhacdo",
+      "After the Asr prayer, until sunset"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "prayer",
+  "so": "Salaadda gudaheeda",
+  "en": "In the prayer",
+  "rules": [
+   {
+    "id": "pillars",
+    "so": "Arkaanta salaadda",
+    "en": "Pillars of prayer",
+    "ar": "أركان الصلاة سبعة عشر: الأول النية. الثاني تكبيرة الإحرام. الثالث القيام على القادر في الفرض. الرابع قراءة الفاتحة. الخامس الركوع. السادس الطمأنينة فيه. السابع الاعتدال. الثامن الطمأنينة فيه. التاسع السجود مرتين. العاشر الطمأنينة فيه. الحادي عشر الجلوس بين السجدتين. الثاني عشر الطمأنينة فيه. الثالث عشر التشهد الأخير. الرابع عشر القعود فيه. الخامس عشر الصلاة على النبي صلى الله عليه وسلم فيه. السادس عشر السلام. السابع عشر الترتيب",
+    "book": "safina",
+    "points": [
+     [
+      "Niyada",
+      "The intention"
+     ],
+     [
+      "Takbiirta xirashada (Allaahu Akbar)",
+      "The opening takbir"
+     ],
+     [
+      "Istaagga salaadda waajibka ah, qofkii awooda",
+      "Standing in an obligatory prayer, for those who can"
+     ],
+     [
+      "Faatixada oo la akhriyo",
+      "Reciting Al-Fatihah"
+     ],
+     [
+      "Rukuucda",
+      "Bowing (ruku)"
+     ],
+     [
+      "Rukuucda oo lagu degganaado",
+      "Being still in it"
+     ],
+     [
+      "Ka soo toosidda rukuucda",
+      "Rising from it"
+     ],
+     [
+      "Toosidda oo lagu degganaado",
+      "Being still in it"
+     ],
+     [
+      "Sujuudda, laba jeer",
+      "Prostrating twice"
+     ],
+     [
+      "Sujuudda oo lagu degganaado",
+      "Being still in it"
+     ],
+     [
+      "Fadhiga labada sujuudood u dhexeeya",
+      "Sitting between the two prostrations"
+     ],
+     [
+      "Fadhigaas oo lagu degganaado",
+      "Being still in it"
+     ],
+     [
+      "Attaxiyaadka dambe",
+      "The last tashahhud"
+     ],
+     [
+      "Fadhiga attaxiyaadka dambe",
+      "Sitting for it"
+     ],
+     [
+      "Nabiga ﷺ oo lagu salliyo dhexdiisa",
+      "The blessing on the Prophet ﷺ in it"
+     ],
+     [
+      "Salaamta",
+      "The salam"
+     ],
+     [
+      "Sida ay u kala horreeyaan oo la raaciyo",
+      "Keeping this order"
+     ]
+    ]
+   },
+   {
+    "id": "breaks",
+    "so": "Waxyaabaha salaadda buriya",
+    "en": "What breaks prayer",
+    "ar": "تبطل الصلاة بأربع عشرة خصلة: بالحدث، وبوقوع النجاسة إن لم تلق حالا من غير حمل، وانكشاف العورة إن لم تستر حالا، والنطق بحرفين أو حرف مفهم عمدا، وبالمفطر عمدا، والأكل الكثير ناسيا، وثلاث حركات متواليات ولو سهوا، والوثبة الفاحشة والضربة المفرطة، وزيادة ركن فعلي عمدا، والتقدم على إمامه بركنين فعليين، والتخلف بهما بغير عذر، ونية قطع الصلاة، وتعليق قطعها بشيء، والتردد في قطعها",
+    "book": "safina",
+    "points": [
+     [
+      "Weysada oo jabta",
+      "Losing wudu"
+     ],
+     [
+      "Najaaso ku dhacda, haddii aan isla markiiba la tuurin iyada oo aan la qaadin",
+      "Impurity falling on you, unless it is thrown off at once without carrying it"
+     ],
+     [
+      "Cawrada oo bannaanta, haddii aan isla markiiba la asturin",
+      "The awrah being uncovered, unless it is covered at once"
+     ],
+     [
+      "Laba xaraf ama hal xaraf oo macno leh oo si ula kac ah loogu hadlo",
+      "Uttering on purpose two letters, or one that has a meaning"
+     ],
+     [
+      "Wax soonka jebiya oo si ula kac ah loo sameeyo",
+      "Doing on purpose what breaks the fast"
+     ],
+     [
+      "Cunto badan, xataa haddii la illoobay",
+      "Eating much, even in forgetfulness"
+     ],
+     [
+      "Saddex dhaqdhaqaaq oo isku xiga, xataa haddii la illoobay",
+      "Three movements in a row, even in forgetfulness"
+     ],
+     [
+      "Boodo weyn ama garaacid xad dhaaf ah",
+      "A great leap or a violent blow"
+     ],
+     [
+      "Rukni falid ah (sida rukuuc) oo si ula kac ah loogu daro",
+      "Adding on purpose a pillar that is an act"
+     ],
+     [
+      "Imaamka oo laba rukni oo falid ah laga hormaro",
+      "Being two such pillars ahead of the imam"
+     ],
+     [
+      "Imaamka oo laba rukni laga dib dhaco, cudurdaar la’aan",
+      "Being two behind him without an excuse"
+     ],
+     [
+      "Niyada in salaadda la jaro",
+      "Intending to break it off"
+     ],
+     [
+      "Jaritaankeeda oo wax lagu xiro",
+      "Making its end depend on something"
+     ],
+     [
+      "In laga labalabeeyo jaritaankeeda",
+      "Wavering about breaking it off"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "prayer",
+  "so": "Illowga salaadda",
+  "en": "Forgetting in the prayer",
+  "rules": [
+   {
+    "id": "abad",
+    "so": "Sunnooyinka haddii la illoobo la sujuudo",
+    "en": "Sunnahs for which one prostrates when they are left out",
+    "ar": "أبعاض الصلاة سبعة: التشهد الأول وقعوده والصلاة على النبي صلى الله عليه وسلم فيه، والصلاة على الآل في التشهد الأخير، والقنوت، وقيامه، والصلاة على النبي صلى الله عليه وسلم وآله وصحبه فيه",
+    "book": "safina",
+    "points": [
+     [
+      "Attaxiyaadka hore",
+      "The first tashahhud"
+     ],
+     [
+      "Fadhigiisa",
+      "Sitting for it"
+     ],
+     [
+      "Nabiga ﷺ oo lagu salliyo dhexdiisa",
+      "The blessing on the Prophet ﷺ in it"
+     ],
+     [
+      "Reerka Nabiga oo lagu salliyo attaxiyaadka dambe",
+      "The blessing on his family in the last tashahhud"
+     ],
+     [
+      "Qunuudka",
+      "The qunut"
+     ],
+     [
+      "Istaaggiisa",
+      "Standing for it"
+     ],
+     [
+      "Nabiga ﷺ, reerkiisa iyo asxaabtiisa oo lagu salliyo dhexdiisa",
+      "The blessing on the Prophet ﷺ, his family and companions in it"
+     ]
+    ]
+   },
+   {
+    "id": "sahw",
+    "so": "Goorta la sameeyo sujuudda sahwiga",
+    "en": "When to make the prostration of forgetfulness",
+    "ar": "أسباب سجود السهو أربعة: الأول ترك بعض من أبعاض الصلاة أو بعض البعض، الثاني فعل ما يبطل عمده ولا يبطل سهوه إذا فعله ناسيا، الثالث نقل ركن قولي إلى غير محله، الرابع إيقاع ركن فعلي مع احتمال الزيادة",
+    "book": "safina",
+    "points": [
+     [
+      "Marka laga tago mid ka mid ah toddobada sunno ee kor ku xusan, ama qayb ka mid ah",
+      "When one of the seven sunnahs above, or a part of it, is left out"
+     ],
+     [
+      "Marka la illoobo oo la sameeyo wax ula kac u buriya salaadda, illoobidna aan burin",
+      "When something is done in forgetfulness that breaks the prayer only on purpose"
+     ],
+     [
+      "Marka rukni hadal ah (sida Faatixada) meel aan ahayn lagu akhriyo",
+      "When a pillar that is spoken is said in another place"
+     ],
+     [
+      "Marka rukni falid ah la sameeyo iyada oo laga shakiyo inuu dheeraad yahay",
+      "When a pillar that is an act is done and may be one too many"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "prayer",
+  "so": "Salaadda jamaacada",
+  "en": "Prayer in congregation",
+  "rules": [
+   {
+    "id": "jamaa",
+    "so": "Xukunka salaadda jamaacada",
+    "en": "The ruling of prayer in congregation",
+    "ar": "وصلاة الجماعة سنة مؤكدة وعلى المأموم أن ينوي الائتمام دون الإمام ويجوز أن يأتم الحر بالعبد والبالغ بالمراهق ولا تصح قدوة رجل بامرأة ولا قارئ بأمي وأي موضع صلى في المسجد بصلاة الإمام فيه وهو عالم بصلاته أجزأه ما لم يتقدم عليه، وإن صلى في المسجد والمأموم خارج المسجد قريبا منه وهو عالم بصلاته ولا حائل هناك جاز",
+    "book": "ghaya",
+    "points": [
+     [
+      "Salaadda jamaacadu waa sunno la adkeeyay.",
+      "Prayer in congregation is a stressed sunnah."
+     ],
+     [
+      "Qofka imaamka raacaya ayaa niyaysta inuu raacayo; imaamku uma baahna niyaddaas.",
+      "The follower intends to follow; the imam does not need to."
+     ],
+     [
+      "Xorku addoon wuu ku tukan karaa, qaan-gaarkuna wiil qaan-gaar ku dhow.",
+      "A free man may follow a slave, and a grown man a boy near maturity."
+     ],
+     [
+      "Nin naag kuma tukan karo.",
+      "A man may not follow a woman."
+     ],
+     [
+      "Qof Faatixada si sax ah u akhriya kuma tukan karo qof aan akhrin karin.",
+      "One who recites Al-Fatihah correctly may not follow one who cannot."
+     ],
+     [
+      "Meel kasta oo masjidka ah way ansaxdaa, haddii uu ogyahay salaadda imaamka oo aanu ka horrayn.",
+      "Anywhere in the mosque it is valid, if he knows the imam’s prayer and is not ahead of him."
+     ],
+     [
+      "Haddii uu masjidka dibaddiisa joogo oo u dhow yahay, ogyahay salaadda imaamka, oo aanay wax u dhexayn, way bannaan tahay.",
+      "Outside the mosque but near it, knowing his prayer, with nothing between: allowed."
+     ]
+    ]
+   },
+   {
+    "id": "qudwa",
+    "so": "Shuruudaha imaamka raacidda",
+    "en": "Conditions of following the imam",
+    "ar": "شروط القدوة أحد عشر: ألا يعلم بطلان صلاة إمامه بحدث أو غيره، وألا يعتقد وجوب قضائها عليه، وألا يكون مأموما، ولا أميا، وألا يتقدم عليه في الموقف، وأن يعلم انتقالات إمامه وأن يجتمعا في مسجد أو في ثلثمائة ذراع تقريبا، وأن ينوي القدوة أو الجماعة، وأن يتوافق نظم صلاتيهما، وألا يخالفه في سنة فاحشة المخالفة، وأن يتابعه",
+    "book": "safina",
+    "points": [
+     [
+      "In aanu ogeyn in salaadda imaamku baadil tahay, xadath ama wax kale",
+      "Not knowing the imam’s prayer to be void, by hadath or otherwise"
+     ],
+     [
+      "In aanu rumaysnayn in imaamka ku waajib tahay inuu soo celiyo",
+      "Not believing that the imam must make it up"
+     ],
+     [
+      "In imaamku aanu isagu qof kale raacayn",
+      "The imam not following another"
+     ],
+     [
+      "In imaamku aanu ahayn qof aan Faatixada si sax ah u akhrin karin",
+      "The imam not being one who cannot recite Al-Fatihah correctly"
+     ],
+     [
+      "In aanu imaamka meesha uga horrayn",
+      "Not standing ahead of him"
+     ],
+     [
+      "In uu ogyahay dhaqdhaqaaqa imaamka",
+      "Knowing the imam’s movements"
+     ],
+     [
+      "In ay isku masjid joogaan, ama inta u dhexaysaa ay qiyaastii 300 dhudhun tahay",
+      "Being in one mosque, or about 300 cubits apart"
+     ],
+     [
+      "In uu niyaysto inuu imaamka raacayo ama jamaaco",
+      "Intending to follow, or the congregation"
+     ],
+     [
+      "In labada salaadood qaabkoodu isku mid yahay",
+      "The forms of the two prayers matching"
+     ],
+     [
+      "In aanu imaamka kaga duwanaan sunno ay ku kala duwanaanshuhu aad u muuqato",
+      "Not differing from him in a sunnah where it shows plainly"
+     ],
+     [
+      "In uu imaamka raaco",
+      "Following him"
+     ]
+    ]
+   },
+   {
+    "id": "qudwa_forms",
+    "so": "Cidda cidda ku tukan karta",
+    "en": "Who may follow whom",
+    "ar": "صور القدوة، تسع تصح في خمس: قدوة رجل برجل، وقدوة امرأة برجل، وقدوة خنثى برجل، وقدوة امرأة بخنثى، وقدوة امرأة بامرأة. وتبطل في أربع: قدوة رجل بامرأة، وقدوة رجل بخنثى، وقدوة خنثى بامرأة، وقدوة خنثى بخنثى",
+    "book": "safina",
+    "points": [
+     [
+      "# Way ansaxdaa",
+      "# Valid"
+     ],
+     [
+      "Nin nin ku tukada",
+      "A man following a man"
+     ],
+     [
+      "Naag nin ku tukata",
+      "A woman following a man"
+     ],
+     [
+      "Khunsa (qof aan lab iyo dheddig midna la hubin) nin ku tukada",
+      "A khuntha (one neither clearly male nor female) following a man"
+     ],
+     [
+      "Naag khunsa ku tukata",
+      "A woman following a khuntha"
+     ],
+     [
+      "Naag naag ku tukata",
+      "A woman following a woman"
+     ],
+     [
+      "# Ma ansaxdo",
+      "# Not valid"
+     ],
+     [
+      "Nin naag ku tukada",
+      "A man following a woman"
+     ],
+     [
+      "Nin khunsa ku tukada",
+      "A man following a khuntha"
+     ],
+     [
+      "Khunsa naag ku tukada",
+      "A khuntha following a woman"
+     ],
+     [
+      "Khunsa khunsa ku tukada",
+      "A khuntha following a khuntha"
+     ]
+    ]
+   },
+   {
+    "id": "imam_intention",
+    "so": "Goorta imaamku niyaysto imaamnimada",
+    "en": "When the imam must intend to lead",
+    "ar": "الذي يلزم فيه نية الإمامة أربع: الجمعة، والمعاداة، والمنذورة جماعة، والمتقدمة في المطر",
+    "book": "safina",
+    "points": [
+     [
+      "Salaadda Jimcaha",
+      "The Friday prayer"
+     ],
+     [
+      "Salaad mar labaad la tukanayo (jamaaco darteed)",
+      "A prayer prayed again"
+     ],
+     [
+      "Salaad loo nadray in jamaaco lagu tukado",
+      "A prayer vowed in congregation"
+     ],
+     [
+      "Salaadda la soo hormariyo roobka darteed",
+      "A prayer brought forward because of rain"
+     ]
+    ]
+   },
+   {
+    "id": "jamaa_breaks",
+    "so": "Waxa raacidda imaamka buriya",
+    "en": "What spoils following the imam",
+    "ar": "والتقدم على إمامه بركنين فعليين، والتخلف بهما بغير عذر",
+    "book": "safina",
+    "points": [
+     [
+      "Imaamka oo laba rukni oo falid ah (sida rukuuc iyo sujuud) laga hormaro",
+      "Being ahead of the imam by two pillars that are acts"
+     ],
+     [
+      "Imaamka oo laba rukni oo falid ah laga dib dhaco, cudurdaar la’aan",
+      "Being two such pillars behind him without an excuse"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "prayer",
+  "so": "Salaadda Jimcaha",
+  "en": "The Friday prayer",
+  "rules": [
+   {
+    "id": "jumua",
+    "so": "Shuruudaha salaadda Jimcaha",
+    "en": "Conditions of the Friday prayer",
+    "ar": "شروط الجمعة ستة: أن تكون كلها في وقت الظهر، وأن تقام في خطة البلد، وأن تصلي جماعة، وأن يكونوا أربعين أحرارا ذكورا بالغين مستوطنين، وألا تسبقها ولا تقارنها جمعة في تلك البلد، وأن يتقدمها خطبتان",
+    "book": "safina",
+    "points": [
+     [
+      "In ay dhammaanteed ku dhacdo waqtiga Duhurka",
+      "All of it within the time of Dhuhr"
+     ],
+     [
+      "In lagu tukado magaalada ama tuulada gudaheeda",
+      "Held within the town or village"
+     ],
+     [
+      "In jamaaco lagu tukado",
+      "Prayed in congregation"
+     ],
+     [
+      "In ay joogaan afartan nin oo xor ah, qaan-gaar ah, oo meesha deggan",
+      "Forty free, grown men who live there"
+     ],
+     [
+      "In aanay magaaladaas ka horrayn ama la jirin Jimce kale",
+      "No other Friday prayer in that town before it or at the same time"
+     ],
+     [
+      "In ay ka horreeyaan laba khudbo",
+      "Two sermons before it"
+     ]
+    ]
+   },
+   {
+    "id": "khutba_pillars",
+    "so": "Arkaanta labada khudbo",
+    "en": "Pillars of the two sermons",
+    "ar": "أركان الخطبتين خمسة: حمد الله فيهما، والصلاة على النبي صلى الله عليه وسلم فيهما، والوصية بالتقوى فيهما، وقراءة آية من القرآن في إحداهما، والدعاء للمؤمنين والمؤمنات في الأخيرة",
+    "book": "safina",
+    "points": [
+     [
+      "Alle oo lagu ammaano labadaba",
+      "Praising Allah in both"
+     ],
+     [
+      "Nabiga ﷺ oo lagu salliyo labadaba",
+      "The blessing on the Prophet ﷺ in both"
+     ],
+     [
+      "Dardaaran ah in Alle laga cabsado (taqwo), labadaba",
+      "Urging to fear Allah, in both"
+     ],
+     [
+      "Aayad Quraan ah oo lagu akhriyo mid ka mid ah",
+      "Reciting an ayah of the Quran in one of them"
+     ],
+     [
+      "Duco loogu duceeyo mu’miniinta iyo mu’minaadka, khudbada dambe",
+      "A dua for the believers, men and women, in the second"
+     ]
+    ]
+   },
+   {
+    "id": "khutba_conditions",
+    "so": "Shuruudaha labada khudbo",
+    "en": "Conditions of the two sermons",
+    "ar": "شروط الخطبتين عشرة: الطهارة عن الحدثين الأصغر والأكبر، والطهارة عن النجاسة في الثوب والبدن والمكان، وستر العورة، والقيام على القادر، والجلوس بينهما فوق طمأنينة الصلاة، والموالاة بينهما وبين الصلاة، وأن تكون بالعربية، وأن يسمعها أربعين، وأن تكون كلها في وقت الظهر",
+    "book": "safina",
+    "points": [
+     [
+      "Daahirnimada labada xadath, kan yar iyo kan weyn",
+      "Purity from both kinds of hadath, minor and major"
+     ],
+     [
+      "Najaaso la’aanta dharka, jirka iyo meesha",
+      "No impurity on the clothes, the body and the place"
+     ],
+     [
+      "Cawrada oo la asturo",
+      "Covering the awrah"
+     ],
+     [
+      "Istaagga, qofkii awooda",
+      "Standing, for those who can"
+     ],
+     [
+      "Fadhi labada khudbo u dhexeeya, oo ka dheer degganaanta salaadda",
+      "Sitting between them, longer than the stillness of prayer"
+     ],
+     [
+      "Isku xigsiinta labada khudbo",
+      "No break between the two sermons"
+     ],
+     [
+      "Isku xigsiinta khudbooyinka iyo salaadda",
+      "No break between them and the prayer"
+     ],
+     [
+      "In ay Carabi ku yihiin",
+      "In Arabic"
+     ],
+     [
+      "In afartan qof maqlaan",
+      "Heard by forty"
+     ],
+     [
+      "In ay dhammaantood ku dhacaan waqtiga Duhurka",
+      "All within the time of Dhuhr"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "prayer",
+  "so": "Salaadda safarka",
+  "en": "Prayer on a journey",
+  "rules": [
+   {
+    "id": "qasr",
+    "so": "Shuruudaha gaabinta (qasriga)",
+    "en": "Conditions of shortening the prayer",
+    "ar": "شروط القصر سبعة: أن يكون سفره مرحلتين، وأن يكون مباحا، والعلم بجواز القصر، ونية القصر عند الإحرام، وأن تكون الصلاة رباعية، ودوام السفر إلى تمامها، وألا يقتدي بمتم في جزء من صلاته",
+    "book": "safina",
+    "points": [
+     [
+      "In safarku dhererkiisu yahay laba marxalo",
+      "The journey is two marhalas long"
+     ],
+     [
+      "In safarku xalaal yahay",
+      "The journey is allowed"
+     ],
+     [
+      "In la ogyahay in gaabintu bannaan tahay",
+      "Knowing that shortening is allowed"
+     ],
+     [
+      "In gaabinta la niyaysto marka salaadda la xirto (takbiirta)",
+      "Intending to shorten at the opening takbir"
+     ],
+     [
+      "In salaaddu afar rakcadood tahay",
+      "The prayer has four rak‘ahs"
+     ],
+     [
+      "In safarku sii jiro ilaa salaadda la dhammeeyo",
+      "The journey lasting until it is finished"
+     ],
+     [
+      "In aan qayb ka mid ah salaadda lagu tukan qof afar tukanaya",
+      "Not following, for any part of it, one who prays it in full"
+     ]
+    ]
+   },
+   {
+    "id": "jam_first",
+    "so": "Isku darka waqtiga hore (taqdiim)",
+    "en": "Joining in the time of the first",
+    "ar": "شروط جمع التقديم أربعة: البداءة بالأولى، ونية الجمع فيها، والموالاة بينهما، ودوام العذر",
+    "book": "safina",
+    "points": [
+     [
+      "In laga bilaabo salaadda hore",
+      "Starting with the first prayer"
+     ],
+     [
+      "In isku darka la niyaysto inta salaadda hore la jiro",
+      "Intending to join during the first"
+     ],
+     [
+      "Isku xigsiinta labada salaadood",
+      "No break between them"
+     ],
+     [
+      "In cudurdaarku sii jiro",
+      "The excuse lasting"
+     ]
+    ]
+   },
+   {
+    "id": "jam_later",
+    "so": "Isku darka waqtiga dambe (ta’khiir)",
+    "en": "Joining in the time of the second",
+    "ar": "شروط جمع التأخير إثنان: نية التأخير وقد بقي من وقت الأولى ما يسعها، ودوام العذر إلى تمام الثانية",
+    "book": "safina",
+    "points": [
+     [
+      "In dib u dhigista la niyaysto, iyada oo waqtiga hore ka harsan yahay inta salaaddaas qaadanayso",
+      "Intending to delay while there is still time for the first prayer"
+     ],
+     [
+      "In cudurdaarku sii jiro ilaa salaadda labaad la dhammeeyo",
+      "The excuse lasting until the second is finished"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "fasting",
+  "so": "Cidda soomaysa iyo goorta",
+  "en": "Who fasts, and when",
+  "rules": [
+   {
+    "id": "ramadan_start",
+    "so": "Goorta Ramadaan la soomo",
+    "en": "When Ramadan is fasted",
+    "ar": "يجب صوم رمضان بأحد أمور خمسة، أحدها بكمال شعبان ثلاثين يوما. وثانيها برؤية الهلال في حق من رآه وإن كان فاسقا. وثالثها بثبوته في حق من لم يره بعدل شهادة. ورابعها بإخبار عدل رواية موثوق به سواء وقع في القلب صدقه أم لا، أو غير موثوق به إن وقع في القلب صدقه. وخامسها بظن دخول رمضان بالاجتهاد فيمن اشتبه عليه ذلك",
+    "book": "safina",
+    "points": [
+     [
+      "Shacbaan oo soddon maalmood dhammaystira",
+      "Sha‘ban completing thirty days"
+     ],
+     [
+      "Qofkii bisha arka, xataa haddii uu faasiq yahay",
+      "For the one who sees the new moon, even if he is not upright"
+     ],
+     [
+      "Qofkii aan arkin: marka markhaati cadli ahi cadeeyo",
+      "For one who did not: when an upright witness confirms it"
+     ],
+     [
+      "Marka uu u sheego qof cadli ah oo lagu kalsoon yahay, ama qof kale haddii qalbigu rumaysto",
+      "When told by an upright trustworthy person, or by another if the heart believes him"
+     ],
+     [
+      "Qofkii ay ku adkaato: marka uu ijtihaad ku qiyaaso in Ramadaan galay",
+      "For one to whom it is unclear: when by his own effort he thinks Ramadan has begun"
+     ]
+    ]
+   },
+   {
+    "id": "fast_obligation",
+    "so": "Cidda soonku ku waajibo",
+    "en": "Who must fast",
+    "ar": "شروط وجوبه خمسة أشياء: إسلام، وتكليف، وإطاقة، وصحة، وإقامة",
+    "book": "safina",
+    "points": [
+     [
+      "Islaam",
+      "Islam"
+     ],
+     [
+      "Qaan-gaar caqli leh",
+      "Being grown and sane"
+     ],
+     [
+      "In uu awoodo",
+      "Being able"
+     ],
+     [
+      "Caafimaad",
+      "Health"
+     ],
+     [
+      "In uu degan yahay, aanu safar ahayn",
+      "Being at home, not travelling"
+     ]
+    ]
+   },
+   {
+    "id": "fast_validity",
+    "so": "Shuruudaha ansaxa soonka",
+    "en": "Conditions for the fast to be valid",
+    "ar": "شروط صحته أربعة أشياء: إسلام، وعقل، ونقاء من نحو حيض، وعلم بكون الوقت قابلا للصوم",
+    "book": "safina",
+    "points": [
+     [
+      "Islaam",
+      "Islam"
+     ],
+     [
+      "Caqli",
+      "Sanity"
+     ],
+     [
+      "In laga nadiif yahay caadada iyo wixii la mid ah",
+      "Being free of menstruation and the like"
+     ],
+     [
+      "In la ogyahay in maalintu tahay mid la soomi karo",
+      "Knowing the day is one on which fasting is allowed"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "fasting",
+  "so": "Sida loo soomo",
+  "en": "How to fast",
+  "rules": [
+   {
+    "id": "fast_pillars",
+    "so": "Arkaanta soonka",
+    "en": "Pillars of the fast",
+    "ar": "أركانه ثلاثة أشياء: نية ليلا لكل يوم في الفرض، وترك مفطر ذاكرا مختارا غير جاهل معذور، وصائم",
+    "book": "safina",
+    "points": [
+     [
+      "Niyada habeenkii, maalin kasta, soonka waajibka ah",
+      "The intention at night for each day of an obligatory fast"
+     ],
+     [
+      "Ka joogsiga waxa soonka jebiya, marka la xasuusto, la doorto, oo aan jahli cudurdaar leh ahayn",
+      "Keeping from what breaks it, when one remembers, chooses, and is not excused by not knowing"
+     ],
+     [
+      "Qofka soonka haya",
+      "The one who fasts"
+     ]
+    ]
+   },
+   {
+    "id": "fast_breaks",
+    "so": "Waxyaabaha soonka jebiya",
+    "en": "What breaks the fast",
+    "ar": "والذي يفطر به الصائم عشرة أشياء: ما وصل عمدا إلى الجوف والرأس والحقنة في أحد السبيلين والقيء عمدا والوطء عمدا في الفرج والإنزال عن مباشرة والحيض والنفاس والجنون والردة",
+    "book": "ghaya",
+    "points": [
+     [
+      "Wax si ula kac ah u gaara caloosha gudaheeda",
+      "Anything reaching the inside of the body on purpose"
+     ],
+     [
+      "Wax si ula kac ah u gaara madaxa gudihiisa",
+      "Anything reaching the inside of the head on purpose"
+     ],
+     [
+      "Wax lagu shubo dariiqa hore ama gadaal (xuqnad)",
+      "An enema in front or behind"
+     ],
+     [
+      "Matag ula kac ah",
+      "Vomiting on purpose"
+     ],
+     [
+      "Galmo ula kac ah",
+      "Intercourse on purpose"
+     ],
+     [
+      "Mani ka timaadda taabasho",
+      "Semen coming out from touching"
+     ],
+     [
+      "Caadada",
+      "Menstruation"
+     ],
+     [
+      "Dhiigga dhalmada",
+      "Bleeding after birth"
+     ],
+     [
+      "Waalida",
+      "Madness"
+     ],
+     [
+      "Diinta oo laga baxo",
+      "Leaving Islam"
+     ]
+    ]
+   },
+   {
+    "id": "fast_not_break",
+    "so": "Waxa aan soonka jebin",
+    "en": "What does not break the fast",
+    "ar": "الذي لا يفطر مما يصل إلى الجوف سبعة أفراد: ما يصل إلى الجوف بنسيان، أو جهل، أو إكراه، وبجريان ريق بما بين أسنانه وقد عجز عن مجه لعذره، وما وصل إلى الجوف وكان غبار طريق، وما وصل إليه وكان غربلة دقيق، أو ذبابا طائرا أو نحوه",
+    "book": "safina",
+    "points": [
+     [
+      "Wax caloosha gaara iyada oo la illoobay",
+      "Something reaching the inside in forgetfulness"
+     ],
+     [
+      "Ama iyada oo aan xukunka la ogeyn",
+      "Or not knowing the ruling"
+     ],
+     [
+      "Ama iyada oo lagu qasbay",
+      "Or under force"
+     ],
+     [
+      "Candhuuf wadata wax ilkaha u dhexeeya, haddii aan la tufi karin",
+      "Saliva carrying what is between the teeth, when it cannot be spat out"
+     ],
+     [
+      "Boodhka jidka",
+      "Dust of the road"
+     ],
+     [
+      "Boodhka burka marka la shaandheeyo",
+      "Flour dust in sifting"
+     ],
+     [
+      "Duqsi duulaya iyo wax la mid ah",
+      "A flying fly and the like"
+     ]
+    ]
+   },
+   {
+    "id": "fast_sunan",
+    "so": "Sunnooyinka soonka",
+    "en": "Sunnahs of the fast",
+    "ar": "ويستحب في الصوم ثلاثة أشياء: تعجيل الفطر وتأخير السحور وترك الهجر من الكلام",
+    "book": "ghaya",
+    "points": [
+     [
+      "Afurka oo la dedejiyo",
+      "Hastening to break it"
+     ],
+     [
+      "Saxuurta oo dib loo dhigo",
+      "Delaying the suhur"
+     ],
+     [
+      "Hadal xun oo laga tago",
+      "Leaving bad speech"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "fasting",
+  "so": "Afurka iyo kafaaradda",
+  "en": "Leaving the fast",
+  "rules": [
+   {
+    "id": "fast_days",
+    "so": "Maalmaha aan la soomin",
+    "en": "Days on which one does not fast",
+    "ar": "ويحرم صيام خمسة أيام: العيدان وأيام التشريق الثلاثة. ويكره صوم يوم الشك إلا أن يوافق عادة له",
+    "book": "ghaya",
+    "points": [
+     [
+      "# Xaaraan",
+      "# Forbidden"
+     ],
+     [
+      "Maalinta Ciidul Fidri",
+      "The day of Eid al-Fitr"
+     ],
+     [
+      "Maalinta Ciidul Adxa",
+      "The day of Eid al-Adha"
+     ],
+     [
+      "Saddexda maalmood ee tashriiqa (11, 12 iyo 13 Dul-Xijja)",
+      "The three days of tashriq (11, 12 and 13 Dhul-Hijjah)"
+     ],
+     [
+      "# Makruuh",
+      "# Disliked"
+     ],
+     [
+      "Maalinta shakiga (30ka Shacbaan), haddii aanay caado u ahayn",
+      "The day of doubt (30 Sha‘ban), unless it is one’s custom"
+     ]
+    ]
+   },
+   {
+    "id": "fast_excused",
+    "so": "Cidda afuri karta",
+    "en": "Who may leave the fast",
+    "ar": "ومن مات وعليه صيام من رمضان أطعم عنه لكل يوم مد. والشيخ إن عجز عن الصوم يفطر ويطعم عن كل يوم مدا. والحامل والمرضع إن خافتا على أنفسهما: أفطرتا وعليهما القضاء وإن خافتا على أولادهما: أفطرتا وعليهما القضاء والكفارة عن كل يوم مد وهو رطل وثلث بالعراقي والمريض والمسافر سفرا طويلا يفطران ويقضيان",
+    "book": "ghaya",
+    "points": [
+     [
+      "Qofkii dhinta isagoo soon Ramadaan ka maqan yahay: maalin kasta mud cunto ah ayaa laga bixiyaa.",
+      "One who dies owing days of Ramadan: a mudd of food is given for each day."
+     ],
+     [
+      "Odayga aan soomi karin: wuu afuraa, maalin kastana mud ayuu bixiyaa.",
+      "The old man who cannot fast: he leaves it and gives a mudd for each day."
+     ],
+     [
+      "Haweeneyda uurka leh iyo tan naaska nuujisa, haddii ay naftooda u baqaan: way afuraan, wayna soo gutaan.",
+      "The pregnant and the nursing, fearing for themselves: they leave it and make it up."
+     ],
+     [
+      "Haddii ay ilmahooda u baqaan: way afuraan, way soo gutaan, maalin kastana mud ayay bixiyaan.",
+      "Fearing for their children: they leave it, make it up, and give a mudd for each day."
+     ],
+     [
+      "Bukaanka iyo musaafirka safar dheer ku jira: way afuraan, wayna soo gutaan.",
+      "The sick and one on a long journey: they leave it and make it up."
+     ]
+    ]
+   },
+   {
+    "id": "kaffara",
+    "so": "Kafaaradda",
+    "en": "The expiation",
+    "ar": "ومن وطئ في نهار رمضان عامدا في الفرج فعليه القضاء والكفارة وهي: عتق رقبة مؤمنة فإن لم يجد فصيام شهرين متتابعين فإن لم يستطع فإطعام ستين مسكينا لكل مسكين مد",
+    "book": "ghaya",
+    "points": [
+     [
+      "Qofkii ula kac u galmooda maalinta Ramadaan waxaa ku waajib ah inuu soo guto iyo kafaarad.",
+      "Whoever has intercourse on purpose by day in Ramadan owes the day and an expiation."
+     ],
+     [
+      "# Kafaaraddu: mid kasta waa marka ka horreeya la waayo",
+      "# The expiation: each when the one before is not possible"
+     ],
+     [
+      "Addoon mu’min ah oo la xoreeyo",
+      "Freeing a believing slave"
+     ],
+     [
+      "Laba bilood oo isku xiga oo la soomo",
+      "Fasting two months in a row"
+     ],
+     [
+      "Lixdan miskiin oo la quudiyo, mid walba mud",
+      "Feeding sixty poor people, a mudd each"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "zakat",
+  "so": "Sakada maalka",
+  "en": "Zakat on wealth",
+  "rules": [
+   {
+    "id": "zakat_what",
+    "so": "Waxa sakadu ku waajibto",
+    "en": "What zakat is due on",
+    "ar": "تجب الزكاة في خمسة أشياء وهي: المواشي والأثمان والزروع والثمار وعروض التجارة. فأما المواشي فتجب الزكاة في ثلاثة أجناس منها وهي: الإبل والبقر والغنم",
+    "book": "ghaya",
+    "points": [
+     [
+      "Xoolaha: geela, lo’da iyo adhiga (ido iyo riyo)",
+      "Livestock: camels, cattle, sheep and goats"
+     ],
+     [
+      "Dahabka iyo lacagta (fiddada)",
+      "Gold and silver"
+     ],
+     [
+      "Beeraha",
+      "Crops"
+     ],
+     [
+      "Miraha",
+      "Fruit"
+     ],
+     [
+      "Badeecada ganacsiga",
+      "Goods of trade"
+     ]
+    ]
+   },
+   {
+    "id": "zakat_conditions",
+    "so": "Shuruudaha sakada",
+    "en": "Conditions of zakat",
+    "ar": "وشرائط وجوبها ستة أشياء: الإسلام والحرية والملك التام والنصاب والحول والسوم. وأما الأثمان فشيئان: الذهب والفضة. وشرائط وجوب الزكاة فيها خمسة أشياء: الإسلام والحرية والملك التام والنصاب والحول. وأما الزروع فتجب الزكاة فيها بثلاثة شرائط: أن يكون مما يزرعه الآدميون. وأن يكون قوتا مدخرا. وأن يكون نصابا وهو: \"خمسة أوسق لا قشر عليها\". وأما الثمار فتجب الزكاة في شيئين منها: ثمرة النخل. وثمرة الكرم. وشرائط وجوب الزكاة فيها أربعة أشياء: الإسلام والحرية والملك التام والنصاب. وأما عروض التجارة فتجب الزكاة فيها بالشرائط المذكورة في الأثمان",
+    "book": "ghaya",
+    "points": [
+     [
+      "# Xoolaha",
+      "# Livestock"
+     ],
+     [
+      "Islaam, xorriyad, lahaansho buuxda, nisaab, sannad oo dhammaada, iyo in ay bannaanka daaqaan",
+      "Islam, freedom, full ownership, the nisab, a full year, and grazing"
+     ],
+     [
+      "# Dahabka iyo lacagta",
+      "# Gold and silver"
+     ],
+     [
+      "Islaam, xorriyad, lahaansho buuxda, nisaab iyo sannad oo dhammaada",
+      "Islam, freedom, full ownership, the nisab and a full year"
+     ],
+     [
+      "# Beeraha",
+      "# Crops"
+     ],
+     [
+      "In ay yihiin wax dadku beertaan oo cunto ah oo la kaydsado, oo nisaab gaara: shan wasaq",
+      "What people sow, a food that is stored, reaching the nisab: five wasqs"
+     ],
+     [
+      "# Miraha: timirta iyo canabka",
+      "# Fruit: dates and grapes"
+     ],
+     [
+      "Islaam, xorriyad, lahaansho buuxda iyo nisaab",
+      "Islam, freedom, full ownership and the nisab"
+     ],
+     [
+      "# Badeecada ganacsiga",
+      "# Goods of trade"
+     ],
+     [
+      "Sida dahabka iyo lacagta",
+      "As for gold and silver"
+     ]
+    ]
+   },
+   {
+    "id": "livestock",
+    "so": "Sakada xoolaha",
+    "en": "Zakat on livestock",
+    "ar": "وأول نصاب الإبل خمسة وفيها شاة وفي عشر شاتان وفي خمسة عشر ثلاث شياة وفي عشرين أربع شياة وفي خمس وعشرين بنت مخاض وفي ست وثلاثين بنت لبون وفي ست وأربعين حقة وفي إحدى وستين جذعة وفي ست وسبعين بنتا لبون وفي إحدى وتسعين حقتان وفي مائة وإحدى وعشرين ثلاث بنات لبون ثم في كل أربعين بنت لبون وفي كل خمسين حقة. وأول نصاب البقر ثلاثون وفيها تبيع وفي أربعين مسنة وعلى هذا أبدا فقس. وأول نصاب الغنم أربعون وفيها شاة جذعة من الضأن أو ثنية من المعز وفي مائة وإحدى وعشرين شاتان وفي مائتين وواحدة ثلاث شياة وفي أربعمائة أربع شياة ثم في كل مائة شاة",
+    "book": "ghaya",
+    "points": [
+     [
+      "# Geela",
+      "# Camels"
+     ],
+     [
+      "5: hal neef oo adhi ah; 10: laba; 15: saddex; 20: afar",
+      "5: one sheep or goat; 10: two; 15: three; 20: four"
+     ],
+     [
+      "25: hal sannad jir ah (bint makhaad)",
+      "25: a she-camel in her second year"
+     ],
+     [
+      "36: hal laba jir ah (bint labuun)",
+      "36: one in her third year"
+     ],
+     [
+      "46: hal saddex jir ah (xiqqa)",
+      "46: one in her fourth year"
+     ],
+     [
+      "61: hal afar jir ah (jadhca)",
+      "61: one in her fifth year"
+     ],
+     [
+      "76: laba bint labuun; 91: laba xiqqa; 121: saddex bint labuun",
+      "76: two in their third year; 91: two in their fourth; 121: three in their third"
+     ],
+     [
+      "Kadib: afartankii kasta bint labuun, kontonkii kasta xiqqa",
+      "Then for each forty one in her third year, for each fifty one in her fourth"
+     ],
+     [
+      "# Lo’da",
+      "# Cattle"
+     ],
+     [
+      "30: weyl sannad jir ah; 40: mid laba jir ah; sidaas ayaa loo sii socdaa",
+      "30: a calf in its second year; 40: one in its third; and so on"
+     ],
+     [
+      "# Adhiga",
+      "# Sheep and goats"
+     ],
+     [
+      "40: hal neef; 121: laba; 201: saddex; 400: afar; kadib boqolkii kasta hal neef",
+      "40: one; 121: two; 201: three; 400: four; then one for each hundred"
+     ]
+    ]
+   },
+   {
+    "id": "nisab",
+    "so": "Nisaabka iyo inta la bixiyo",
+    "en": "The nisab, and how much is given",
+    "ar": "ونصاب الذهب عشرون مثقالا وفيه ربع العشر وهو نصف مثقال وفيما زاد بحسابه ونصاب الورق مائتا درهم وفيه ربع العشر وهو خمسة دراهم وفيما زاد بحسابه ولا تجب في الحلي المباح زكاة. ونصاب الزروع والثمار خمسة أوسق وهي: ألف وستمائة رطل بالعراقي وفيما زاد بحسابه وفيها إن سقيت بماء السماء أو السيح العشر وإن سقيت بدولاب أو نضح نصف العشر. وتقوم عروض التجارة عند آخر الحول بما اشتريت به ويخرج من ذلك ربع العشر وما استخرج من معادن الذهب والفضة يخرج منه ربع العشر في الحال وما يوجد من الركاز ففيه الخمس",
+    "book": "ghaya",
+    "points": [
+     [
+      "Dahab: 20 mithqaal; waxaa la bixiyaa rubuc-tobanka (2.5%)",
+      "Gold: 20 mithqals; a quarter of a tenth (2.5%) is given"
+     ],
+     [
+      "Lacag (fiddo): 200 dirham; rubuc-tobanka (2.5%)",
+      "Silver: 200 dirhams; 2.5%"
+     ],
+     [
+      "Dahabka la xirto ee bannaan sako kuma waajibto",
+      "No zakat on permitted jewellery"
+     ],
+     [
+      "Beeraha iyo miraha: shan wasaq; tobanmeelka (10%) haddii roob ama biyo socda lagu waraabiyo, badhkiis (5%) haddii qalab lagu waraabiyo",
+      "Crops and fruit: five wasqs; a tenth (10%) if watered by rain or running water, half of it (5%) if watered by a wheel or by carrying"
+     ],
+     [
+      "Badeecada ganacsiga: sannadka dhammaadkiisa ayaa la qiimeeyaa, waxaana la bixiyaa 2.5%",
+      "Goods of trade: valued at the end of the year, and 2.5% is given"
+     ],
+     [
+      "Dahabka iyo lacagta macdanta laga soo saaro: 2.5% isla markiiba; khasnad duugan (rikaas): shan meelood meel",
+      "Gold and silver from a mine: 2.5% at once; buried treasure: a fifth"
+     ]
+    ]
+   },
+   {
+    "id": "recipients",
+    "so": "Cidda sakada la siiyo",
+    "en": "Who receives zakat",
+    "ar": "وتدفع الزكاة إلى الأصناف الثمانية الذين ذكرهم الله تعالى في كتابه العزيز … وإلى من يوجد منهم ولا يقتصر على أقل من ثلاثة من كل صنف إلا العامل. وخمسة لا يجوز دفعها إليهم: الغني بمال أو كسب والعبد وبنو هاشم وبنو المطلب والكافر زمن تلزم المزكي نفقته لا يدفعها إليهم باسم الفقراء والمساكين",
+    "book": "ghaya",
+    "points": [
+     [
+      "# Siddeedda Alle ku xusay Suuradda At-Tawbah (60)",
+      "# The eight Allah named in At-Tawbah (60)"
+     ],
+     [
+      "Fuqaraada (saboolka)",
+      "The poor"
+     ],
+     [
+      "Masaakiinta",
+      "The needy"
+     ],
+     [
+      "Shaqaalaha sakada",
+      "Those who work on it"
+     ],
+     [
+      "Kuwa quluubtooda la soo jiidanayo",
+      "Those whose hearts are to be won"
+     ],
+     [
+      "Xoraynta addoommada",
+      "Freeing slaves"
+     ],
+     [
+      "Kuwa deynta qaba",
+      "Those in debt"
+     ],
+     [
+      "Jidka Alle",
+      "In the way of Allah"
+     ],
+     [
+      "Musaafirka",
+      "The traveller"
+     ],
+     [
+      "Kooxdii la helo ayaa la siiyaa, ugu yaraan saddex qof kooxdiiba, shaqaalaha mooyee",
+      "It goes to the groups that are found, at least three of each, except the workers"
+     ],
+     [
+      "# Cidda aan la siin",
+      "# Who may not receive it"
+     ],
+     [
+      "Qofka hodanka ah, maal ama shaqo ku hodmay",
+      "The rich, by wealth or by earning"
+     ],
+     [
+      "Addoonka",
+      "A slave"
+     ],
+     [
+      "Banuu Haashim iyo Banuu Muddalib",
+      "Banu Hashim and Banu al-Muttalib"
+     ],
+     [
+      "Gaalka",
+      "A non-Muslim"
+     ],
+     [
+      "Qofka bixiyaha ay nafaqadiisu ku waajibto, isagoo loo siinayo faqiir ama miskiin",
+      "One whom the giver must support, given as poor or needy"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "part": "zakat",
+  "so": "Sakada fidriga",
+  "en": "Zakat al-fitr",
+  "rules": [
+   {
+    "id": "fitr",
+    "so": "Sakada fidriga",
+    "en": "Zakat al-fitr",
+    "ar": "وتجب زكاة الفطر بثلاثة أشياء: الإسلام وبغروب الشمس من آخر يوم من شهر رمضان ووجود الفضل عن قوته وقوت عياله في ذلك اليوم. ويزكي عن نفسه وعمن تلزمه نفقته من المسلمين صاعا من قوت بلده وقدره خمسة أرطال وثلث بالعراقي",
+    "book": "ghaya",
+    "points": [
+     [
+      "# Waxay waajibtaa marka saddexdan la helo",
+      "# It is due when these three are found"
+     ],
+     [
+      "Islaam",
+      "Islam"
+     ],
+     [
+      "Qorrax dhaca maalinta ugu dambaysa Ramadaan",
+      "The sunset of the last day of Ramadan"
+     ],
+     [
+      "In uu haysto wax ka badan quudkiisa iyo kan qoyskiisa maalintaas",
+      "Having more than his and his family’s food for that day"
+     ],
+     [
+      "# Inta la bixiyo",
+      "# How much"
+     ],
+     [
+      "Saac ka mid ah cuntada dalka, isaga iyo qof kasta oo muslim ah oo uu quudiyo",
+      "A sa‘ of the food of the land, for himself and every Muslim he supports"
+     ]
+    ]
+   }
+  ]
+ }
+]
