@@ -63,8 +63,9 @@ class Place extends NavigatorObserver {
         'item': item,
         'full': full,
       }),
-      // A dialog, a sheet or the search: the new version waits.
-      busy: _open.length > 1 && screen == null,
+      // A dialog, a sheet or a menu: the new version waits. Any other screen
+      // does not hold it back (typing does, in web/offline.js).
+      busy: top is PopupRoute,
     );
   }
 

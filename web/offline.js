@@ -27,6 +27,7 @@
       fresh: 'Nooc cusub ayaa yimid',
       back: 'Waxaad ku soo noqonaysaa meeshii aad joogtay. Xogtaada waxba kama lumayaan.',
       updated: 'Waa la cusboonaysiiyay…',
+      coming: (p) => 'Nooc cusub ayaa imanaya · ' + p + '%',
     },
     en: {
       down: (p) => 'Downloading… ' + p + '%\nOnly the first time',
@@ -37,6 +38,7 @@
       fresh: 'A new version is here',
       back: 'You come back to where you are. Nothing of yours is lost.',
       updated: 'Updated…',
+      coming: (p) => 'A new version is coming · ' + p + '%',
     },
   };
   function text() {
@@ -113,6 +115,20 @@
     };
     document.body.appendChild(box);
     go.focus();
+  }
+
+  // While a new version downloads, a small note above the bottom bar says
+  // how far it is, so the app is left open a moment. Touches go through it.
+  function coming(percent) {
+    let note = $('coming');
+    if (percent === null) { if (note) note.remove(); return; }
+    if (!note) {
+      note = document.createElement('div');
+      note.id = 'coming';
+      note.setAttribute('aria-live', 'polite');
+      document.body.appendChild(note);
+    }
+    note.textContent = text().coming(percent);
   }
 
   function launch() {
@@ -304,9 +320,11 @@
       if (busy || document.hidden || Date.now() - checked < 60000) return;
       busy = true;
       try {
-        if (await sync(() => {})) await openNewVersion();
+        const fresh = await sync((p) => coming(p));
+        coming(null);
+        if (fresh) await openNewVersion();
         checked = Date.now();
-      } catch (e) { /* no internet: next time */ }
+      } catch (e) { coming(null); /* no internet: next time */ }
       busy = false;
     };
     document.addEventListener('visibilitychange', check);

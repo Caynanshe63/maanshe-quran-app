@@ -43,6 +43,11 @@
     .dark #update { background: #17130F; color: #F2E8D9; }
     .dark #update p { color: #B5A690; }
     .dark #update button { background: #D4A373; color: #2B1A0C; }
+    #coming { position: fixed; z-index: 8; left: 50%; transform: translateX(-50%);
+      bottom: calc(env(safe-area-inset-bottom) + 84px); padding: 8px 16px; border-radius: 18px;
+      background: #8A5A2B; color: #FFF8EE; font: 600 14px -apple-system, system-ui, sans-serif;
+      white-space: nowrap; pointer-events: none; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+    .dark #coming { background: #D4A373; color: #2B1A0C; }
     #loading { visibility: hidden; display: flex; flex-direction: column; align-items: center; }
   </style>
 </head>
