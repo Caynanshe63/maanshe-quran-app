@@ -1,12 +1,12 @@
 {
   "name": "Maanshe Quran",
-  "short_name": "Maanshe",
+  "short_name": "Maanshe Quran",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#17130F",
   "theme_color": "#17130F",
-  "description": "Offline Quran reader — As-Susi narration (KFGQPC text)",
+  "description": "Offline Quran reader — Ad-Duri and Hafs (KFGQPC text)",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [
